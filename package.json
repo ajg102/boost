@@ -1,0 +1,20 @@
+{
+  "name": "boost-mono-repo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Boost Monorepo",
+  "packageManager": "pnpm@10.19.0",
+  "scripts": {
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "deploy": "turbo run deploy",
+    "dev": "turbo run dev --parallel"
+  },
+  "devDependencies": {
+    "turbo": "^2.1.0",
+    "typescript": "^5.6.0",
+    "tsx": "^4.15.0"
+  }
+}

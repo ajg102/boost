@@ -1,0 +1,108 @@
+import { Form } from "@/types/db";
+import type { Knex } from "knex";
+import type { CreateFormParams, IFormDao } from "./types";
+
+/**
+ * Data Access Object for form operations.
+ * Provides methods to interact with the form table in the database.
+ */
+export class FormDao implements IFormDao {
+  constructor(private readonly k: Knex) {}
+
+  private db(trx?: Knex.Transaction) {
+    return trx ?? this.k;
+  }
+
+  /**
+   * Retrieves forms by tenant ID(s).
+   *
+   * @param tenantId - Single tenant ID or array of tenant IDs
+   * @param trx - Optional database transaction
+   * @returns Array of forms belonging to the specified tenant(s)
+   */
+  async getByTenantId(tenantId: string | string[], trx?: Knex.Transaction): Promise<Form[]> {
+    const db = this.db(trx);
+    const q = db<Form>("form");
+
+    if (Array.isArray(tenantId)) {
+      q.whereIn("tenant_id", tenantId);
+    } else {
+      q.where("tenant_id", tenantId);
+    }
+
+    return q;
+  }
+
+  /**
+   * Retrieves forms by tenant ID and slug, ordered by version (newest first).
+   *
+   * @param tenantId - The tenant ID
+   * @param slug - The form slug
+   * @param trx - Optional database transaction
+   * @returns Array of forms matching the tenant and slug, ordered by version descending
+   */
+  async getByTenantIdAndSlug(
+    tenantId: string,
+    slug: string,
+    trx?: Knex.Transaction
+  ): Promise<Form[]> {
+    const db = this.db(trx);
+    return db<Form>("form")
+      .where("tenant_id", tenantId)
+      .where("slug", slug)
+      .orderBy("version", "desc");
+  }
+
+  /**
+   * Retrieves a specific form version by tenant ID, slug, and optional version ID.
+   * If no version ID is provided, returns the published version.
+   *
+   * @param tenantId - The tenant ID
+   * @param slug - The form slug
+   * @param versionId - Optional specific version ID to retrieve
+   * @param trx - Optional database transaction
+   * @returns The form if found, undefined otherwise
+   */
+  async getByVersionId(
+    tenantId: string,
+    slug: string,
+    versionId?: string,
+    trx?: Knex.Transaction
+  ): Promise<Form | undefined> {
+    const db = this.db(trx);
+    const q = db<Form>("form").where("slug", slug).where("tenant_id", tenantId).first();
+
+    if (versionId) {
+      q.where("id", versionId);
+    } else {
+      q.where("state", "published");
+    }
+
+    return await q;
+  }
+
+  /**
+   * Retrieves a form by its unique identifier.
+   *
+   * @param id - The unique form identifier
+   * @param trx - Optional database transaction
+   * @returns The form if found, undefined otherwise
+   */
+  async getById(id: string, trx?: Knex.Transaction): Promise<Form | undefined> {
+    const db = this.db(trx);
+    return db<Form>("form").where("id", id).first();
+  }
+
+  /**
+   * Creates a new form in the database.
+   *
+   * @param params - The parameters for creating the form
+   * @param trx - Optional database transaction
+   * @returns The created form record
+   */
+  async create(params: CreateFormParams, trx?: Knex.Transaction): Promise<Form> {
+    const db = this.db(trx);
+    const [form] = await db<Form>("form").insert(params).returning("*");
+    return form;
+  }
+}
