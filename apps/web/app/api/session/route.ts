@@ -4,36 +4,12 @@ import { randomBytes } from "crypto";
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 
-const ANONYMOUS_COOKIE_NAME = "boost_anonymous_id";
-const MAX_AGE_SECONDS = 60 * 60 * 24 * 30; /**
- * Selects the session cookie name appropriate for the request protocol.
- *
- * @param req - The incoming request whose URL protocol determines whether a secure cookie name is required
- * @returns The cookie name to use: `__Secure-authjs.session-token` when the request is HTTPS, otherwise `authjs.session-token`
- */
-
-function cookieName(req: NextRequest) {
-  const https = req.nextUrl.protocol === "https:";
-  return https ? "__Secure-authjs.session-token" : "authjs.session-token";
-}
-/**
- * Build cookie option flags for session cookies based on the request protocol.
- *
- * The returned options set HttpOnly, SameSite to "lax", path to "/", and maxAge to the configured session lifetime.
- *
- * @param req - The incoming NextRequest whose URL protocol determines the `secure` flag (HTTPS => `secure: true`)
- * @returns An object with cookie options: `httpOnly: true`, `sameSite: "lax"`, `secure` (true when request is HTTPS), `path: "/"`, and `maxAge` in seconds
- */
-function cookieOpts(req: NextRequest) {
-  const https = req.nextUrl.protocol === "https:";
-  return {
-    httpOnly: true,
-    sameSite: "lax" as const,
-    secure: https,
-    path: "/",
-    maxAge: MAX_AGE_SECONDS,
-  };
-}
+import {
+  ANONYMOUS_COOKIE_NAME,
+  resolveSessionCookieName,
+  sessionCookieOptions,
+  SESSION_MAX_AGE_SECONDS,
+} from "lib/auth/session";
 
 /**
  * Create or refresh a session for an anonymous account and ensure the browser cookie matches the stored session token.
@@ -54,14 +30,13 @@ export async function POST(req: NextRequest) {
   if (!acc) return NextResponse.json({ error: "no account yet" }, { status: 409 });
 
   // 2) Prefer the token already in the cookie (e.g., set by NextAuth)
-  const name = cookieName(req);
+  const name = resolveSessionCookieName(req);
   let token = jar.get(name)?.value ?? null;
 
   // If no cookie token exists, mint our own and set it on the response
-  const minted = !token;
   if (!token) token = randomBytes(32).toString("hex");
 
-  const expires = new Date(Date.now() + MAX_AGE_SECONDS * 1000);
+  const expires = new Date(Date.now() + SESSION_MAX_AGE_SECONDS * 1000);
 
   // 3) Upsert the session so DB matches the cookie token
   // Try to find by token first (in case cookie came from NextAuth’s callback)
@@ -92,14 +67,8 @@ export async function POST(req: NextRequest) {
   }
 
   // 4) Ensure the browser has the same token we stored in DB
-  const res = NextResponse.json({ ok: true });
-  // Set/refresh cookie if we minted a new one OR you want to refresh expiry anyway
-  if (minted) {
-    res.cookies.set(name, token, cookieOpts(req));
-  } else {
-    // Optional: refresh expiry on existing cookie
-    res.cookies.set(name, token, cookieOpts(req));
-  }
+  const res = NextResponse.json({ ok: true, token, cookieName: name });
+  res.cookies.set(name, token, sessionCookieOptions(req));
   res.headers.set("Cache-Control", "no-store");
   return res;
 }
