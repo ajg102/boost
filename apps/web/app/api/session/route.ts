@@ -1,74 +1,27 @@
-// app/api/session/route.ts
-import { knex } from "@boost/db";
-import { randomBytes } from "crypto";
+import { signIn } from "auth";
+import { randomUUID } from "crypto";
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 
-import {
-  ANONYMOUS_COOKIE_NAME,
-  resolveSessionCookieName,
-  sessionCookieOptions,
-  SESSION_MAX_AGE_SECONDS,
-} from "lib/auth/session";
+import { ANON_COOKIE_MAX_AGE_SECONDS, ANONYMOUS_COOKIE_NAME } from "lib/auth/session";
 
-/**
- * Create or refresh a session for an anonymous account and ensure the browser cookie matches the stored session token.
- *
- * Validates the anonymous ID cookie, looks up the corresponding anonymous account, upserts a session row (update if a session with the token exists, otherwise replace any existing sessions for the user and insert a new one), sets or refreshes the session cookie, and sets Cache-Control to "no-store".
- *
- * @returns A NextResponse containing `{ ok: true }` on success, or a JSON error object with status `400` when the anonymous id cookie is missing or `409` when no anonymous account is found.
- */
-export async function POST(req: NextRequest) {
+export async function POST(_req: NextRequest) {
   const jar = await cookies();
-  const anonId = jar.get(ANONYMOUS_COOKIE_NAME)?.value;
-  if (!anonId) return NextResponse.json({ error: "missing anon id" }, { status: 400 });
+  let anonId = jar.get(ANONYMOUS_COOKIE_NAME)?.value;
 
-  // 1) Find the anonymous account to get the user_id
-  const acc = await knex("account")
-    .where({ provider: "anonymous", provider_account_id: anonId })
-    .first();
-  if (!acc) return NextResponse.json({ error: "no account yet" }, { status: 409 });
-
-  // 2) Prefer the token already in the cookie (e.g., set by NextAuth)
-  const name = resolveSessionCookieName(req);
-  let token = jar.get(name)?.value ?? null;
-
-  // If no cookie token exists, mint our own and set it on the response
-  if (!token) token = randomBytes(32).toString("hex");
-
-  const expires = new Date(Date.now() + SESSION_MAX_AGE_SECONDS * 1000);
-
-  // 3) Upsert the session so DB matches the cookie token
-  // Try to find by token first (in case cookie came from NextAuth’s callback)
-  const existingByToken = await knex("session").where({ session_token: token }).first();
-
-  if (existingByToken) {
-    await knex("session")
-      .where({ session_token: token })
-      .update({
-        user_id: acc.user_id,
-        expires,
-        ip_address: req.headers.get("x-forwarded-for"),
-        user_agent: req.headers.get("user-agent"),
-        last_seen_at: knex.fn.now(),
-      });
-  } else {
-    // Optional: keep one active session per user by replacing any previous rows
-    await knex("session").where({ user_id: acc.user_id }).delete();
-
-    await knex("session").insert({
-      user_id: acc.user_id,
-      session_token: token,
-      expires,
-      ip_address: req.headers.get("x-forwarded-for"),
-      user_agent: req.headers.get("user-agent"),
-      attrs_json: { anonymous: true },
+  if (!anonId) {
+    anonId = randomUUID();
+    jar.set(ANONYMOUS_COOKIE_NAME, anonId, {
+      httpOnly: false,
+      sameSite: "lax",
+      path: "/",
+      maxAge: ANON_COOKIE_MAX_AGE_SECONDS,
     });
   }
 
-  // 4) Ensure the browser has the same token we stored in DB
-  const res = NextResponse.json({ ok: true, token, cookieName: name });
-  res.cookies.set(name, token, sessionCookieOptions(req));
+  await signIn("anonymous", { anonId, redirect: false });
+
+  const res = NextResponse.json({ ok: true });
   res.headers.set("Cache-Control", "no-store");
   return res;
 }
