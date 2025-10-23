@@ -8,10 +8,12 @@ import { ANON_COOKIE_MAX_AGE_SECONDS, ANONYMOUS_COOKIE_NAME } from "lib/auth/ses
 export async function POST(_req: NextRequest) {
   const jar = await cookies();
   let anonId = jar.get(ANONYMOUS_COOKIE_NAME)?.value;
+  const res = NextResponse.json({ ok: true });
+  res.headers.set("Cache-Control", "no-store");
 
   if (!anonId) {
     anonId = randomUUID();
-    jar.set(ANONYMOUS_COOKIE_NAME, anonId, {
+    res.cookies.set(ANONYMOUS_COOKIE_NAME, anonId, {
       httpOnly: false,
       sameSite: "lax",
       path: "/",
@@ -20,8 +22,5 @@ export async function POST(_req: NextRequest) {
   }
 
   await signIn("anonymous", { anonId, redirect: false });
-
-  const res = NextResponse.json({ ok: true });
-  res.headers.set("Cache-Control", "no-store");
   return res;
 }
