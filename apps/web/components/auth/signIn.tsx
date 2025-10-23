@@ -8,11 +8,23 @@ const ANON_COOKIE = "boost_anonymous_id";
 const ONCE_KEY = "__anon_bootstrapped";
 const INFLIGHT_KEY = "__anon_bootstrap_inflight";
 
+/**
+ * Detects whether a NextAuth authentication session cookie is present in document.cookie.
+ *
+ * @returns `true` if a NextAuth session token cookie (`authjs.session-token` or `__Secure-authjs.session-token`) exists, `false` otherwise.
+ */
 function hasAuthCookie() {
   const c = document.cookie;
   return c.includes("authjs.session-token=") || c.includes("__Secure-authjs.session-token=");
 }
 
+/**
+ * Retrieves the anonymous identifier from cookies or creates and persists a new one.
+ *
+ * If an anonymous ID cookie does not exist, a new UUID is generated and written to a non-HttpOnly cookie named by `ANON_COOKIE` with `Path=/`, `SameSite=Lax`, and a max age of one year.
+ *
+ * @returns The anonymous identifier string from the existing cookie or the newly created value.
+ */
 function getOrCreateAnonId() {
   const fromCookie = document.cookie
     .split("; ")
@@ -25,6 +37,11 @@ function getOrCreateAnonId() {
   return id;
 }
 
+/**
+ * Boots an anonymous client-side session when no authenticated session is detected.
+ *
+ * Runs once per mount in the browser when the NextAuth session is unauthenticated, no auth session cookie exists, and no error query parameter is present; it initiates an anonymous sign-in flow (with a fallback request if needed) and uses sessionStorage/localStorage flags to prevent concurrent or repeated bootstrap attempts.
+ */
 export default function AnonBootstrap() {
   const { status } = useSession(); // "loading" | "authenticated" | "unauthenticated"
   const started = useRef(false);
@@ -67,6 +84,13 @@ export default function AnonBootstrap() {
   return null;
 }
 
+/**
+ * Renders a full-screen loading splash with a logo, three animated dots, and "Loading..." text.
+ *
+ * Decorative UI shown while authentication or app initialization is in progress.
+ *
+ * @returns The loading splash element to display during loading.
+ */
 function LoadingSplash() {
   return (
     <div className="fixed inset-0 bg-background flex items-center justify-center z-50">
@@ -99,6 +123,12 @@ function LoadingSplash() {
   );
 }
 
+/**
+ * Renders children only when the user session is authenticated; otherwise shows a full-screen loading splash.
+ *
+ * @param children - Content to render when authentication is confirmed
+ * @returns The authenticated content when session status is "authenticated", or a loading splash element while authentication is pending
+ */
 export function Gate({ children }: { children: React.ReactNode }) {
   const { status } = useSession();
   if (status !== "authenticated") return <LoadingSplash />;

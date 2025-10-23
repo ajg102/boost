@@ -1,5 +1,10 @@
 import type { Knex } from "knex";
 
+/**
+ * Create database schema for authentication, tenancy, and programs.
+ *
+ * Creates tables and supporting objects used by identity and tenant features, including admin_user, user (with anonymous/email constraint), account, session, verification_token, tenant (with enums and ai_prefs JSON), tenant_brand, program, and program_version (with generated `is_current` column and current-version uniqueness constraints). Also creates necessary indexes, enum types in the public schema, and the `program_current` view.
+ */
 export async function up(knex: Knex) {
   await knex.schema.createTable("admin_user", (t) => {
     t.uuid("id").primary().defaultTo(knex.raw("gen_random_uuid()"));
