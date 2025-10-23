@@ -30,6 +30,8 @@ export const appEnv = z.object({
   EVENTS_QUEUE_URL: z.string().default(""),
   USE_LOCALSTACK: z.string().default("0"),
   GLOBAL_APP_DISABLED: z.string().default("false"),
+  RESEND_API_KEY: z.string().default(""),
+  DISABLE_ENGAGEMENT_NOTIFICATIONS: z.string().default("false"),
 });
 
 export type AppEnv = z.infer<typeof appEnv>;

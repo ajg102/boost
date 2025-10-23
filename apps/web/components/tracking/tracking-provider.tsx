@@ -1,5 +1,6 @@
 "use client";
 
+import { useSession } from "next-auth/react";
 import { createContext, ReactNode, useContext } from "react";
 import type { TrackingConfig, TrackingHookReturn } from "./types";
 import { useTracking } from "./use-tracking";
@@ -28,14 +29,13 @@ interface TrackingProviderProps {
  * ```
  */
 export function TrackingProvider({ children, config = {} }: TrackingProviderProps) {
-  const sessionContext = { session: { type: "tenant", id: "123", userId: "456" } }; // useSession();
-  const session = sessionContext?.session;
+  const { data: session } = useSession();
 
   // Extract session and user info from context
   const sessionConfig: TrackingConfig = {
     ...config,
-    ...(session?.type === "tenant" && { sessionId: session.id }),
-    ...(session?.type === "global" && { userId: session.userId }),
+    sessionId: session?.id,
+    userId: session?.user.id,
   };
 
   const tracking = useTracking(sessionConfig);

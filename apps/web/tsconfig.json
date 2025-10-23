@@ -7,13 +7,16 @@
       }
     ],
     "baseUrl": ".",
+    "module": "esnext",
+    "moduleResolution": "bundler",
     "paths": {
       "models": ["./models"],
       "lib": ["./lib"],
       "components": ["./components"],
       "hooks": ["./hooks"],
       "utils": ["./utils"],
-      "services": ["./services"]
+      "services": ["./services"],
+      "auth": ["./auth"]
     }
   },
   "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],

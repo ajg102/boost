@@ -3,6 +3,10 @@ import type { Metadata, Viewport } from "next";
 import { ThemeProvider } from "components/theme-provider";
 import { FloatingBugReport } from "components/ui/floating-bug-report";
 import { Toaster } from "components/ui/sonner";
+
+import AnonBootstrap, { Gate } from "components/auth/signIn";
+import { TrackingProvider } from "components/tracking";
+import { SessionProvider } from "next-auth/react";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -66,12 +70,19 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
       </head>
       <body className={`antialiased`}>
-        <ThemeProvider>
-          {children}
-          <FloatingBugReport />
-        </ThemeProvider>
+        <SessionProvider refetchOnWindowFocus={true}>
+          <AnonBootstrap />
+          <Gate>
+            <TrackingProvider>
+              <ThemeProvider>
+                {children}
+                <FloatingBugReport />
+              </ThemeProvider>
 
-        <Toaster closeButton />
+              <Toaster closeButton />
+            </TrackingProvider>
+          </Gate>
+        </SessionProvider>
       </body>
     </html>
   );
