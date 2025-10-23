@@ -25,5 +25,5 @@ export async function up(knex: Knex) {
 }
 
 export async function down(knex: Knex) {
-  await knex.schema.withSchema("metrics").dropTable("event");
+  await knex.schema.dropTable("metrics_event");
 }

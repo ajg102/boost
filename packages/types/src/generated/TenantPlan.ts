@@ -3,13 +3,12 @@
 
 import { z } from 'zod';
 
-/** Represents the enum dev.tenant_plan */
-enum TenantPlan {
-  free = 'free',
-  pilot = 'pilot',
-  paid = 'paid',
-  enterprise = 'enterprise',
-};
+/** Represents the enum public.tenant_plan */
+type TenantPlan = 
+  | 'free'
+  | 'pilot'
+  | 'paid'
+  | 'enterprise';
 
 export default TenantPlan;
 

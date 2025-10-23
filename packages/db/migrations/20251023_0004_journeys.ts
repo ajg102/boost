@@ -1,7 +1,5 @@
 import type { Knex } from "knex";
 
-const HAS_RUN_BEFORE = false;
-
 const FORM_FIELD_TYPES = [
   "text",
   "email",
@@ -47,6 +45,34 @@ const FORM_FIELD_TYPES = [
 ];
 
 export async function up(knex: Knex) {
+  // enums
+  await knex.raw(`
+        DO $$
+        BEGIN
+          IF NOT EXISTS (SELECT 1 FROM pg_type t JOIN pg_namespace n ON n.oid = t.typnamespace
+                         WHERE n.nspname = 'public' AND t.typname = 'form_state') THEN
+            CREATE TYPE public.form_state AS ENUM ('draft', 'published', 'archived');
+          END IF;
+          IF NOT EXISTS (SELECT 1 FROM pg_type t JOIN pg_namespace n ON n.oid = t.typnamespace
+                         WHERE n.nspname = 'public' AND t.typname = 'journey_status') THEN
+            CREATE TYPE public.journey_status AS ENUM ('active', 'completed', 'abandoned');
+          END IF;
+          IF NOT EXISTS (SELECT 1 FROM pg_type t JOIN pg_namespace n ON n.oid = t.typnamespace
+                         WHERE n.nspname = 'public' AND t.typname = 'todo_status') THEN
+            CREATE TYPE public.todo_status AS ENUM ('pending', 'in_progress', 'done');
+          END IF;
+          IF NOT EXISTS (SELECT 1 FROM pg_type t JOIN pg_namespace n ON n.oid = t.typnamespace
+                         WHERE n.nspname = 'public' AND t.typname = 'milestone_state') THEN
+            CREATE TYPE public.milestone_state AS ENUM ('proposed', 'approved', 'rejected', 'completed');
+          END IF;
+          IF NOT EXISTS (SELECT 1 FROM pg_type t JOIN pg_namespace n ON n.oid = t.typnamespace
+                         WHERE n.nspname = 'public' AND t.typname = 'form_field_type') THEN
+            CREATE TYPE public.form_field_type AS ENUM (${FORM_FIELD_TYPES.map(
+              (type) => `'${type}'`
+            ).join(",")});
+          END IF;
+        END $$;
+        `);
   // Forms
   await knex.schema.createTable("form", (t) => {
     t.uuid("id").primary().defaultTo(knex.raw("gen_random_uuid()"));
@@ -55,10 +81,10 @@ export async function up(knex: Knex) {
     t.text("title").notNullable();
     t.text("description").nullable();
     t.integer("version").notNullable().defaultTo(1);
-    t.enu("state", ["draft", "published", "archived"], {
+    t.enu("state", null, {
       useNative: true,
       enumName: "form_state",
-      existingType: HAS_RUN_BEFORE,
+      existingType: true,
       schemaName: "public",
     })
       .notNullable()
@@ -85,10 +111,10 @@ export async function up(knex: Knex) {
     t.specificType("question_key", "citext").notNullable();
     t.uuid("form_id").notNullable().references("id").inTable("form").onDelete("CASCADE");
     t.integer("position").notNullable().defaultTo(0);
-    t.enu("type", FORM_FIELD_TYPES, {
+    t.enu("type", null, {
       useNative: true,
       enumName: "form_field_type",
-      existingType: HAS_RUN_BEFORE,
+      existingType: true,
       schemaName: "public",
     }).notNullable();
     t.text("label").notNullable();
@@ -119,10 +145,10 @@ export async function up(knex: Knex) {
     t.uuid("tenant_id").notNullable().references("id").inTable("tenant").onDelete("CASCADE");
     t.uuid("user_id").notNullable().references("id").inTable("user").onDelete("CASCADE");
     t.uuid("entry_form_id").notNullable().references("id").inTable("form").onDelete("CASCADE");
-    t.enu("status", ["active", "completed", "abandoned"], {
+    t.enu("status", null, {
       useNative: true,
       enumName: "journey_status",
-      existingType: HAS_RUN_BEFORE,
+      existingType: true,
       schemaName: "public",
     })
       .notNullable()
@@ -157,6 +183,10 @@ export async function up(knex: Knex) {
     t.index(["tenant_id"], "program_agent_tenant_idx");
   });
 
+  await knex.raw(
+    `CREATE INDEX IF NOT EXISTS program_agent_cfg_gin ON program_version USING gin (agent_config_json)`
+  );
+
   await knex.schema.createTable("journey_todo", (t) => {
     t.uuid("id").primary().defaultTo(knex.raw("gen_random_uuid()"));
     t.uuid("journey_session_id")
@@ -168,10 +198,10 @@ export async function up(knex: Knex) {
     t.integer("rank").notNullable().defaultTo(0);
     t.text("title").notNullable();
     t.text("description").nullable();
-    t.enu("status", ["pending", "in_progress", "done"], {
+    t.enu("status", null, {
       useNative: true,
       enumName: "todo_status",
-      existingType: HAS_RUN_BEFORE,
+      existingType: true,
       schemaName: "public",
     })
       .notNullable()
@@ -193,10 +223,10 @@ export async function up(knex: Knex) {
     t.uuid("tenant_id").notNullable().references("id").inTable("tenant").onDelete("CASCADE");
     t.text("title").notNullable();
     t.text("summary").nullable();
-    t.enu("state", ["proposed", "approved", "rejected", "completed"], {
+    t.enu("state", null, {
       useNative: true,
       enumName: "milestone_state",
-      existingType: HAS_RUN_BEFORE,
+      existingType: true,
       schemaName: "public",
     })
       .notNullable()
@@ -290,7 +320,7 @@ WHERE journey_session_id IS NOT NULL;
 
 export async function down(knex: Knex) {
   await knex.schema.dropView("journey_answer_v");
-  await knex.schema.dropView("journeys_session_snapshot_v");
+  await knex.schema.dropView("journey_session_snapshot_v");
   await knex.schema.dropTable("form_answer");
   await knex.schema.dropTable("journey_milestone");
   await knex.schema.dropTable("journey_todo");
@@ -299,6 +329,5 @@ export async function down(knex: Knex) {
   await knex.schema.dropTable("form");
   await knex.schema.alterTable("program_version", (t) => {
     t.dropColumn("agent_config_json");
-    t.dropIndex("program_agent_tenant_idx");
   });
 }

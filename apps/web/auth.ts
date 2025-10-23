@@ -6,7 +6,7 @@ import Resend from "next-auth/providers/resend";
 import { NextRequest } from "next/server";
 import CustomAdapter from "services/auth/adapter";
 
-const MAX_AGE = 30 * 24 * 60 * 365; // 1 year
+const MAX_AGE = 60 * 60 * 24 * 365; // 1 year
 const TOUCH_THROTTLE_SECONDS = 600;
 
 export const { handlers, signIn, signOut, auth } = NextAuth((request: NextRequest | undefined) => {
@@ -64,6 +64,9 @@ export const { handlers, signIn, signOut, auth } = NextAuth((request: NextReques
     callbacks: {
       session: async ({ session, user }) => {
         session.user.id = user.id;
+        if (!session.lastSeenAt) {
+          session.lastSeenAt = new Date();
+        }
         if (Date.now() - session.lastSeenAt.getTime() < TOUCH_THROTTLE_SECONDS * 1000) {
           return session;
         }
@@ -74,7 +77,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth((request: NextReques
         return session;
       },
       signIn: async ({ user }) => {
-        await knex("user").where({ user_id: user.id }).update({ last_login_at: knex.fn.now() });
+        await knex("user").where({ id: user.id }).update({ last_login_at: knex.fn.now() });
         return true;
       },
     },

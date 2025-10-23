@@ -3,11 +3,10 @@
 
 import { z } from 'zod';
 
-/** Represents the enum dev.tenant_state */
-enum TenantState {
-  active = 'active',
-  suspended = 'suspended',
-};
+/** Represents the enum public.tenant_state */
+type TenantState = 
+  | 'active'
+  | 'suspended';
 
 export default TenantState;
 

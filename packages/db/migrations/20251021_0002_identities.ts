@@ -1,7 +1,5 @@
 import type { Knex } from "knex";
 
-const HAS_RUN_BEFORE = false;
-
 export async function up(knex: Knex) {
   await knex.schema.createTable("admin_user", (t) => {
     t.uuid("id").primary().defaultTo(knex.raw("gen_random_uuid()"));
@@ -63,11 +61,14 @@ export async function up(knex: Knex) {
     t.timestamp("last_seen_at").notNullable().defaultTo(knex.fn.now());
   });
 
-  // Add constraint to ensure user_id is not null when anonymous is false
+  // Add constraint to ensure email is not null when anonymous is false
   await knex.raw(`
     ALTER TABLE "user"
-    ADD CONSTRAINT user_id_required_when_not_anonymous 
-    CHECK (is_anonymous = true AND email IS NULL OR is_anonymous = false AND email IS NOT NULL)
+    ADD CONSTRAINT email_required_when_not_anonymous
+    CHECK (
+      (is_anonymous = true  AND email IS NULL) OR
+      (is_anonymous = false AND email IS NOT NULL)
+    )
   `);
 
   // Auth.js Verification tokens for magic links
@@ -80,22 +81,36 @@ export async function up(knex: Knex) {
     t.primary(["identifier", "token"]);
   });
 
+  await knex.raw(`
+    DO $$
+    BEGIN
+      IF NOT EXISTS (SELECT 1 FROM pg_type t JOIN pg_namespace n ON n.oid = t.typnamespace
+                     WHERE n.nspname = 'public' AND t.typname = 'tenant_plan') THEN
+        CREATE TYPE public.tenant_plan AS ENUM ('free', 'pilot', 'paid', 'enterprise');
+      END IF;
+      IF NOT EXISTS (SELECT 1 FROM pg_type t JOIN pg_namespace n ON n.oid = t.typnamespace
+                     WHERE n.nspname = 'public' AND t.typname = 'tenant_state') THEN
+        CREATE TYPE public.tenant_state AS ENUM ('active', 'suspended');
+      END IF;
+    END $$;
+    `);
+
   await knex.schema.createTable("tenant", (t) => {
     t.uuid("id").primary().defaultTo(knex.raw("gen_random_uuid()"));
     t.specificType("slug", "citext").notNullable().unique();
     t.text("display_name").notNullable();
-    t.enu("plan", ["free", "pilot", "paid", "enterprise"], {
+    t.enu("plan", null, {
       useNative: true,
       enumName: "tenant_plan",
-      existingType: HAS_RUN_BEFORE,
+      existingType: true,
       schemaName: "public",
     })
       .notNullable()
       .defaultTo("pilot");
-    t.enu("state", ["active", "suspended"], {
+    t.enu("state", null, {
       useNative: true,
       enumName: "tenant_state",
-      existingType: HAS_RUN_BEFORE,
+      existingType: true,
       schemaName: "public",
     })
       .notNullable()
@@ -125,6 +140,10 @@ export async function up(knex: Knex) {
     t.timestamp("created_at").notNullable().defaultTo(knex.fn.now());
     t.timestamp("updated_at").notNullable().defaultTo(knex.fn.now());
   });
+
+  await knex.raw(
+    `CREATE INDEX IF NOT EXISTS tenant_ai_prefs_gin ON tenant USING gin (ai_prefs_json)`
+  );
 
   await knex.schema.createTable("tenant_brand", (t) => {
     t.uuid("id").primary().defaultTo(knex.raw("gen_random_uuid()"));

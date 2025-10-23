@@ -45,6 +45,8 @@ export default interface ProgramVersion {
   version: number;
 
   is_current: boolean | null;
+
+  agent_config_json: unknown;
 }
 
 /** Represents the initializer for the table dev.program_version */
@@ -91,6 +93,9 @@ export interface ProgramVersionInitializer {
 
   /** Default value: 1 */
   version?: number;
+
+  /** Default value: '{"weight": 1.0, "eligibility": {"exclude_if": [], "tags_any_of": []}, "available_to_agent": true}'::jsonb */
+  agent_config_json?: unknown;
 }
 
 /** Represents the mutator for the table dev.program_version */
@@ -128,6 +133,8 @@ export interface ProgramVersionMutator {
   valid_to?: Date | null;
 
   version?: number;
+
+  agent_config_json?: unknown;
 }
 
 export const programVersionId = z.string() as unknown as z.Schema<ProgramVersionId>;
@@ -151,6 +158,7 @@ export const programVersion = z.object({
   valid_to: z.date().nullable(),
   version: z.number(),
   is_current: z.boolean().nullable(),
+  agent_config_json: z.unknown(),
 }) as unknown as z.Schema<ProgramVersion>;
 
 export const programVersionInitializer = z.object({
@@ -172,6 +180,7 @@ export const programVersionInitializer = z.object({
   valid_to: z.date().optional().nullable(),
   version: z.number().optional(),
   is_current: z.boolean().optional().nullable(),
+  agent_config_json: z.unknown().optional(),
 }) as unknown as z.Schema<ProgramVersionInitializer>;
 
 export const programVersionMutator = z.object({
@@ -193,4 +202,5 @@ export const programVersionMutator = z.object({
   valid_to: z.date().optional().nullable(),
   version: z.number().optional(),
   is_current: z.boolean().optional().nullable(),
+  agent_config_json: z.unknown().optional(),
 }) as unknown as z.Schema<ProgramVersionMutator>;

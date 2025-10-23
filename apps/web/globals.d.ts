@@ -8,6 +8,7 @@ declare module "next-auth" {
   interface Session extends DefaultSession {
     user: DefaultSession["user"] & {
       isAnonymous: boolean;
+      id: string;
     };
     lastSeenAt: Date;
     id: string;

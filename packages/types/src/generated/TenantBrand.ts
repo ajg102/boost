@@ -17,9 +17,9 @@ export default interface TenantBrand {
 
   logo_url: string | null;
 
-  created_at: Date | null;
+  created_at: Date;
 
-  updated_at: Date | null;
+  updated_at: Date;
 }
 
 /** Represents the initializer for the table dev.tenant_brand */
@@ -35,10 +35,10 @@ export interface TenantBrandInitializer {
   logo_url?: string | null;
 
   /** Default value: CURRENT_TIMESTAMP */
-  created_at?: Date | null;
+  created_at?: Date;
 
   /** Default value: CURRENT_TIMESTAMP */
-  updated_at?: Date | null;
+  updated_at?: Date;
 }
 
 /** Represents the mutator for the table dev.tenant_brand */
@@ -51,9 +51,9 @@ export interface TenantBrandMutator {
 
   logo_url?: string | null;
 
-  created_at?: Date | null;
+  created_at?: Date;
 
-  updated_at?: Date | null;
+  updated_at?: Date;
 }
 
 export const tenantBrandId = z.string() as unknown as z.Schema<TenantBrandId>;
@@ -63,8 +63,8 @@ export const tenantBrand = z.object({
   tenant_id: tenantId,
   theme_json: z.unknown(),
   logo_url: z.string().nullable(),
-  created_at: z.date().nullable(),
-  updated_at: z.date().nullable(),
+  created_at: z.date(),
+  updated_at: z.date(),
 }) as unknown as z.Schema<TenantBrand>;
 
 export const tenantBrandInitializer = z.object({
@@ -72,8 +72,8 @@ export const tenantBrandInitializer = z.object({
   tenant_id: tenantId,
   theme_json: z.unknown().optional(),
   logo_url: z.string().optional().nullable(),
-  created_at: z.date().optional().nullable(),
-  updated_at: z.date().optional().nullable(),
+  created_at: z.date().optional(),
+  updated_at: z.date().optional(),
 }) as unknown as z.Schema<TenantBrandInitializer>;
 
 export const tenantBrandMutator = z.object({
@@ -81,6 +81,6 @@ export const tenantBrandMutator = z.object({
   tenant_id: tenantId.optional(),
   theme_json: z.unknown().optional(),
   logo_url: z.string().optional().nullable(),
-  created_at: z.date().optional().nullable(),
-  updated_at: z.date().optional().nullable(),
+  created_at: z.date().optional(),
+  updated_at: z.date().optional(),
 }) as unknown as z.Schema<TenantBrandMutator>;
