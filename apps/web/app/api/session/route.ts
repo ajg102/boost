@@ -5,12 +5,25 @@ import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 
 const ANONYMOUS_COOKIE_NAME = "boost_anonymous_id";
-const MAX_AGE_SECONDS = 60 * 60 * 24 * 30; // 30 days
+const MAX_AGE_SECONDS = 60 * 60 * 24 * 30; /**
+ * Selects the session cookie name appropriate for the request protocol.
+ *
+ * @param req - The incoming request whose URL protocol determines whether a secure cookie name is required
+ * @returns The cookie name to use: `__Secure-authjs.session-token` when the request is HTTPS, otherwise `authjs.session-token`
+ */
 
 function cookieName(req: NextRequest) {
   const https = req.nextUrl.protocol === "https:";
   return https ? "__Secure-authjs.session-token" : "authjs.session-token";
 }
+/**
+ * Build cookie option flags for session cookies based on the request protocol.
+ *
+ * The returned options set HttpOnly, SameSite to "lax", path to "/", and maxAge to the configured session lifetime.
+ *
+ * @param req - The incoming NextRequest whose URL protocol determines the `secure` flag (HTTPS => `secure: true`)
+ * @returns An object with cookie options: `httpOnly: true`, `sameSite: "lax"`, `secure` (true when request is HTTPS), `path: "/"`, and `maxAge` in seconds
+ */
 function cookieOpts(req: NextRequest) {
   const https = req.nextUrl.protocol === "https:";
   return {
@@ -22,6 +35,13 @@ function cookieOpts(req: NextRequest) {
   };
 }
 
+/**
+ * Create or refresh a session for an anonymous account and ensure the browser cookie matches the stored session token.
+ *
+ * Validates the anonymous ID cookie, looks up the corresponding anonymous account, upserts a session row (update if a session with the token exists, otherwise replace any existing sessions for the user and insert a new one), sets or refreshes the session cookie, and sets Cache-Control to "no-store".
+ *
+ * @returns A NextResponse containing `{ ok: true }` on success, or a JSON error object with status `400` when the anonymous id cookie is missing or `409` when no anonymous account is found.
+ */
 export async function POST(req: NextRequest) {
   const jar = await cookies();
   const anonId = jar.get(ANONYMOUS_COOKIE_NAME)?.value;

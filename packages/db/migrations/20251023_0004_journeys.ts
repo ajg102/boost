@@ -44,6 +44,16 @@ const FORM_FIELD_TYPES = [
   "captcha",
 ];
 
+/**
+ * Create enums, tables, indexes, and views to support forms and journey tracking.
+ *
+ * Sets up PostgreSQL enum types and creates the following schema objects (idempotently where applicable):
+ * - Enums: form_state, journey_status, todo_status, milestone_state, form_field_type
+ * - Tables: form, form_field, journey_session, journey_todo, journey_milestone, form_answer
+ * - Alters program_version to add agent_config_json and related indexes
+ * - Indexes and unique constraints to enforce tenant/slug/version uniqueness, single published form per slug, active-session uniqueness, and query performance
+ * - Views: journey_answer_v (derives textual answer and exposes answer JSON) and journey_session_snapshot_v (augments sessions with last answer time and answer counts)
+ */
 export async function up(knex: Knex) {
   // enums
   await knex.raw(`
@@ -318,6 +328,13 @@ WHERE journey_session_id IS NOT NULL;
   `);
 }
 
+/**
+ * Reverts the migration by removing created views, tables, and the `agent_config_json` column.
+ *
+ * Drops the views `journey_answer_v` and `journey_session_snapshot_v`, then drops the tables
+ * `form_answer`, `journey_milestone`, `journey_todo`, `journey_session`, `form_field`, and `form`,
+ * and finally removes the `agent_config_json` column from `program_version`.
+ */
 export async function down(knex: Knex) {
   await knex.schema.dropView("journey_answer_v");
   await knex.schema.dropView("journey_session_snapshot_v");
