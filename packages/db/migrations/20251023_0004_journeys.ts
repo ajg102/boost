@@ -262,7 +262,7 @@ export async function up(knex: Knex) {
     t.text("option_label_snapshot");
     t.jsonb("value_json").notNullable().defaultTo(knex.raw(`'{}'::jsonb`));
     t.uuid("journey_session_id")
-      .notNullable()
+      .nullable()
       .references("id")
       .inTable("journey_session")
       .onDelete("CASCADE");

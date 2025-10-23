@@ -46,7 +46,7 @@ module.exports = {
   schemas: ["dev", "public"],
   preDeleteOutputFolder: true,
   outputPath: "../types/src/generated",
-  preRenderHooks: [generateIndexFile, generateZodSchemas],
+  preRenderHooks: [generateZodSchemas, generateIndexFile],
   typeFilter: knexTypeFilter,
   includeSchemaPrefix: false,
   getMetadata: customGetMetadata,

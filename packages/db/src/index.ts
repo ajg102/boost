@@ -5,7 +5,7 @@ export { default as knex } from "./knex";
 export { default as initDao } from "./dao";
 
 // Generated types
-export * from "./generated";
+export * from "@boost/types";
 
 // DAO types and utilities
 export type { CtxOpts } from "./dao";
