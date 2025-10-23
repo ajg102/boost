@@ -43,14 +43,14 @@ module.exports = {
     port: 5432,
   },
   resolveViews: true,
-  schemas: ["dev"],
+  schemas: ["dev", "public"],
   preDeleteOutputFolder: true,
-  outputPath: "./src/generated",
+  outputPath: "../types/src/generated",
   preRenderHooks: [generateZodSchemas, generateIndexFile],
   typeFilter: knexTypeFilter,
   includeSchemaPrefix: false,
   getMetadata: customGetMetadata,
-
+  enumStyle: "type",
   customTypeMap: {
     "pg_catalog.tsvector": "string",
     "pg_catalog.bpchar": "string",

@@ -13,7 +13,7 @@ export default interface Program {
 
   tenant_id: TenantId;
 
-  created_at: Date | null;
+  created_at: Date;
 }
 
 /** Represents the initializer for the table dev.program */
@@ -24,7 +24,7 @@ export interface ProgramInitializer {
   tenant_id: TenantId;
 
   /** Default value: CURRENT_TIMESTAMP */
-  created_at?: Date | null;
+  created_at?: Date;
 }
 
 /** Represents the mutator for the table dev.program */
@@ -33,7 +33,7 @@ export interface ProgramMutator {
 
   tenant_id?: TenantId;
 
-  created_at?: Date | null;
+  created_at?: Date;
 }
 
 export const programId = z.string() as unknown as z.Schema<ProgramId>;
@@ -41,17 +41,17 @@ export const programId = z.string() as unknown as z.Schema<ProgramId>;
 export const program = z.object({
   id: programId,
   tenant_id: tenantId,
-  created_at: z.date().nullable(),
+  created_at: z.date(),
 }) as unknown as z.Schema<Program>;
 
 export const programInitializer = z.object({
   id: programId.optional(),
   tenant_id: tenantId,
-  created_at: z.date().optional().nullable(),
+  created_at: z.date().optional(),
 }) as unknown as z.Schema<ProgramInitializer>;
 
 export const programMutator = z.object({
   id: programId.optional(),
   tenant_id: tenantId.optional(),
-  created_at: z.date().optional().nullable(),
+  created_at: z.date().optional(),
 }) as unknown as z.Schema<ProgramMutator>;

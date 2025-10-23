@@ -22,6 +22,8 @@ export default interface User {
 
   last_name: string | null;
 
+  is_anonymous: boolean;
+
   last_login_at: Date | null;
 
   created_at: Date | null;
@@ -45,6 +47,9 @@ export interface UserInitializer {
   first_name?: string | null;
 
   last_name?: string | null;
+
+  /** Default value: true */
+  is_anonymous?: boolean;
 
   last_login_at?: Date | null;
 
@@ -71,6 +76,8 @@ export interface UserMutator {
 
   last_name?: string | null;
 
+  is_anonymous?: boolean;
+
   last_login_at?: Date | null;
 
   created_at?: Date | null;
@@ -88,6 +95,7 @@ export const user = z.object({
   image: z.string().nullable(),
   first_name: z.string().nullable(),
   last_name: z.string().nullable(),
+  is_anonymous: z.boolean(),
   last_login_at: z.date().nullable(),
   created_at: z.date().nullable(),
   updated_at: z.date().nullable(),
@@ -101,6 +109,7 @@ export const userInitializer = z.object({
   image: z.string().optional().nullable(),
   first_name: z.string().optional().nullable(),
   last_name: z.string().optional().nullable(),
+  is_anonymous: z.boolean().optional(),
   last_login_at: z.date().optional().nullable(),
   created_at: z.date().optional().nullable(),
   updated_at: z.date().optional().nullable(),
@@ -114,6 +123,7 @@ export const userMutator = z.object({
   image: z.string().optional().nullable(),
   first_name: z.string().optional().nullable(),
   last_name: z.string().optional().nullable(),
+  is_anonymous: z.boolean().optional(),
   last_login_at: z.date().optional().nullable(),
   created_at: z.date().optional().nullable(),
   updated_at: z.date().optional().nullable(),

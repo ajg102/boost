@@ -1,4 +1,4 @@
-import formatAnswer from "@/lib/formatAnswer";
+import { formatAnswer } from "@boost/utils";
 import { Knex } from "knex";
 import { IFormAnswerDao } from "./types";
 

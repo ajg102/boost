@@ -3,6 +3,10 @@ import type { Metadata, Viewport } from "next";
 import { ThemeProvider } from "components/theme-provider";
 import { FloatingBugReport } from "components/ui/floating-bug-report";
 import { Toaster } from "components/ui/sonner";
+
+import AnonBootstrap, { Gate } from "components/auth/signIn";
+import { TrackingProvider } from "components/tracking";
+import { SessionProvider } from "next-auth/react";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -37,14 +41,12 @@ export const viewport: Viewport = {
 };
 
 /**
- * Renders the root HTML shell and wraps app content with global providers.
+ * Renders the application's HTML root and supplies global contexts and chrome.
  *
- * The layout emits an <html lang="en"> structure with favicon links, site manifest, and Google Fonts preconnects in the head.
- * The <body> applies antialiased text, mounts a site-wide Toaster, and wraps `children` with SessionProvider → TrackingProvider → ThemeProvider
- * so session, tracking, and theme context are available to the entire app.
+ * The returned layout includes standard head assets (favicons, manifest, font preconnects), an antialiased body, and mounts the app `children` inside session, tracking, and theme providers along with global UI components.
  *
  * @param children - App content to render inside the global providers
- * @returns The root HTML layout element for the application
+ * @returns The HTML root element containing the app wrapped with session, tracking, and theme providers
  */
 export default function RootLayout({
   children,
@@ -66,12 +68,19 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
       </head>
       <body className={`antialiased`}>
-        <ThemeProvider>
-          {children}
-          <FloatingBugReport />
-        </ThemeProvider>
+        <SessionProvider refetchOnWindowFocus={true}>
+          <AnonBootstrap />
+          <Gate>
+            <TrackingProvider>
+              <ThemeProvider>
+                {children}
+                <FloatingBugReport />
+              </ThemeProvider>
 
-        <Toaster closeButton />
+              <Toaster closeButton />
+            </TrackingProvider>
+          </Gate>
+        </SessionProvider>
       </body>
     </html>
   );

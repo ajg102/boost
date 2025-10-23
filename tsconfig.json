@@ -25,7 +25,8 @@
       "@boost/utils": ["./packages/utils/src"],
       "@boost/config": ["./packages/config/src"],
       "@boost/db": ["./packages/db/src"],
-      "@boost/logger": ["./packages/logger/src"]
+      "@boost/logger": ["./packages/logger/src"],
+      "@boost/types": ["./packages/types/src"]
     }
   },
   "include": ["**/*.ts", "**/*.tsx", "**/*.js", "**/*.jsx"],

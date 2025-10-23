@@ -1,5 +1,6 @@
 "use client";
 
+import { useSession } from "next-auth/react";
 import { createContext, ReactNode, useContext } from "react";
 import type { TrackingConfig, TrackingHookReturn } from "./types";
 import { useTracking } from "./use-tracking";
@@ -16,26 +17,22 @@ interface TrackingProviderProps {
 }
 
 /**
- * Provides tracking utilities to descendants and injects session-aware defaults into the tracking configuration.
+ * Provides tracking context to descendants and injects session-derived `sessionId` and `userId` into the tracking configuration.
  *
- * The provider merges the optional `config` prop with session-derived values: when the current session type is `"tenant"` it adds `sessionId` from the session, and when the session type is `"global"` it adds `userId` from the session. The resulting configuration is passed to the tracking hook and made available via context to children.
+ * The component merges the optional `config` prop with session values (`session.id` → `sessionId`, `session.user.id` → `userId`), passes the merged configuration to the tracking hook, and exposes the resulting tracking utilities and config via context to children.
  *
- * @example
- * ```tsx
- * <TrackingProvider config={{ sessionId: "user-session-123" }}>
- *   <App />
- * </TrackingProvider>
- * ```
+ * @param children - React nodes to be rendered within the provider
+ * @param config - Optional tracking configuration to merge with session-derived values
+ * @returns The provider element that supplies tracking context to its descendants
  */
 export function TrackingProvider({ children, config = {} }: TrackingProviderProps) {
-  const sessionContext = { session: { type: "tenant", id: "123", userId: "456" } }; // useSession();
-  const session = sessionContext?.session;
+  const { data: session } = useSession();
 
   // Extract session and user info from context
   const sessionConfig: TrackingConfig = {
     ...config,
-    ...(session?.type === "tenant" && { sessionId: session.id }),
-    ...(session?.type === "global" && { userId: session.userId }),
+    sessionId: session?.id,
+    userId: session?.user.id,
   };
 
   const tracking = useTracking(sessionConfig);

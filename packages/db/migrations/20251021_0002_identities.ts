@@ -1,7 +1,10 @@
 import type { Knex } from "knex";
 
-const HAS_RUN_BEFORE = true;
-
+/**
+ * Create database schema for authentication, tenancy, and programs.
+ *
+ * Creates tables and supporting objects used by identity and tenant features, including admin_user, user (with anonymous/email constraint), account, session, verification_token, tenant (with enums and ai_prefs JSON), tenant_brand, program, and program_version (with generated `is_current` column and current-version uniqueness constraints). Also creates necessary indexes, enum types in the public schema, and the `program_current` view.
+ */
 export async function up(knex: Knex) {
   await knex.schema.createTable("admin_user", (t) => {
     t.uuid("id").primary().defaultTo(knex.raw("gen_random_uuid()"));
@@ -20,6 +23,7 @@ export async function up(knex: Knex) {
     t.text("image");
     t.text("first_name");
     t.text("last_name");
+    t.boolean("is_anonymous").notNullable().defaultTo(true);
     t.timestamp("last_login_at");
     t.timestamp("created_at").defaultTo(knex.fn.now());
     t.timestamp("updated_at").defaultTo(knex.fn.now());
@@ -57,17 +61,19 @@ export async function up(knex: Knex) {
     t.timestamp("expires").notNullable();
     t.text("ip_address");
     t.text("user_agent");
-    t.boolean("anonymous").notNullable().defaultTo(true);
     t.jsonb("attrs_json").notNullable().defaultTo("{}");
     t.timestamp("created_at").defaultTo(knex.fn.now());
     t.timestamp("last_seen_at").notNullable().defaultTo(knex.fn.now());
   });
 
-  // Add constraint to ensure user_id is not null when anonymous is false
+  // Add constraint to ensure email is not null when anonymous is false
   await knex.raw(`
-    ALTER TABLE session
-    ADD CONSTRAINT session_user_id_required_when_not_anonymous 
-    CHECK (anonymous = true AND user_id IS NULL OR anonymous = false AND user_id IS NOT NULL)
+    ALTER TABLE "user"
+    ADD CONSTRAINT email_required_when_not_anonymous
+    CHECK (
+      (is_anonymous = true  AND email IS NULL) OR
+      (is_anonymous = false AND email IS NOT NULL)
+    )
   `);
 
   // Auth.js Verification tokens for magic links
@@ -80,21 +86,37 @@ export async function up(knex: Knex) {
     t.primary(["identifier", "token"]);
   });
 
+  await knex.raw(`
+    DO $$
+    BEGIN
+      IF NOT EXISTS (SELECT 1 FROM pg_type t JOIN pg_namespace n ON n.oid = t.typnamespace
+                     WHERE n.nspname = 'public' AND t.typname = 'tenant_plan') THEN
+        CREATE TYPE public.tenant_plan AS ENUM ('free', 'pilot', 'paid', 'enterprise');
+      END IF;
+      IF NOT EXISTS (SELECT 1 FROM pg_type t JOIN pg_namespace n ON n.oid = t.typnamespace
+                     WHERE n.nspname = 'public' AND t.typname = 'tenant_state') THEN
+        CREATE TYPE public.tenant_state AS ENUM ('active', 'suspended');
+      END IF;
+    END $$;
+    `);
+
   await knex.schema.createTable("tenant", (t) => {
     t.uuid("id").primary().defaultTo(knex.raw("gen_random_uuid()"));
     t.specificType("slug", "citext").notNullable().unique();
     t.text("display_name").notNullable();
-    t.enu("plan", ["free", "pilot", "paid", "enterprise"], {
+    t.enu("plan", null, {
       useNative: true,
       enumName: "tenant_plan",
-      existingType: HAS_RUN_BEFORE,
+      existingType: true,
+      schemaName: "public",
     })
       .notNullable()
       .defaultTo("pilot");
-    t.enu("state", ["active", "suspended"], {
+    t.enu("state", null, {
       useNative: true,
       enumName: "tenant_state",
-      existingType: HAS_RUN_BEFORE,
+      existingType: true,
+      schemaName: "public",
     })
       .notNullable()
       .defaultTo("active");
@@ -120,17 +142,21 @@ export async function up(knex: Knex) {
     }'::jsonb`)
       );
 
-    t.timestamp("created_at").defaultTo(knex.fn.now());
-    t.timestamp("updated_at").defaultTo(knex.fn.now());
+    t.timestamp("created_at").notNullable().defaultTo(knex.fn.now());
+    t.timestamp("updated_at").notNullable().defaultTo(knex.fn.now());
   });
+
+  await knex.raw(
+    `CREATE INDEX IF NOT EXISTS tenant_ai_prefs_gin ON tenant USING gin (ai_prefs_json)`
+  );
 
   await knex.schema.createTable("tenant_brand", (t) => {
     t.uuid("id").primary().defaultTo(knex.raw("gen_random_uuid()"));
     t.uuid("tenant_id").notNullable().references("id").inTable("tenant").onDelete("CASCADE");
     t.jsonb("theme_json").notNullable().defaultTo("{}");
     t.text("logo_url").nullable();
-    t.timestamp("created_at").defaultTo(knex.fn.now());
-    t.timestamp("updated_at").defaultTo(knex.fn.now());
+    t.timestamp("created_at").notNullable().defaultTo(knex.fn.now());
+    t.timestamp("updated_at").notNullable().defaultTo(knex.fn.now());
     t.unique(["tenant_id"], { indexName: "tenant_brand_tenant_unique" });
   });
 
@@ -139,7 +165,7 @@ export async function up(knex: Knex) {
     t.uuid("id").primary().defaultTo(knex.raw("gen_random_uuid()"));
     t.uuid("tenant_id").notNullable().references("id").inTable("tenant").onDelete("CASCADE");
 
-    t.timestamp("created_at").defaultTo(knex.fn.now());
+    t.timestamp("created_at").notNullable().defaultTo(knex.fn.now());
 
     t.index(["tenant_id"], "program_tenant_idx");
   });

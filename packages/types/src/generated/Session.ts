@@ -21,8 +21,6 @@ export default interface Session {
 
   user_agent: string | null;
 
-  anonymous: boolean;
-
   attrs_json: unknown;
 
   created_at: Date | null;
@@ -44,9 +42,6 @@ export interface SessionInitializer {
   ip_address?: string | null;
 
   user_agent?: string | null;
-
-  /** Default value: true */
-  anonymous?: boolean;
 
   /** Default value: '{}'::jsonb */
   attrs_json?: unknown;
@@ -72,8 +67,6 @@ export interface SessionMutator {
 
   user_agent?: string | null;
 
-  anonymous?: boolean;
-
   attrs_json?: unknown;
 
   created_at?: Date | null;
@@ -90,7 +83,6 @@ export const session = z.object({
   expires: z.date(),
   ip_address: z.string().nullable(),
   user_agent: z.string().nullable(),
-  anonymous: z.boolean(),
   attrs_json: z.unknown(),
   created_at: z.date().nullable(),
   last_seen_at: z.date(),
@@ -103,7 +95,6 @@ export const sessionInitializer = z.object({
   expires: z.date(),
   ip_address: z.string().optional().nullable(),
   user_agent: z.string().optional().nullable(),
-  anonymous: z.boolean().optional(),
   attrs_json: z.unknown().optional(),
   created_at: z.date().optional().nullable(),
   last_seen_at: z.date().optional(),
@@ -116,7 +107,6 @@ export const sessionMutator = z.object({
   expires: z.date().optional(),
   ip_address: z.string().optional().nullable(),
   user_agent: z.string().optional().nullable(),
-  anonymous: z.boolean().optional(),
   attrs_json: z.unknown().optional(),
   created_at: z.date().optional().nullable(),
   last_seen_at: z.date().optional(),
