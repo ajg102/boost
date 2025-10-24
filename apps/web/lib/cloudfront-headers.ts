@@ -46,10 +46,10 @@ export function extractCloudFrontHeaders(request: NextRequest): CloudFrontViewer
     timeZone: headers.get("cloudfront-viewer-time-zone") || undefined,
 
     // Device type headers (convert string to boolean)
-    isDesktop: headers.get("cloudfront-is-desktop-viewer") === "true",
-    isMobile: headers.get("cloudfront-is-mobile-viewer") === "true",
-    isTablet: headers.get("cloudfront-is-tablet-viewer") === "true",
-    isSmartTV: headers.get("cloudfront-is-smarttv-viewer") === "true",
+    isDesktop: headers.get("cloudfront-is-desktop-viewer") === "true" || undefined,
+    isMobile: headers.get("cloudfront-is-mobile-viewer") === "true" || undefined,
+    isTablet: headers.get("cloudfront-is-tablet-viewer") === "true" || undefined,
+    isSmartTV: headers.get("cloudfront-is-smarttv-viewer") === "true" || undefined,
   };
 }
 

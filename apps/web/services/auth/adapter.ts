@@ -71,13 +71,6 @@ const extractRequestData = (request: NextRequest | undefined) => {
     user_agent: request.headers.get("user-agent") ?? null,
     attrs_json: {
       cloudfront: cleanedCloudFrontData,
-      // Add other request metadata as needed
-      request_headers: {
-        "x-forwarded-for": request.headers.get("x-forwarded-for"),
-        "x-real-ip": request.headers.get("x-real-ip"),
-        "cf-connecting-ip": request.headers.get("cf-connecting-ip"),
-        "user-agent": request.headers.get("user-agent"),
-      },
     },
   };
 };
@@ -209,13 +202,11 @@ const CustomAdapter = (request: NextRequest | undefined, knex: Knex): Adapter =>
         s.ip_address = requestData.ip_address;
         s.user_agent = requestData.user_agent;
         s.attrs_json = requestData.attrs_json;
-        await knex("session")
-          .where({ id: s.id })
-          .update({
-            ip_address: requestData.ip_address,
-            user_agent: requestData.user_agent,
-            attrs_json: requestData.attrs_json,
-          });
+        await knex("session").where({ id: s.id }).update({
+          ip_address: requestData.ip_address,
+          user_agent: requestData.user_agent,
+          attrs_json: requestData.attrs_json,
+        });
       }
 
       const u = await knex("user").where({ id: s.user_id }).first();
