@@ -1,6 +1,6 @@
-// services/auth/adapter.ts
 import { appEnvSchema } from "@boost/config/web";
 import type { Knex } from "knex";
+import { cleanCloudFrontData, extractCloudFrontHeaders } from "lib/cloudfront-headers";
 import type { Adapter, AdapterAccount, AdapterSession, AdapterUser } from "next-auth/adapters";
 import { decode } from "next-auth/jwt";
 import type { NextRequest } from "next/server";
@@ -46,6 +46,41 @@ const toAccountInsert = (a: AdapterAccount) => ({
   id_token: a.id_token ?? null,
   session_state: a.session_state ?? null,
 });
+
+/**
+ * Extracts request data (IP, user agent, CloudFront headers) when request is available
+ */
+const extractRequestData = (request: NextRequest | undefined) => {
+  if (!request) {
+    return {
+      ip_address: null,
+      user_agent: null,
+      attrs_json: {},
+    };
+  }
+
+  const cloudFrontData = extractCloudFrontHeaders(request);
+  const cleanedCloudFrontData = cleanCloudFrontData(cloudFrontData);
+
+  return {
+    ip_address:
+      request.headers.get("x-forwarded-for") ??
+      request.headers.get("x-real-ip") ??
+      request.headers.get("cf-connecting-ip") ??
+      null,
+    user_agent: request.headers.get("user-agent") ?? null,
+    attrs_json: {
+      cloudfront: cleanedCloudFrontData,
+      // Add other request metadata as needed
+      request_headers: {
+        "x-forwarded-for": request.headers.get("x-forwarded-for"),
+        "x-real-ip": request.headers.get("x-real-ip"),
+        "cf-connecting-ip": request.headers.get("cf-connecting-ip"),
+        "user-agent": request.headers.get("user-agent"),
+      },
+    },
+  };
+};
 
 const CustomAdapter = (request: NextRequest | undefined, knex: Knex): Adapter => {
   return {
@@ -98,6 +133,8 @@ const CustomAdapter = (request: NextRequest | undefined, knex: Knex): Adapter =>
 
     // SESSIONS (DB strategy)
     async createSession({ expires, sessionToken, userId }) {
+      const requestData = extractRequestData(request);
+
       const [row] = await knex("session")
         .insert({
           session_token: sessionToken,
@@ -105,6 +142,9 @@ const CustomAdapter = (request: NextRequest | undefined, knex: Knex): Adapter =>
           expires: expires,
           last_seen_at: new Date(),
           id: v4(),
+          ip_address: requestData.ip_address,
+          user_agent: requestData.user_agent,
+          attrs_json: requestData.attrs_json,
         })
         .returning("*");
       return mapSessionRow(row);
@@ -112,27 +152,72 @@ const CustomAdapter = (request: NextRequest | undefined, knex: Knex): Adapter =>
     async getSessionAndUser(sessionToken) {
       if (!sessionToken) return null;
       let s = await knex("session").where({ session_token: sessionToken }).first();
-
+      // Extract request data for session creation
+      const requestData = extractRequestData(request);
       if (!s) {
-        const decodedToken = await decode<{ sub: string; exp: number }>({
-          token: sessionToken,
-          secret: appEnvSchema.AUTH_SECRET,
-          salt: "auth_session",
-        });
-        if (!decodedToken) return null;
+        try {
+          const decodedToken = await decode<{ sub: string; exp: number }>({
+            token: sessionToken,
+            secret: appEnvSchema.AUTH_SECRET,
+            salt: "auth_session",
+          });
 
-        [s] = await knex("session")
-          .insert({
-            session_token: sessionToken,
-            user_id: decodedToken.sub,
-            expires: new Date(decodedToken.exp * 1000),
-            last_seen_at: knex.fn.now(),
-            attrs_json: {},
-            ip_address: request?.headers.get("x-forwarded-for") ?? null,
-            user_agent: request?.headers.get("user-agent") ?? null,
-          })
-          .returning("*");
+          // Validate decodedToken and ensure sub is present and exp is in the future
+          if (
+            !decodedToken ||
+            !decodedToken.sub ||
+            !decodedToken.exp ||
+            decodedToken.exp <= Math.floor(Date.now() / 1000)
+          ) {
+            return null;
+          }
+
+          // Check that user exists to avoid FK errors
+          const userExists = await knex("user").where({ id: decodedToken.sub }).first();
+          if (!userExists) {
+            return null;
+          }
+
+          // Insert with conflict handling to avoid race conditions
+          [s] = await knex("session")
+            .insert({
+              session_token: sessionToken,
+              user_id: decodedToken.sub,
+              expires: new Date(decodedToken.exp * 1000),
+              last_seen_at: knex.fn.now(),
+              attrs_json: requestData.attrs_json,
+              ip_address: requestData.ip_address,
+              user_agent: requestData.user_agent,
+            })
+            .onConflict("session_token")
+            .merge({
+              last_seen_at: knex.fn.now(),
+              expires: new Date(decodedToken.exp * 1000),
+              ip_address: requestData.ip_address,
+              user_agent: requestData.user_agent,
+              attrs_json: requestData.attrs_json,
+            })
+            .returning("*");
+        } catch (error) {
+          // Log and handle all DB/decoding errors
+          console.error("Error in getSessionAndUser:", error);
+          return null;
+        }
       }
+
+      if (!s.ip_address && request) {
+        s.ip_address = requestData.ip_address;
+        s.user_agent = requestData.user_agent;
+        s.attrs_json = requestData.attrs_json;
+        await knex("session")
+          .where({ id: s.id })
+          .update({
+            ip_address: requestData.ip_address,
+            user_agent: requestData.user_agent,
+            attrs_json: requestData.attrs_json,
+          });
+      }
+
       const u = await knex("user").where({ id: s.user_id }).first();
 
       if (!u) return null;

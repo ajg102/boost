@@ -26,7 +26,7 @@ export const appEnv = z.object({
   AWS_ENDPOINT_URL: z.string().default("http://localhost:4566"),
   AWS_REGION: z.string().default("us-east-1"),
   JWT_SECRET: z.string().default(""),
-  AUTH_SECRET: z.string().default(""),
+  AUTH_SECRET: z.string(),
   GOOGLE_FONTS_API_KEY: z.string().default(""),
   EVENTS_QUEUE_URL: z.string().default(""),
   USE_LOCALSTACK: z.string().default("0"),

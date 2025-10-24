@@ -1,21 +1,20 @@
 "use client";
 
+import { ANON_COOKIE_MAX_AGE_SECONDS, ANONYMOUS_COOKIE_NAME } from "lib/auth/session";
 import { signIn, useSession } from "next-auth/react";
 import { redirect, useSearchParams } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { v4 as uuidv4 } from "uuid";
 
-const ANON_COOKIE = "boost_anonymous_id";
-
 function getOrCreateAnonId() {
   const found = document.cookie
     .split("; ")
-    .find((c) => c.startsWith(`${ANON_COOKIE}=`))
+    .find((c) => c.startsWith(`${ANONYMOUS_COOKIE_NAME}=`))
     ?.split("=")[1];
   if (found) return found;
   const id = uuidv4();
   // (client cookies can't be httpOnly—fine for anon id)
-  document.cookie = `${ANON_COOKIE}=${id}; Path=/; SameSite=Lax; Max-Age=${60 * 60 * 24 * 365}`;
+  document.cookie = `${ANONYMOUS_COOKIE_NAME}=${id}; Path=/; SameSite=Lax; Max-Age=${ANON_COOKIE_MAX_AGE_SECONDS}`;
   return id;
 }
 
@@ -38,8 +37,7 @@ export default function BootstrapAuth() {
       await signIn("anonymous", { anonId, redirectTo });
     })();
     // No further code runs after navigation begins
-  }, [sp]);
+  }, [sp, session]);
 
-  // Optional minimal UI while redirecting
   return null;
 }
