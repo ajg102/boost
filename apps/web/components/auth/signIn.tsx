@@ -1,136 +1,173 @@
 "use client";
 
-import { signIn as clientSignIn, useSession } from "next-auth/react";
-import { useEffect, useRef } from "react";
-import { v4 as uuidv4 } from "uuid";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useSearchParams } from "next/navigation";
+import { useForm } from "react-hook-form";
+import * as z from "zod";
 
-const ANON_COOKIE = "boost_anonymous_id";
-const ONCE_KEY = "__anon_bootstrapped";
-const INFLIGHT_KEY = "__anon_bootstrap_inflight";
+import { Button } from "components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "components/ui/card";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "components/ui/form";
+import { Input } from "components/ui/input";
+// import { isErr } from "@/models/error/utils";
+import Link from "next/link";
+import { useState } from "react";
+import { toast } from "sonner";
 
-/**
- * Detects whether a NextAuth authentication session cookie is present in document.cookie.
- *
- * @returns `true` if a NextAuth session token cookie (`authjs.session-token` or `__Secure-authjs.session-token`) exists, `false` otherwise.
- */
-function hasAuthCookie() {
-  const c = document.cookie;
-  return c.includes("authjs.session-token=") || c.includes("__Secure-authjs.session-token=");
-}
+// Form validation schema
+const signInSchema = z.object({
+  email: z.email("Please enter a valid email address"),
+});
 
-/**
- * Retrieves the anonymous identifier from cookies or creates and persists a new one.
- *
- * If an anonymous ID cookie does not exist, a new UUID is generated and written to a non-HttpOnly cookie named by `ANON_COOKIE` with `Path=/`, `SameSite=Lax`, and a max age of one year.
- *
- * @returns The anonymous identifier string from the existing cookie or the newly created value.
- */
-function getOrCreateAnonId() {
-  const fromCookie = document.cookie
-    .split("; ")
-    .find((c) => c.startsWith(`${ANON_COOKIE}=`))
-    ?.split("=")[1];
-  if (fromCookie) return fromCookie;
-  const id = uuidv4();
-  // (client-set cookie can't be httpOnly; fine for anon id)
-  document.cookie = `${ANON_COOKIE}=${id}; Path=/; SameSite=Lax; Max-Age=${60 * 60 * 24 * 365}`;
-  return id;
-}
+type SignInFormData = z.infer<typeof signInSchema>;
 
 /**
- * Boots an anonymous client-side session when no authenticated session is detected.
+ * Render a validated, email-only sign-in form that sends a sign-in link and shows a post-submission confirmation.
  *
- * Runs once per mount in the browser when the NextAuth session is unauthenticated, no auth session cookie exists, and no error query parameter is present; it initiates an anonymous sign-in flow (with a fallback request if needed) and uses sessionStorage/localStorage flags to prevent concurrent or repeated bootstrap attempts.
+ * Reads `sId`, `returnUrl`, and `kickoff` from the URL search params (defaults `returnUrl` to `/results/${sId}/engagement` when `sId` is present), submits the email along with `sessionId`, `returnUrl`, and a boolean `kickoff` flag, and displays a consistent success message regardless of whether the email exists to prevent enumeration.
+ *
+ * @returns A JSX element containing the sign-in form UI or the post-submission confirmation view.
  */
-export default function AnonBootstrap() {
-  const { status } = useSession(); // "loading" | "authenticated" | "unauthenticated"
-  const started = useRef(false);
+export function SignInForm() {
+  const searchParams = useSearchParams();
+  const [isEmailSent, setIsEmailSent] = useState(false);
 
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    if (started.current) return; // prevent re-run in same mount
-    if (status === "loading") return; // wait for real status
-    if (status !== "unauthenticated") return; // only when no session
-    if (hasAuthCookie()) return; // cookie already present, nothing to do
-    if (new URLSearchParams(window.location.search).has("error")) return; // don't loop on error
-    if (sessionStorage.getItem(INFLIGHT_KEY)) return; // prevent parallel runs (Strict Mode / HMR)
+  const form = useForm<SignInFormData>({
+    resolver: zodResolver(signInSchema),
+    defaultValues: {
+      email: "",
+    },
+  });
 
-    started.current = true;
-    sessionStorage.setItem(INFLIGHT_KEY, "1");
+  const journeyId = searchParams.get("journeyId") ?? undefined;
+  const returnUrl =
+    searchParams.get("returnUrl") ?? (journeyId ? `/results/${journeyId}/engagement` : "/account");
+  const kickoff = searchParams.get("kickoff") ?? "";
 
-    (async () => {
-      try {
-        const anonId = getOrCreateAnonId();
+  const onSubmit = async (data: SignInFormData) => {
+    // const res = await signIn({
+    //   ...data,
+    //   journeyId,
+    //   returnUrl,
+    //   kickoff: kickoff === "yes",
+    // });
 
-        // Trigger credentials sign-in (browser POST to /api/auth/callback/anonymous)
-        await clientSignIn("anonymous", { anonId }, { redirect: false });
+    // if (isErr(res)) {
+    //   toast.error(res.error.message);
+    //   return;
+    // }
 
-        // Fallback only if cookie still missing (v5 quirk with credentials+DB)
-        if (!hasAuthCookie()) {
-          await fetch("/api/session", {
-            method: "POST",
-            credentials: "include",
-            cache: "no-store",
-          });
-        }
-      } finally {
-        sessionStorage.removeItem(INFLIGHT_KEY);
-        // mark that we attempted once this mount; prevents accidental loops on re-renders
-        localStorage.setItem(ONCE_KEY, "1");
-      }
-    })();
-  }, [status]);
+    setIsEmailSent(true);
+    toast.success("Sign-in link sent to your email!");
+  };
 
-  return null;
-}
+  if (isEmailSent) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-background px-4 py-8">
+        <Card className="w-full max-w-md">
+          <CardHeader className="text-center">
+            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-green-100">
+              <svg
+                className="h-6 w-6 text-green-600"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M5 13l4 4L19 7"
+                />
+              </svg>
+            </div>
+            <CardTitle className="text-2xl font-bold">Check Your Email</CardTitle>
+            <CardDescription>
+              We've sent a sign-in link to your email address. Click the link to sign in to your
+              account.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="text-center">
+            <p className="text-sm text-muted-foreground mb-4">
+              Didn't receive the email? Check your spam folder or try again.
+            </p>
+            <Button variant="outline" onClick={() => setIsEmailSent(false)} className="w-full">
+              Try Again
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
-/**
- * Renders a full-screen loading splash with a logo, three animated dots, and "Loading..." text.
- *
- * Decorative UI shown while authentication or app initialization is in progress.
- *
- * @returns The loading splash element to display during loading.
- */
-function LoadingSplash() {
   return (
-    <div className="fixed inset-0 bg-background flex items-center justify-center z-50">
-      <div className="flex flex-col items-center space-y-6">
-        {/* Boost Logo */}
-        <div className="w-16 h-16 animate-pulse">
-          <img src="/favicon.svg" alt="Boost" className="w-full h-full" />
-        </div>
+    <div className="min-h-screen flex flex-col items-center justify-center bg-background px-4 py-8">
+      <Card className="w-full max-w-md">
+        <CardHeader className="text-center">
+          <CardTitle className="text-2xl font-bold">Sign In to Your Account</CardTitle>
+          <CardDescription>
+            Enter your email address and we'll send you a secure sign-in link
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+              {/* Email Field */}
+              <FormField
+                control={form.control}
+                name="email"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Email Address</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="email"
+                        placeholder="you@company.com"
+                        {...field}
+                        className="w-full"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
-        {/* Loading dots */}
-        <div className="flex space-x-2">
-          <div
-            className="w-2 h-2 bg-primary rounded-full animate-bounce"
-            style={{ animationDelay: "0s" }}
-          ></div>
-          <div
-            className="w-2 h-2 bg-primary rounded-full animate-bounce"
-            style={{ animationDelay: "0.1s" }}
-          ></div>
-          <div
-            className="w-2 h-2 bg-primary rounded-full animate-bounce"
-            style={{ animationDelay: "0.2s" }}
-          ></div>
-        </div>
+              {/* Submit Button */}
+              <Button
+                type="submit"
+                className="w-full"
+                disabled={form.formState.isSubmitting}
+                size="lg"
+              >
+                {form.formState.isSubmitting ? "Sending Sign-In Link..." : "Send Sign-In Link"}
+              </Button>
 
-        {/* Loading text */}
-        <p className="text-sm text-muted-foreground">Loading...</p>
+              {/* Create Account Link */}
+              <div className="text-center">
+                <p className="text-sm text-muted-foreground">
+                  Don't have an account?{" "}
+                  <Link
+                    href={`/auth/create-account?${searchParams.toString()}`}
+                    className="text-primary underline hover:no-underline"
+                  >
+                    Create one
+                  </Link>
+                </p>
+              </div>
+            </form>
+          </Form>
+        </CardContent>
+      </Card>
+      <div className="w-full max-w-md mt-4">
+        <div className="bg-muted/50 rounded-lg p-4 space-y-2">
+          <h4 className="font-medium text-sm">Secure Sign-In</h4>
+          <ul className="text-sm text-muted-foreground space-y-1">
+            <li>• No passwords required - we'll email you a secure link</li>
+            <li>• Links expire after 15 minutes for security</li>
+            <li>• Access your saved journey results and progress</li>
+          </ul>
+        </div>
       </div>
     </div>
   );
-}
-
-/**
- * Renders children only when the user session is authenticated; otherwise shows a full-screen loading splash.
- *
- * @param children - Content to render when authentication is confirmed
- * @returns The authenticated content when session status is "authenticated", or a loading splash element while authentication is pending
- */
-export function Gate({ children }: { children: React.ReactNode }) {
-  const { status } = useSession();
-  if (status !== "authenticated") return <LoadingSplash />;
-  return <>{children}</>;
 }

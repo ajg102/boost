@@ -4,7 +4,6 @@ import { ThemeProvider } from "components/theme-provider";
 import { FloatingBugReport } from "components/ui/floating-bug-report";
 import { Toaster } from "components/ui/sonner";
 
-import AnonBootstrap, { Gate } from "components/auth/signIn";
 import { TrackingProvider } from "components/tracking";
 import { SessionProvider } from "next-auth/react";
 import "./globals.css";
@@ -69,17 +68,14 @@ export default function RootLayout({
       </head>
       <body className={`antialiased`}>
         <SessionProvider refetchOnWindowFocus={true}>
-          <AnonBootstrap />
-          <Gate>
-            <TrackingProvider>
-              <ThemeProvider>
-                {children}
-                <FloatingBugReport />
-              </ThemeProvider>
+          <TrackingProvider>
+            <ThemeProvider>
+              {children}
+              <FloatingBugReport />
+            </ThemeProvider>
 
-              <Toaster closeButton />
-            </TrackingProvider>
-          </Gate>
+            <Toaster closeButton />
+          </TrackingProvider>
         </SessionProvider>
       </body>
     </html>
