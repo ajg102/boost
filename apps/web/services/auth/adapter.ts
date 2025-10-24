@@ -1,6 +1,8 @@
 // services/auth/adapter.ts
+import { appEnvSchema } from "@boost/config/web";
 import type { Knex } from "knex";
 import type { Adapter, AdapterAccount, AdapterSession, AdapterUser } from "next-auth/adapters";
+import { decode } from "next-auth/jwt";
 import type { NextRequest } from "next/server";
 import { v4 } from "uuid";
 
@@ -109,9 +111,28 @@ const CustomAdapter = (request: NextRequest | undefined, knex: Knex): Adapter =>
     },
     async getSessionAndUser(sessionToken) {
       if (!sessionToken) return null;
-      const s = await knex("session").where({ session_token: sessionToken }).first();
+      let s = await knex("session").where({ session_token: sessionToken }).first();
 
-      if (!s) return null;
+      if (!s) {
+        const decodedToken = await decode<{ sub: string; exp: number }>({
+          token: sessionToken,
+          secret: appEnvSchema.AUTH_SECRET,
+          salt: "auth_session",
+        });
+        if (!decodedToken) return null;
+
+        [s] = await knex("session")
+          .insert({
+            session_token: sessionToken,
+            user_id: decodedToken.sub,
+            expires: new Date(decodedToken.exp * 1000),
+            last_seen_at: knex.fn.now(),
+            attrs_json: {},
+            ip_address: request?.headers.get("x-forwarded-for") ?? null,
+            user_agent: request?.headers.get("user-agent") ?? null,
+          })
+          .returning("*");
+      }
       const u = await knex("user").where({ id: s.user_id }).first();
 
       if (!u) return null;

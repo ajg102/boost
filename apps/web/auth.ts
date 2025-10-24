@@ -61,6 +61,11 @@ export const { handlers, signIn, signOut, auth } = NextAuth((request: NextReques
       strategy: "database",
       maxAge: MAX_AGE,
     },
+    cookies: {
+      sessionToken: {
+        name: "auth_session",
+      },
+    },
     callbacks: {
       session: async ({ session, user }) => {
         session.user.id = user.id;
@@ -89,6 +94,12 @@ export const { handlers, signIn, signOut, auth } = NextAuth((request: NextReques
             .update({ is_anonymous: false, updated_at: new Date() });
         }
       },
+      async signIn({ user }) {
+        await knex("user").where({ id: user.id }).update({ last_login_at: knex.fn.now() });
+      },
+    },
+    pages: {
+      signIn: "/auth/bootstrap",
     },
   };
 });

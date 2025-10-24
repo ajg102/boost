@@ -14,7 +14,7 @@ const nextConfig: NextConfig = {
   ],
   poweredByHeader: false,
   output: "standalone",
-  serverExternalPackages: ["knex", "pg", "bcryptjs", "jsonwebtoken", "@aws-sdk/client-sqs"],
+  serverExternalPackages: ["knex", "pg", "bcryptjs", "jsonwebtoken", "@aws-sdk/client-sqs", "fs"],
 };
 
 export default nextConfig;
