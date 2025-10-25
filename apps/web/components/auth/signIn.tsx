@@ -9,7 +9,7 @@ import { Button } from "components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "components/ui/form";
 import { Input } from "components/ui/input";
-// import { isErr } from "@/models/error/utils";
+// import { isErr } from "models/error/utils";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";

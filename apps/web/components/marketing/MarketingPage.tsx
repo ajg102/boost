@@ -1,24 +1,14 @@
 "use client";
-import HowItWorks from "./HowItWorks";
+import MarketingFooter from "./MarketingFooter";
 import Navbar from "./NavBar";
-import NewHero from "./NewHero";
-import Problem from "./Problem";
-import SimplePricing from "./SimplePricing";
-import SmartJourneys from "./SmartJourneys";
-import Solution from "./Solution";
-import ValueForESOs from "./ValueForESOs";
+import UpdatedHero from "./UpdatedHero";
 
 function MarketingPage() {
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen flex flex-col">
       <Navbar />
-      <NewHero />
-      <Problem />
-      <Solution />
-      <SmartJourneys />
-      <ValueForESOs />
-      <HowItWorks />
-      <SimplePricing />
+      <UpdatedHero />
+      <MarketingFooter />
     </div>
   );
 }

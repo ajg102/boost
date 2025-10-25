@@ -1,11 +1,10 @@
-import { TenantBrand } from "@/types/db";
+import { TenantBrand } from "@boost/types";
 import type { Knex } from "knex";
 
 export interface CreateTenantBrandParams {
   tenant_id: string;
   theme_json: any;
   logo_url?: string | null;
-  version: number;
 }
 
 export interface ITenantBrandDao {

@@ -1,13 +1,20 @@
 import { appEnvSchema } from "@boost/config/web";
 import { knex } from "@boost/db";
-import NextAuth from "next-auth";
+import bcrypt from "bcryptjs";
+import NextAuth, { CredentialsSignin } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import Resend from "next-auth/providers/resend";
 import { NextRequest } from "next/server";
 import CustomAdapter from "services/auth/adapter";
+import { z } from "zod";
 
 const MAX_AGE = 60 * 60 * 24 * 365; // 1 year
 const TOUCH_THROTTLE_SECONDS = 600;
+
+const loginSchema = z.object({
+  email: z.email("Please enter a valid email address"),
+  password: z.string().min(1, "Password is required"),
+});
 
 export const { handlers, signIn, signOut, auth } = NextAuth((request: NextRequest | undefined) => {
   const adapter = CustomAdapter(request, knex);
@@ -56,6 +63,48 @@ export const { handlers, signIn, signOut, auth } = NextAuth((request: NextReques
           });
         },
       }),
+      Credentials({
+        id: "admin",
+        name: "Admin",
+        credentials: { email: { type: "text" }, password: { type: "text" } },
+        authorize: async (credentials) => {
+          const { email, password } = loginSchema.parse(credentials);
+
+          return knex.transaction(async (trx) => {
+            const admin = await trx("admin_user")
+              .join("user", "admin_user.user_id", "user.id")
+              .where({ email })
+              .first("admin_user.*");
+            if (!admin) throw new CredentialsSignin();
+
+            const isPasswordValid = bcrypt.compareSync(password, admin.password_hash);
+            if (!isPasswordValid) throw new CredentialsSignin();
+
+            const user = await trx("user").where({ id: admin.user_id }).first();
+
+            const existingAcc = await trx("account")
+              .where({ provider: "admin", provider_account_id: admin.id })
+              .forUpdate()
+              .first();
+
+            if (existingAcc) {
+              return user;
+            }
+
+            await trx("account")
+              .insert({
+                user_id: user.id,
+                type: "credentials",
+                provider: "admin",
+                provider_account_id: admin.id,
+              })
+              .onConflict(["provider", "provider_account_id"])
+              .ignore();
+
+            return user;
+          });
+        },
+      }),
     ],
     session: {
       strategy: "database",
@@ -100,6 +149,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth((request: NextReques
     },
     pages: {
       signIn: "/auth/bootstrap",
+      error: "/auth/error",
     },
   };
 });

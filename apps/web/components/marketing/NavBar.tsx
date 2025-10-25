@@ -1,26 +1,27 @@
 "use client";
 import { Button } from "components/ui/button";
 import { TrendingUp } from "lucide-react";
+import Link from "next/link";
 
 const Navbar = () => {
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 bg-background/95 backdrop-blur-sm border-b border-border">
       <div className="max-w-6xl mx-auto px-6 py-4">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
+          <Link href="/" className="flex items-center gap-2">
             <TrendingUp className="h-8 w-8 text-primary" />
             <span className="text-2xl font-bold text-primary">Boost</span>
-          </div>
+          </Link>
 
           <div className="flex items-center gap-4">
-            <Button
-              variant="default"
-              className="bg-primary text-primary-foreground hover:bg-primary/90"
-            >
-              <a href="mailto:blake@getboost.tech" target="_blank" rel="noopener noreferrer">
+            <Link href="mailto:blake@getboost.tech" target="_blank" rel="noopener noreferrer">
+              <Button
+                variant="default"
+                className="bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer"
+              >
                 Email Us
-              </a>
-            </Button>
+              </Button>
+            </Link>
           </div>
         </div>
       </div>

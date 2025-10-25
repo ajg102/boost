@@ -1,6 +1,6 @@
 import { SESSION_TTL_SECONDS, TOUCH_THROTTLE_SECONDS } from "@/services/session/constants";
 import { sha256 } from "@/services/session/crypto";
-import { UserSession } from "@/types/db";
+import { UserSession } from "@boost/types";
 import type { Knex } from "knex";
 import {
   CreateUserSessionParams,

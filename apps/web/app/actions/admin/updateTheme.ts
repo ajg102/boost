@@ -1,0 +1,61 @@
+"use server";
+
+import { initDao, knex } from "@boost/db";
+import { auth } from "auth";
+import { AppError, safeAction } from "models/error";
+import { tenantThemeSchema, TenantThemeSchema } from "models/theme.zod";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+
+/**
+ * Update a tenant's theme settings and invalidate the admin layout cache.
+ *
+ * @param theme - Theme values (including `id`) describing the tenant's colors, fonts, and layout tokens
+ * @returns `AppError` if the tenant is not found or the action fails, otherwise an object with `tenantBrand` containing the updated tenant brand record
+ */
+export async function updateTheme(theme: TenantThemeSchema) {
+  return safeAction(async () => {
+    const session = await auth();
+    if (!session) {
+      redirect("/admin/login");
+    }
+
+    const parsedTheme = tenantThemeSchema.parse(theme);
+
+    const newTheme = await knex.transaction(async (trx) => {
+      const dao = initDao(trx);
+      const tenant = await dao.tenant.getTenantById(theme.id);
+
+      if (!tenant) {
+        return AppError.notFound("Tenant not found");
+      }
+
+      const updatedTenantBrand = await dao.tenantBrand.updateTenantBrand(tenant.id, {
+        theme_json: {
+          background: parsedTheme.backgroundColor,
+          accentColor: parsedTheme.accentColor,
+          primaryColor: parsedTheme.primaryColor,
+          secondaryColor: parsedTheme.secondaryColor,
+          secondaryForegroundColor: parsedTheme.secondaryForegroundColor,
+          accentForegroundColor: parsedTheme.accentForegroundColor,
+          backgroundForegroundColor: parsedTheme.backgroundForegroundColor,
+          borderRadius: parsedTheme.borderRadius,
+          headingFont: parsedTheme.headingFont,
+          bodyFont: parsedTheme.bodyFont,
+        },
+      });
+
+      return {
+        tenantBrand: updatedTenantBrand,
+      };
+    });
+
+    if (newTheme instanceof AppError) {
+      return newTheme;
+    }
+
+    revalidatePath("/admin", "layout");
+
+    return newTheme;
+  });
+}

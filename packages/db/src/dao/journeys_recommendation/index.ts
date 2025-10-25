@@ -1,4 +1,4 @@
-import type { JourneysRecommendation } from "@/types/db";
+import type { JourneysRecommendation } from "@boost/types";
 import type { Knex } from "knex";
 import { selectCurrentProgramMetadata } from "../program/selectors";
 import type { IJourneysRecommendationDao, JourneysRecommendationWithProgram } from "./types";

@@ -1,4 +1,4 @@
-import { FormField } from "@/types/db";
+import { FormField } from "@boost/types";
 import type { Knex } from "knex";
 import { CreateFormFieldParams, IFormFieldsDao, UpdateFormFieldParams } from "./types";
 

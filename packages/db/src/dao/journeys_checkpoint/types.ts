@@ -1,4 +1,4 @@
-import { JourneysCheckpoint } from "@/types/db";
+import { JourneysCheckpoint } from "@boost/types";
 import type { Knex } from "knex";
 
 export interface IJourneysCheckpointDao {

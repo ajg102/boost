@@ -1,4 +1,4 @@
-import { Form } from "@/types/db";
+import { Form } from "@boost/types";
 import type { Knex } from "knex";
 
 export interface CreateFormParams {

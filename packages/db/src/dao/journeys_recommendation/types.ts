@@ -1,4 +1,4 @@
-import type { JourneysRecommendation } from "@/types/db";
+import type { JourneysRecommendation } from "@boost/types";
 import type { Knex } from "knex";
 
 export interface JourneysRecommendationWithProgram extends JourneysRecommendation {

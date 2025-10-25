@@ -1,4 +1,4 @@
-import { TenantBrand } from "@/types/db";
+import { TenantBrand, TenantId } from "@boost/types";
 import type { Knex } from "knex";
 import type { CreateTenantBrandParams, ITenantBrandDao } from "./types";
 
@@ -53,9 +53,17 @@ export class TenantBrandDao implements ITenantBrandDao {
    * @param trx - Optional database transaction
    * @returns The created tenant brand record
    */
-  async create(params: CreateTenantBrandParams, trx?: Knex.Transaction): Promise<TenantBrand> {
+  async create(
+    { tenant_id, ...params }: CreateTenantBrandParams,
+    trx?: Knex.Transaction
+  ): Promise<TenantBrand> {
     const db = this.db(trx);
-    const [tenantBrand] = await db<TenantBrand>("tenant_brand").insert(params).returning("*");
+    const [tenantBrand] = await db<TenantBrand>("tenant_brand")
+      .insert({
+        ...params,
+        tenant_id: tenant_id as TenantId,
+      })
+      .returning("*");
     return tenantBrand;
   }
 

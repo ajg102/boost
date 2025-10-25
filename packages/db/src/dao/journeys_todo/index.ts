@@ -1,4 +1,4 @@
-import { JourneysTodo } from "@/types/db";
+import { JourneysTodo } from "@boost/types";
 import type { Knex } from "knex";
 import { IJourneysTodoDao } from "./types";
 

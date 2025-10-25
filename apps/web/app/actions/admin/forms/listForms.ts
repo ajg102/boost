@@ -1,0 +1,61 @@
+"use server";
+
+import { initDao, knex } from "@boost/db";
+
+import { Form, FormField } from "@boost/types";
+import { auth } from "auth";
+import { safeAction } from "models/error";
+import { redirect } from "next/navigation";
+
+export interface ListFormsInput {
+  tenantId: string;
+}
+
+export interface FormWithQuestions extends Form {
+  questions: FormField[];
+}
+
+export interface FormsBySlug {
+  slug: string;
+  versions: FormWithQuestions[]; // newest first
+}
+
+export async function listForms(input: ListFormsInput) {
+  return safeAction(async () => {
+    const session = await auth();
+    if (!session) {
+      redirect("/admin/login");
+    }
+
+    const dao = initDao(knex);
+
+    const forms = await dao.form.getByTenantId(input.tenantId);
+    const formsBySlug = new Map<string, Form[]>();
+    for (const f of forms) {
+      const arr = formsBySlug.get(f.slug) || [];
+      arr.push(f);
+      formsBySlug.set(f.slug, arr);
+    }
+
+    const result: FormsBySlug[] = [];
+    for (const [slug, arr] of formsBySlug.entries()) {
+      // newest first by version
+      arr.sort((a, b) => (b.version || 0) - (a.version || 0));
+      const versions: FormWithQuestions[] = [];
+      for (const f of arr) {
+        const questions = await dao.formFields.getByFormId(f.id);
+        versions.push({ ...f, questions });
+      }
+      result.push({ slug, versions });
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    // No specific path to revalidate here; caller can decide. Keeping the action side-effect free.
+    // Always put the "intake" slug first, then sort the rest alphabetically
+    return result.sort((a, b) => {
+      if (a.slug === "intake" && b.slug !== "intake") return -1;
+      if (b.slug === "intake" && a.slug !== "intake") return 1;
+      return a.slug.localeCompare(b.slug);
+    });
+  });
+}

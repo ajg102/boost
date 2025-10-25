@@ -1,4 +1,4 @@
-import { MagicToken } from "@/types/db";
+import { MagicToken } from "@boost/types";
 import crypto from "crypto";
 import type { Knex } from "knex";
 import {

@@ -72,9 +72,8 @@ export default function RootLayout({
             <ThemeProvider>
               {children}
               <FloatingBugReport />
+              <Toaster closeButton />
             </ThemeProvider>
-
-            <Toaster closeButton />
           </TrackingProvider>
         </SessionProvider>
       </body>

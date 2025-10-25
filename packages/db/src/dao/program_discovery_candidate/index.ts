@@ -1,4 +1,4 @@
-import type { ProgramDiscoveryStatus } from "@/types/db";
+import type { ProgramDiscoveryStatus } from "@boost/types";
 import type { Knex } from "knex";
 import type {
   CreateProgramDiscoveryCandidateParams,

@@ -1,4 +1,4 @@
-import { TenantDomain } from "@/types/db";
+import { TenantDomain } from "@boost/types";
 import type { Knex } from "knex";
 import type { CreateTenantDomainParams, ITenantDomainDao } from "./types";
 

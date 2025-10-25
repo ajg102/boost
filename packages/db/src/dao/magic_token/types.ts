@@ -1,4 +1,4 @@
-import { MagicToken } from "@/types/db";
+import { MagicToken } from "@boost/types";
 import type { Knex } from "knex";
 
 export type MagicTokenPurpose = "signin" | "verify" | "reset_password";

@@ -1,4 +1,4 @@
-import { UserSession } from "@/types/db";
+import { UserSession } from "@boost/types";
 import type { Knex } from "knex";
 
 export interface CreateUserSessionParams {

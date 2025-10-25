@@ -1,4 +1,4 @@
-import { ProgramDiscoveryStatus } from "@/types/db";
+import { ProgramDiscoveryStatus } from "@boost/types";
 import type { Knex } from "knex";
 
 export interface ProgramDiscoveryCandidateRecord {

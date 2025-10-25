@@ -1,4 +1,4 @@
-import { JourneysSession, JourneyStatus } from "@/types/db";
+import { JourneysSession, JourneyStatus } from "@boost/types";
 import type { Knex } from "knex";
 import type {
   CreateJourneySessionParams,

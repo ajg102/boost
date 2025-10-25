@@ -1,14 +1,32 @@
 import { auth } from "auth";
 import { NextRequest, NextResponse } from "next/server";
 
+const isMaintenanceMode = process.env.GLOBAL_APP_DISABLED === "true";
+
 export default async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
-  if (pathname.startsWith("/api/auth") || pathname.startsWith("/api/session")) {
+
+  if (pathname.startsWith("/maintenance")) {
+    if (isMaintenanceMode) {
+      return NextResponse.next();
+    }
+    return NextResponse.rewrite(new URL("/not-found", req.nextUrl.origin));
+  }
+
+  if (isMaintenanceMode) {
+    return NextResponse.redirect(new URL("/maintenance", req.nextUrl.origin));
+  }
+
+  if (pathname.startsWith("/api/auth") || pathname.startsWith("/auth/bootstrap")) {
+    return NextResponse.next();
+  }
+
+  if (pathname.startsWith("/admin")) {
+    // placeholder for admin middleware
     return NextResponse.next();
   }
 
   const session = await auth();
-
   if (session) {
     return NextResponse.next();
   }
