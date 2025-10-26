@@ -25,7 +25,7 @@ const AdminProgramsPage = async ({ params }: { params: Promise<{ tenantId: strin
               {programs.map((program) => (
                 <Link
                   key={program.id}
-                  href={`/admin/${tenantId}/programs/${program.id}`}
+                  href={`/admin/${tenantId}/programs/${program.program_id}`}
                   className="block"
                 >
                   <Card className="h-full hover:shadow-lg transition-shadow">

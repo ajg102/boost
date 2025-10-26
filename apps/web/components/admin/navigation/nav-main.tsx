@@ -39,6 +39,7 @@ interface NavSubItem {
   title: string;
   url: string;
   isActive: boolean;
+  id: string;
 }
 
 /**
@@ -126,10 +127,15 @@ export function NavMain({ forms }: { forms: Form[] }) {
     if (selectedTenant) {
       const tenantForms = forms.filter((f) => f.tenant_id === selectedTenant.id);
       const uniqueSlugs = [...new Set(tenantForms.map((f) => f.slug))];
+
       const formsItems = uniqueSlugs.map((slug) => ({
-        title: tenantForms.find((f) => f.state === "published" && f.slug === slug)?.title || slug,
+        title:
+          tenantForms.find((f) => f.state === "published" && f.slug === slug)?.title ||
+          tenantForms.find((f) => f.slug === slug)?.title ||
+          slug,
         url: `/admin/${tenantId}/forms/${slug}`,
         isActive: pathname === `/admin/${tenantId}/forms/${slug}`,
+        id: slug,
       }));
 
       expandableSections.push({
@@ -156,6 +162,7 @@ export function NavMain({ forms }: { forms: Form[] }) {
         title: program.name || program.slug,
         url: `/admin/${tenantId}/programs/${program.program_id}`,
         isActive: pathname === `/admin/${tenantId}/programs/${program.program_id}`,
+        id: program.program_id,
       }));
 
       expandableSections.push({
@@ -218,7 +225,7 @@ export function NavMain({ forms }: { forms: Form[] }) {
                 <CollapsibleContent>
                   <SidebarMenuSub>
                     {item.items.map((subItem) => (
-                      <SidebarMenuSubItem key={subItem.title}>
+                      <SidebarMenuSubItem key={subItem.id}>
                         <SidebarMenuSubButton asChild isActive={subItem.isActive}>
                           <Link href={subItem.url}>
                             <span>{subItem.title}</span>

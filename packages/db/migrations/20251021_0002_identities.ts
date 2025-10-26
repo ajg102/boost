@@ -209,24 +209,27 @@ export async function up(knex: Knex) {
   `);
 
   await knex.schema.createViewOrReplace("program_current", (view) => {
-    view.columns([
-      "id",
-      "program_id",
-      "tenant_id",
-      "slug",
-      "name",
-      "summary",
-      "cost",
-      "tags",
-      "duration",
-      "location",
-      "deadlines",
-      "eligibility",
-      "program_url",
-      "application_url",
-    ]);
     view.as(
-      knex.select("*").from("program_version").where("is_current", true).andWhere("valid_to", null)
+      knex
+        .select([
+          "id",
+          "program_id",
+          "tenant_id",
+          "name",
+          "summary",
+          "slug",
+          "cost",
+          "tags",
+          "duration",
+          "location",
+          "deadlines",
+          "eligibility",
+          "program_url",
+          "application_url",
+        ])
+        .from("program_version")
+        .where("is_current", true)
+        .andWhere("valid_to", null)
     );
   });
 }
