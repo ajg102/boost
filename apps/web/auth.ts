@@ -152,9 +152,15 @@ export const { handlers, signIn, signOut, auth } = NextAuth((request: NextReques
       },
       async redirect({ url, baseUrl }) {
         const target = new URL(url, baseUrl);
-        const host = request?.headers?.get("host");
-        const proto =
-          request?.headers?.get("x-forwarded-proto") || new URL(baseUrl).protocol.replace(":", "");
+
+        // Prefer x-forwarded-host when present, fall back to host
+        const host = request?.headers?.get("x-forwarded-host") || request?.headers?.get("host");
+
+        // Parse x-forwarded-proto as CSV, take first value, trim whitespace
+        const forwardedProto = request?.headers?.get("x-forwarded-proto");
+        const proto = forwardedProto
+          ? forwardedProto.split(",")[0].trim() + ":"
+          : new URL(baseUrl).protocol;
 
         if (host) {
           target.host = host;

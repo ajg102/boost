@@ -16,12 +16,14 @@ export function TenantHeader() {
   const { theme, tenant } = useTheme();
   if (!tenant) return null;
 
-  const initials = tenant.display_name
-    .split(" ")
-    .map((w) => w[0])
-    .join("")
-    .slice(0, 3)
-    .toUpperCase();
+  const initials =
+    tenant.display_name
+      .trim()
+      .split(/\s+/)
+      .map((w) => w[0]?.toUpperCase())
+      .filter(Boolean)
+      .slice(0, 3)
+      .join("") || tenant.slug.slice(0, 3).toUpperCase();
 
   // Create absolute URL for tenant subdomain
   const tenantUrl =

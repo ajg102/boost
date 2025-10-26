@@ -1,5 +1,4 @@
 import { appEnvSchema } from "@boost/config/web";
-import { headers } from "next/headers";
 import { NextRequest } from "next/server";
 
 /**
@@ -83,15 +82,14 @@ export function envForApex(apex: Apex): Env {
 /**
  * Resolve and normalize a request host into its apex, subdomain, tenant, cookie domain, and environment.
  *
- * @param request - The NextApiRequest to resolve (may include port or trailing dot).
+ * @param request - The NextRequest to resolve (may include port or trailing dot).
  * @returns A ResolvedHost describing the normalized `host`, the matched `apex`, the `subdomain` to the left of the apex (empty string for apex requests), `isApex`, `tenantSlug` (first subdomain label or `null` when absent or `"www"`), `cookieDomain` (`null` for `"localhost"`, otherwise `".{apex}"`), and the derived `env`.
  */
-export async function resolveHost(request: NextRequest): Promise<ResolvedHost> {
-  const headerStore = await headers();
+export function resolveHost(request: NextRequest): ResolvedHost {
   const inputHost =
-    headerStore.get("x-viewer-host") ||
-    headerStore.get("x-forwarded-host") ||
-    headerStore.get("host") ||
+    request.headers.get("x-viewer-host") ||
+    request.headers.get("x-forwarded-host") ||
+    request.headers.get("host") ||
     "";
   let host = inputHost.trim().toLowerCase();
   if (!host) throw new UnknownHostError(inputHost);
