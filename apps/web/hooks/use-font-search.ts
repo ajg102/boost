@@ -12,17 +12,15 @@ interface UseFontSearchParams {
 }
 
 /**
- * Hook to perform a paginated search of Google Fonts with optional category filtering.
+ * Search Google Fonts with pagination and optional category filtering.
  *
- * Builds query parameters (q, limit, offset, and category when not "all") and fetches
- * from `/api/google-fonts`. Results are cached for 24 hours and fetched incrementally
- * using React Query's infinite query mechanism.
+ * Builds query parameters and fetches matching fonts from `/api/google-fonts`; results are paginated and cached for 24 hours.
  *
  * @param query - Search query string.
  * @param category - Font category to filter by; use `"all"` to disable category filtering. Defaults to `"all"`.
  * @param limit - Number of items to fetch per page. Defaults to `20`.
- * @param enabled - When false, the query is disabled. Defaults to `true`.
- * @returns The value returned by `useInfiniteQuery` for `PaginatedFontsResponse`. The next page offset is computed as `lastPage.offset + lastPage.limit` when `lastPage.hasMore` is true.
+ * @param enabled - When false, disables the query. Defaults to `true`.
+ * @returns The infinite-query result containing pages of `PaginatedFontsResponse`, where each page includes `offset`, `limit`, `hasMore`, and the fetched items.
  * @throws Error if the network response is not OK.
  */
 export function useFontSearch({

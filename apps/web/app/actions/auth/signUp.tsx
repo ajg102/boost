@@ -22,6 +22,12 @@ const createAccountSchema = z.object({
 
 type CreateAccountFormData = z.infer<typeof createAccountSchema>;
 
+/**
+ * Create or finalize a user account from sign-up form data, handling both anonymous-to-verified conversion and attempts by already-verified users.
+ *
+ * @param input - Form data containing `email`, `firstName`, and `lastName` used to create or validate the account
+ * @returns On success, an object with `success: true`, the `user` record, and a human-facing `message`; on failure, an `AppError` describing the issue (e.g., unauthorized, conflict, forbidden, or internal)
+ */
 export async function signUp(input: CreateAccountFormData) {
   return safeAction(async () => {
     const validatedInput = createAccountSchema.parse(input);

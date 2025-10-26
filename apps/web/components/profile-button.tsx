@@ -12,6 +12,13 @@ import {
   DropdownMenuTrigger,
 } from "./ui/dropdown-menu";
 
+/**
+ * Render a profile action button that shows a Sign In link for anonymous or unauthenticated users and an avatar dropdown for authenticated users.
+ *
+ * The avatar dropdown displays the user's email (or "No email"), an "Account" label, a "My Account" link, and a "Sign out" action that triggers signOut({ redirectTo: "/" }).
+ *
+ * @returns A React element: a Sign In button when there is no session or the user is anonymous; otherwise an avatar button that opens the account dropdown described above.
+ */
 function ProfileButton() {
   const { data: session } = useSession();
   if (!session || session.user.isAnonymous)

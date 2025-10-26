@@ -8,12 +8,11 @@ interface AdminErrorPageProps {
 }
 
 /**
- * Admin-specific error boundary component that catches and displays errors in the admin section.
- * This provides a more contextual error experience for admin users.
+ * Render an admin-focused error UI that displays a friendly message, retry and navigation actions, and optional development-only error details.
  *
- * @param error - The error object containing the error message and optional digest
- * @param reset - Function to reset the error state and retry
- * @returns JSX for the admin error page
+ * @param error - The error to display; may include an optional `digest` used as an error identifier in development details
+ * @param reset - Callback to reset the error state and attempt recovery
+ * @returns The React element for the admin error page
  */
 export default function AdminErrorPage({ error, reset }: AdminErrorPageProps) {
   useEffect(() => {

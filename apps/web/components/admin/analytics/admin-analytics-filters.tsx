@@ -14,6 +14,13 @@ import { ChevronDown, Filter } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAdmin } from "../admin-context";
 
+/**
+ * Render a collapsible analytics filters panel containing a date range picker and an ESO tenant selector.
+ *
+ * The tenant selector is populated from admin context and updates the `tId` query parameter in the URL when changed; selecting "All tenants" removes the `tId` parameter.
+ *
+ * @returns A React element for the filters panel.
+ */
 function AdminAnalyticsFilters() {
   const router = useRouter();
   const searchParams = useSearchParams();

@@ -2,6 +2,18 @@ import { knex } from "@boost/db";
 import { CheckCircle } from "lucide-react";
 import StatsCard from "./stats-card";
 
+/**
+ * Renders a StatsCard showing the percentage of sessions that reached status "completed".
+ *
+ * The percentage is calculated from sessions with a non-null user_session_id, formatted with two
+ * decimal places and suffixed with `%`. If no applicable sessions are found, the displayed value is
+ * `"0%"`.
+ *
+ * @param startDate - If provided, only include sessions with `started_at >= startDate`
+ * @param endDate - If provided, only include sessions with `started_at < endDate`
+ * @param tenantId - If provided, only include sessions belonging to this tenant
+ * @returns A JSX element (StatsCard) displaying the completion rate as a percentage string
+ */
 async function CompletedSessionsRate({
   startDate,
   endDate,

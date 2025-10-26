@@ -33,6 +33,12 @@ interface AddFolderDialogProps {
   tenantId: string;
 }
 
+/**
+ * Renders a dialog allowing an admin to create a new form folder by entering a title; the slug is auto-generated from the title and an initial draft form is created on submit.
+ *
+ * @param tenantId - Tenant identifier used when creating the form and constructing the redirect URL
+ * @returns The dialog JSX element for adding a new form folder
+ */
 export default function AddFolderDialog({ tenantId }: AddFolderDialogProps) {
   const [open, setOpen] = useState(false);
 

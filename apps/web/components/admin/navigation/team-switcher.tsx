@@ -15,6 +15,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAdmin } from "../admin-context";
 
+/**
+ * Renders a tenant switcher dropdown used in the admin sidebar.
+ *
+ * Shows the currently selected tenant (avatar, name, plan) and a list of organizations;
+ * each entry links to /admin/{tenantId}{currentRoute} (or /admin for the default) and highlights the active selection.
+ *
+ * @returns The rendered sidebar menu element containing the team switcher dropdown.
+ */
 export function TeamSwitcher() {
   const { isMobile } = useSidebar();
   const { selectedTenant, tenants } = useAdmin();

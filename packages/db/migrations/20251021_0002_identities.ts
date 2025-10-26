@@ -234,6 +234,11 @@ export async function up(knex: Knex) {
   });
 }
 
+/**
+ * Reverts the migration by dropping the `program_current` view and all related tables created in the corresponding `up` migration.
+ *
+ * @param knex - The Knex instance used to execute schema changes
+ */
 export async function down(knex: Knex) {
   await knex.schema.dropView("program_current");
   await knex.schema.dropTable("program_version");

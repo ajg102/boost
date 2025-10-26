@@ -21,6 +21,14 @@ export interface FormsBySlug {
   versions: FormWithQuestions[]; // newest first
 }
 
+/**
+ * Retrieve all forms for a tenant grouped by slug, with each form version annotated with its questions.
+ *
+ * Redirects to /admin/login when an admin session is not present.
+ *
+ * @param input - Payload containing the `tenantId` whose forms should be listed
+ * @returns An array of `{ slug, versions }` entries where `versions` is an array of form objects (each including a `questions` array) ordered by version descending; the `"intake"` slug, if present, appears first
+ */
 export async function listForms(input: ListFormsInput) {
   return safeAction(async () => {
     const maybeAdminSession = await getAdminSession();

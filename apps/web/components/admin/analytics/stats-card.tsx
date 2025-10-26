@@ -2,6 +2,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "components/ui/card";
 import { Skeleton } from "components/ui/skeleton";
 import React from "react";
 
+/**
+ * Render a statistics card showing a title, an icon, and a value.
+ *
+ * @param title - Heading text shown on the left side of the card header
+ * @param value - Value shown in the card body; if `undefined` nothing is rendered in the value area
+ * @param icon - React node displayed on the right side of the card header
+ * @returns A JSX element representing the rendered stats card
+ */
 function StatsCard({
   title,
   value,
@@ -24,6 +32,11 @@ function StatsCard({
   );
 }
 
+/**
+ * Renders a card-shaped skeleton placeholder matching the layout of the StatsCard component.
+ *
+ * @returns A JSX element containing skeleton blocks for the header (title and icon) and the value area.
+ */
 function StatsSkeleton() {
   return (
     <Card>

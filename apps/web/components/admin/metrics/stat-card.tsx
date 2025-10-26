@@ -1,5 +1,13 @@
 import { Card, CardContent, CardHeader, CardTitle } from "components/ui/card";
 
+/**
+ * Render a compact statistic card showing a title, main value, and optional subtitle.
+ *
+ * @param title - Heading displayed in the card header.
+ * @param value - Primary content shown prominently as the statistic.
+ * @param subtitle - Optional secondary text displayed beneath the value.
+ * @returns The card element containing the title, value, and optional subtitle.
+ */
 export default function StatCard({
   title,
   value,

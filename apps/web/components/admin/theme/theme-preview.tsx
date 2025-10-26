@@ -20,17 +20,14 @@ interface ThemePreviewProps {
 }
 
 /**
- * Renders a live preview of a tenant's theme and sample content.
+ * Render a live preview demonstrating how a tenant theme affects colors, typography, radii, and common UI elements.
  *
- * The component builds CSS custom properties from `tenant.theme` (colors, border radius,
- * and fonts), attempts to load any Google font families referenced by the theme,
- * and renders a styled preview card that demonstrates headings, program badges,
- * and a simple form using those theme values.
+ * The component maps the provided theme's values to CSS custom properties, attempts to load any referenced
+ * Google font families, and displays a sample UI (banner, headings, buttons, badges, tabs, cards, alert, and a form)
+ * that reflects those theme values. Failures to load fonts are caught and logged to the console.
  *
- * Font-loading is performed as a side effect; failures are caught and logged as a warning.
- *
- * @param tenant - The tenant data (including `theme` and `programs`) used to populate colors, typography, and sample content.
- * @returns A React element showing the themed live preview.
+ * @param theme - Theme values (colors, fonts, border radius, etc.) conforming to TenantThemeSchema used to populate the preview.
+ * @returns A React element that displays the themed live preview UI.
  */
 export function ThemePreview({ theme }: ThemePreviewProps) {
   const families = useMemo(() => {

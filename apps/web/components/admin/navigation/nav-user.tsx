@@ -14,6 +14,13 @@ import {
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "components/ui/sidebar";
 import { signOut, useSession } from "next-auth/react";
 
+/**
+ * Render a navigation item showing the current user's avatar, name, and email with a dropdown of account actions.
+ *
+ * The dropdown displays a compact user summary and a "Log out" action. If no authenticated session is present, nothing is rendered.
+ *
+ * @returns A React element containing the user avatar and dropdown menu, or `null` when no session is available.
+ */
 export function NavUser() {
   const { isMobile } = useSidebar();
   const { data: session } = useSession();

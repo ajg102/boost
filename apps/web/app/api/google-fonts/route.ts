@@ -64,6 +64,11 @@ export async function GET(request: NextRequest) {
   }
 }
 
+/**
+ * Handle HEAD requests by returning an empty OK response with caching disabled.
+ *
+ * @returns A Response with HTTP status 200, no body, and a `Cache-Control` header set to `no-store`.
+ */
 export async function HEAD() {
   return new Response(null, { status: 200, headers: { "cache-control": "no-store" } });
 }

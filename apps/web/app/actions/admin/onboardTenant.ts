@@ -47,13 +47,10 @@ export interface OnboardTenantResult {
 }
 
 /**
- * Create a new tenant and initialize its default brand, primary domain, intake form, and form fields.
+ * Onboards a new tenant by creating the tenant record and initializing its default brand, intake form, and form fields.
  *
- * Validates input, enforces admin authorization, and performs all database operations inside a single transaction.
- *
- * @param input - Onboarding values including slug, displayName, plan, state, optional crmProvider, and optional tenantEmails
- * @returns Redirects to the new tenant's overview page
- * @throws AppError.badRequest if the provided tenant slug already exists
+ * @param input - Onboarding values (slug, displayName, plan, state, optional crmProvider, and optional tenantEmails)
+ * @returns `Ok<OnboardTenantResult>` containing the created `tenant`, `tenantBrand`, and `intakeForm` on success; `Err` (`AppError`) on failure (for example, when the tenant slug already exists)
  */
 export async function onboardTenant(
   input: OnboardTenantInput

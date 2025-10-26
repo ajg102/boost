@@ -1,6 +1,11 @@
 import { Card, CardContent, CardHeader } from "components/ui/card";
 import { Skeleton } from "components/ui/skeleton";
 
+/**
+ * Renders a skeleton UI for the program details card while content is loading.
+ *
+ * @returns A JSX element containing a Card with a header and multiple Skeleton placeholders that represent program fields (name, summary, availability, metadata, and agent configuration).
+ */
 export default function Loading() {
   return (
     <Card>

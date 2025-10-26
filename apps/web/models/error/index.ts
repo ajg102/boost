@@ -11,18 +11,26 @@ import {
 } from "./types";
 
 /**
- * Create a successful result envelope.
- * Returns a stable Result shape that callers can pattern-match.
+ * Create a stable success envelope containing the provided payload and optional metadata.
+ *
+ * @param data - The success payload
+ * @param meta - Optional metadata to include in the envelope
+ * @returns An Ok envelope with `ok: true`, the provided `data`, and optional `meta`
  */
 export function ok<T>(data: T, meta?: Record<string, unknown>): Ok<T> {
   return { ok: true, data, meta };
 }
 
 /**
- * Construct an InternalError with safe defaults.
- * - Infers status from ErrorCode when absent
- * - Infers safeMessage from status when absent
- * - Extracts stack from cause when available
+ * Create a fully populated InternalError using provided fields and sensible defaults.
+ *
+ * Infers `status` from `code` when not provided, derives a non-sensitive `safeMessage`
+ * from the resolved `status` when not provided, and prefers `cause.stack` for `stack`
+ * when available. Preserves provided metadata (`correlationId`, `fieldErrors`, `tags`,
+ * `details`, `cause`, `metricName`).
+ *
+ * @param init - Partial InternalError init; must include `code` and `message`. Other fields are optional and may be defaulted.
+ * @returns An InternalError object containing `code`, `message`, `status`, `safeMessage`, `correlationId`, `fieldErrors`, `tags`, `details`, `cause`, `stack`, and `metricName`.
  */
 export function makeError(
   init: Partial<InternalError> & Pick<InternalError, "code" | "message">
@@ -48,8 +56,10 @@ export function makeError(
 }
 
 /**
- * Convert an InternalError into a client-safe error payload.
- * Never includes server-only details.
+ * Produce a client-safe error payload from an InternalError.
+ *
+ * @param opts.includeCorrelationId - If true, include the internal error's correlationId in the returned payload.
+ * @returns A ClientError with `code`, `status`, `message`, and `fieldErrors`. The `correlationId` is included only when `opts.includeCorrelationId` is true; otherwise it is `undefined`.
  */
 export function toClientError(
   e: InternalError,
@@ -65,7 +75,14 @@ export function toClientError(
 }
 
 /**
- * Finalize an InternalError to a client-safe Err, optionally emitting metrics and logs.
+ * Convert an InternalError into a client-safe Err envelope and optionally emit a metric and a structured server log.
+ *
+ * @param e - The internal error to finalize
+ * @param options.emitMetric - Optional metric emitter to record an error metric
+ * @param options.logger - Optional server logger to use for structured logging
+ * @param options.includeCorrelationId - If true, include the error's correlationId in the client-facing payload
+ * @param options.meta - Optional metadata to attach to the returned Err envelope
+ * @returns An Err envelope with `ok: false`, a client-safe error payload (code, status, safe message, and optional correlationId), and the provided `meta` when present
  */
 export function finalizeErr(
   e: InternalError,
@@ -114,7 +131,19 @@ export function finalizeErr(
 }
 
 /**
- * Convert a ZodError into an InternalError with VALIDATION code.
+ * Create an InternalError representing a validation failure derived from a ZodError.
+ *
+ * The returned InternalError has code `VALIDATION`, status `422`, `fieldErrors`
+ * mapping field paths to messages, `details.zodIssues` containing the original Zod issues,
+ * and `cause` set to the provided ZodError.
+ *
+ * @param zerr - The ZodError to convert
+ * @param ctx - Optional context to attach to the error:
+ *   - `message`: developer-facing log message
+ *   - `safeMessage`: client-facing message
+ *   - `correlationId`: id to trace this error across systems
+ *   - `tags`: arbitrary metadata
+ * @returns The constructed InternalError representing the validation failure
  */
 export function fromZodError(
   zerr: ZodError,
@@ -144,7 +173,13 @@ export function fromZodError(
 }
 
 /**
- * Convenience helper to return Ok and optionally emit a success metric.
+ * Create an Ok envelope for `data`, optionally emitting a success metric.
+ *
+ * If `options.emitMetric` is provided a metric will be emitted (uses `options.metricName` or `"action.success"`).
+ *
+ * @param data - The payload to include in the Ok envelope
+ * @param options - Optional settings for metric emission and envelope meta
+ * @returns An Ok envelope containing `data` and optional `meta`
  */
 export function finalizeOk<T>(
   data: T,
@@ -167,7 +202,12 @@ export function finalizeOk<T>(
   return ok(data, options?.meta);
 }
 
-/** Default status mapping for ErrorCode → status */
+/**
+ * Map an ErrorCode to its default HTTP-like status code.
+ *
+ * @param code - The ErrorCode to map
+ * @returns The HTTP status code associated with `code` (e.g., BAD_REQUEST → 400, VALIDATION → 422); returns 500 for unrecognized codes
+ */
 function defaultStatusForCode(code: ErrorCode): number {
   switch (code) {
     case ErrorCode.BAD_REQUEST:
@@ -195,7 +235,12 @@ function defaultStatusForCode(code: ErrorCode): number {
   }
 }
 
-/** Default safe messages by status (never leak internals). */
+/**
+ * Return a user-facing, non-sensitive message appropriate for an HTTP-like status code.
+ *
+ * @param status - The numeric HTTP-like status code used to determine the safe message
+ * @returns A non-sensitive, user-facing message corresponding to `status`
+ */
 function defaultSafeMessage(status: number): string {
   if (status === 422) return "Some inputs look off. Please review and try again.";
   if (status >= 500) return "Something went wrong. Please try again.";
@@ -205,7 +250,12 @@ function defaultSafeMessage(status: number): string {
   return "Request could not be completed.";
 }
 
-/** Serialize an unknown value into a safe, loggable representation. */
+/**
+ * Produce a safe, loggable representation of an unknown value.
+ *
+ * @param u - The value to serialize for logging or metrics
+ * @returns If `u` is an `Error`, an object with `name`, `message`, and `stack`; otherwise a JSON-compatible value when possible, or `String(u)` as a fallback.
+ */
 function serializeUnknown(u: unknown) {
   if (u instanceof Error) {
     return { name: u.name, message: u.message, stack: u.stack };
@@ -402,7 +452,17 @@ export class AppError {
   }
 }
 
-/** Turn unknown error into an AppError with INTERNAL or VALIDATION code (safe). */
+/**
+ * Normalize an unknown value into an AppError.
+ *
+ * Converts an existing AppError through, maps a ZodError to a validation AppError,
+ * accepts objects shaped like an InternalError as-is, and otherwise produces an
+ * internal AppError whose cause is the original value.
+ *
+ * @param err - The value to normalize into an AppError
+ * @param init - Optional AppError initialization fields to merge (excluding `code` and `message`)
+ * @returns An AppError representing the provided `err`
+ */
 export function fromUnknown(err: unknown, init?: Omit<AppErrorInit, "code" | "message">): AppError {
   if (err instanceof AppError) {
     return err;
@@ -448,20 +508,14 @@ type SafeApiRouteOptions = {
 };
 
 /**
- * Safely executes an async server action and returns a standardized Ok or Err envelope.
+ * Execute a server-side action safely and produce a standardized Ok or Err envelope.
  *
- * Reads an optional `x-request-id` from Next.js server headers (when available),
- * preserves Next.js control-flow errors (redirect / not-found) by rethrowing them,
- * and converts any other thrown value into an AppError/Err suitable for client consumption.
+ * Preserves Next.js control-flow errors (redirect / not-found) by rethrowing them;
+ * converts other thrown values into an AppError/Err and optionally emits metrics, logs, alerts, and calls `options.onError`.
  *
- * Side effects:
- * - May emit metrics and/or write structured logs when `options` enables them.
- * - Calls `options.onError` with the internal error before finalizing on failure.
- * - Attempts database-constraint-specific handling for certain DB error codes.
- *
- * @param handler - Function that performs the action. Can return a value or an AppError.
- * @param options - Optional behavior flags and hooks (metrics, logger, includeCorrelationId, onError, metricNameSuccess, tags).
- * @returns A promise that resolves to Ok<T> when the handler succeeds or Err when an error is converted/finalized.
+ * @param handler - Async function that performs the action; may return a value or an `AppError`
+ * @param options - Optional hooks and flags (metrics emitter, logger, includeCorrelationId, onError, metricNameSuccess, tags)
+ * @returns `Ok<T>` when the action succeeds, or `Err` when an error is converted and finalized
  */
 export async function safeAction<T>(
   handler: () => Promise<T | AppError>,
@@ -589,28 +643,12 @@ export async function safeAction<T>(
 }
 
 /**
- * Execute an API route handler safely.
- * - Captures thrown errors and returns a client-safe Response
- * - Pulls x-request-id from NextRequest headers
- * - Optionally emits metrics/logs
- * - Returns proper HTTP status codes for success/error cases
+ * Safely execute a Next.js API route handler and return a JSON HTTP Response.
  *
- * @example
- * ```typescript
- * // In app/api/users/route.ts
- * import { safeApiRoute } from "models/error";
- *
- * export async function GET(request: NextRequest) {
- *   return safeApiRoute(request, async (req) => {
- *     const users = await getUsers();
- *     return users;
- *   }, {
- *     successStatus: 200,
- *     errorStatus: 500,
- *     metricNameSuccess: "users.list.success"
- *   });
- * }
- * ```
+ * @param request - The incoming NextRequest; `x-request-id` will be read and echoed back if present
+ * @param handler - Handler that returns either a successful value or an AppError
+ * @param options - Runtime options for metrics, logging, status overrides, and error hooks
+ * @returns A Response containing a JSON success envelope (`{ ok: true, data }`) on success or a client-safe error envelope on failure; the `x-request-id` header is included in the response when present on the request
  */
 export async function safeApiRoute<T>(
   request: NextRequest,
