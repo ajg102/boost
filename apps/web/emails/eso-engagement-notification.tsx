@@ -194,7 +194,11 @@ export const ESOEngagementNotification = ({
                   </Text>
                   <Text className="text-base text-foreground mb-2">
                     <strong>Email:</strong>{" "}
-                    <Link href={`mailto:${submitterEmail}`} className="text-primary underline">
+                    <Link
+                      href={`mailto:${submitterEmail}`}
+                      aria-label={`Email ${submitterEmail}`}
+                      className="text-primary underline"
+                    >
                       {submitterEmail}
                     </Link>
                   </Text>
@@ -266,13 +270,17 @@ export const ESOEngagementNotification = ({
                 {milestones.map((milestone, index) => (
                   <li key={index} className="flex items-start">
                     <span
-                      className={`mr-2 font-bold ${milestone.completed ? "text-success" : "text-gray-400"}`}
+                      className={`mr-2 font-bold ${
+                        milestone.completed ? "text-success" : "text-gray-400"
+                      }`}
                     >
                       {milestone.completed ? "✓" : "○"}
                     </span>
                     <div>
                       <span
-                        className={`font-medium ${milestone.completed ? "text-success" : "text-foreground"}`}
+                        className={`font-medium ${
+                          milestone.completed ? "text-success" : "text-foreground"
+                        }`}
                       >
                         {milestone.title}
                       </span>

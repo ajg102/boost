@@ -28,6 +28,7 @@ function MarketingFooter() {
             <a
               className="text-muted-foreground hover:text-primary transition-colors"
               href="mailto:blake@getboost.tech"
+              aria-label="Email Boost at blake@getboost.tech"
             >
               <Mail className="h-5 w-5" />
             </a>

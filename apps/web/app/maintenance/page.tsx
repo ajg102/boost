@@ -69,6 +69,7 @@ export default function MaintenancePage() {
             <a
               href="mailto:blake@getboost.tech"
               className="text-blue-600 hover:text-blue-700 font-medium"
+              aria-label="Email Boost at blake@getboost.tech"
             >
               blake@getboost.tech
             </a>
