@@ -7,6 +7,16 @@ interface AdminTenantAgentPageProps {
   params: Promise<{ tenantId: string }>;
 }
 
+/**
+ * Render the AI agent configuration page for a specific tenant.
+ *
+ * Fetches the tenant by ID and displays an AI Agent Configuration UI initialized
+ * with any stored AI preferences. If the tenant cannot be found, renders a
+ * "Tenant Not Found" card.
+ *
+ * @param params - A promise that resolves to an object containing `tenantId`
+ * @returns A JSX element that renders the AI Agent Configuration UI for the tenant, or a "Tenant Not Found" card if the tenant does not exist.
+ */
 export default async function AdminTenantAgentPage({ params }: AdminTenantAgentPageProps) {
   const { tenantId } = await params;
   const dao = initDao(knex());

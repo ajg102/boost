@@ -12,6 +12,15 @@ export interface PublishFormInput {
   formId: string;
 }
 
+/**
+ * Publish a form for a tenant and make it the sole published form with the same slug.
+ *
+ * Validates input, verifies an admin session (redirecting to /admin/login if absent), updates database state within a transaction to set any other published form with the same slug to "draft", then sets the target form to "published", and triggers revalidation of the admin forms page.
+ *
+ * @param input - Object containing `tenantId` (tenant identifier) and `formId` (identifier of the form to publish)
+ * @returns An object with `ok: true` on success
+ * @throws {AppError} If the target form cannot be found
+ */
 export async function publishForm(input: PublishFormInput) {
   return safeAction(async () => {
     const maybeAdminSession = await getAdminSession();

@@ -11,13 +11,14 @@ import getTenants from "services/tenants/getTenants";
 export const dynamic = "force-dynamic";
 
 /**
- * Server-side layout that restricts access to authenticated admin users.
+ * Server-side layout that enforces admin-only access and renders the admin interface.
  *
- * Verifies the `admin_token` cookie and redirects to `/admin/login` if the token
- * is missing or invalid. When verification succeeds, renders the provided `children`.
+ * Verifies the current session and redirects to `/admin/login` if there is no authenticated admin user.
+ * When authentication succeeds, retrieves tenant data, initializes admin state, and renders the admin UI
+ * (including the sidebar keyed to tenant data) with the provided content.
  *
  * @param children - Layout content to render for authenticated admin users.
- * @returns The `children` wrapped in a fragment when authentication passes.
+ * @returns The admin layout React tree containing providers, sidebar, header, and the given `children`.
  */
 export default async function ProtectedAdminLayout({ children }: { children: React.ReactNode }) {
   const session = await auth();

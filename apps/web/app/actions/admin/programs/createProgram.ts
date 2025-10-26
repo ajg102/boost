@@ -20,6 +20,14 @@ const createProgramSchema = z.object({
 
 type CreateProgramInput = z.infer<typeof createProgramSchema>;
 
+/**
+ * Create a new program for a tenant and invalidate relevant admin cache paths.
+ *
+ * If the caller is not an authenticated admin, the function redirects to "/admin/login".
+ *
+ * @param input - Input containing `tenantId`, `slug`, and `name` for the new program
+ * @returns The created `Program`, or an `AppError` when the tenant is not found or another error occurs
+ */
 export async function createProgram(input: CreateProgramInput) {
   return safeAction(async () => {
     const maybeAdminSession = await getAdminSession();

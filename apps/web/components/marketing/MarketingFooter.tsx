@@ -1,6 +1,14 @@
 import { Linkedin, Mail, TrendingUp } from "lucide-react";
 import Link from "next/link";
 
+/**
+ * Renders the site's marketing footer containing branding and contact links.
+ *
+ * The footer is responsive and includes a "Boost" branding block with a short
+ * tagline plus contact links for LinkedIn and email.
+ *
+ * @returns The footer JSX element
+ */
 function MarketingFooter() {
   return (
     <footer className="border-t border-border bg-background mt-auto">

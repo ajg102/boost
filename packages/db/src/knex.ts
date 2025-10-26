@@ -6,16 +6,11 @@ declare global {
 }
 
 /**
- * Returns a singleton Knex database instance, creating it on first call.
+ * Get a singleton Knex database instance, creating and caching it on first call.
  *
- * The function lazily initializes and caches a Knex instance for reuse. On initialization it:
- * - resolves the schema stage from the `DB_SCHEMA` env var, then `STAGE`, defaulting to `"dev"`,
- * - sets the Knex `searchPath` to `[stage, "public"]`,
- * - assigns the created instance to an internal module cache and returns it.
+ * Errors thrown during Knex initialization are propagated to the caller.
  *
- * Any errors raised by Knex during initialization are propagated to the caller.
- *
- * @returns A Promise that resolves to the cached `Knex` instance.
+ * @returns The cached `Knex` instance.
  */
 export default function getDb() {
   if (global.__db__) return global.__db__;

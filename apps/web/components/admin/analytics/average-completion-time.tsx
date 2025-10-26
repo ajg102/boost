@@ -2,6 +2,16 @@ import { knex } from "@boost/db";
 import { Clock } from "lucide-react";
 import StatsCard from "./stats-card";
 
+/**
+ * Render a StatsCard that displays the average journey completion time, optionally scoped by date range and tenant.
+ *
+ * Filters the source data by `startDate` (inclusive), `endDate` (exclusive), and `tenantId` when those values are provided.
+ *
+ * @param startDate - Inclusive lower bound for journey completion time; pass `null` to omit this filter
+ * @param endDate - Exclusive upper bound for journey completion time; pass `null` to omit this filter
+ * @param tenantId - Tenant UUID to scope the calculation; pass `null` to include all tenants
+ * @returns The JSX element for a StatsCard showing the formatted average completion duration or "N/A" if no data is available
+ */
 async function AverageCompletionTime({
   startDate,
   endDate,

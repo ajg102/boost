@@ -11,7 +11,13 @@ import { randomUUID } from "node:crypto";
 import type { IProgramDao } from "./types";
 
 /**
- * Deep comparison utility for objects and arrays
+ * Determine whether two values are deeply equal.
+ *
+ * Compares primitives, arrays, plain objects, and Date objects by value; treats `null` and `undefined` distinctly.
+ *
+ * @param a - The first value to compare
+ * @param b - The second value to compare
+ * @returns `true` if `a` and `b` are deeply equal, `false` otherwise.
  */
 function deepEqual(a: unknown, b: unknown): boolean {
   if (a === b) return true;

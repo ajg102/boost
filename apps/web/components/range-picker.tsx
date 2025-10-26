@@ -12,6 +12,20 @@ import { ChevronDownIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Label } from "./ui/label";
 
+/**
+ * Render a date range picker that synchronizes the selected range with the URL query parameters.
+ *
+ * The component displays a button that opens a calendar popover in range mode. It reads initial
+ * values from the `from` and `to` search params (falls back to the last 30 days if missing or invalid),
+ * updates its internal state on navigation, and updates the URL with `from`/`to` formatted as
+ * `yyyy-MM-dd` when the user selects a complete range.
+ *
+ * @param noLabel - If true, omit the visible "Select date range" label.
+ * @param align - Popover alignment relative to the trigger; either `"start"` or `"end"`.
+ * @param className - Additional CSS classes applied to the trigger button.
+ * @returns A JSX element that renders the date-range selection UI and keeps the `from` and `to`
+ * query parameters synchronized with the selected range (dates formatted as `yyyy-MM-dd`).
+ */
 export function RangePicker({
   noLabel,
   align,

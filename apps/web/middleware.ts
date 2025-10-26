@@ -3,6 +3,12 @@ import { NextRequest, NextResponse } from "next/server";
 
 const isMaintenanceMode = process.env.GLOBAL_APP_DISABLED === "true";
 
+/**
+ * Applies routing and access control for each incoming request, handling maintenance pages, public/auth bootstrap routes, admin passthroughs, and authentication redirects.
+ *
+ * @param req - The incoming Next.js request
+ * @returns A NextResponse that either allows the request to proceed, rewrites it to "/not-found", or redirects the client (to "/maintenance" or "/auth/bootstrap" with a `redirectTo` parameter) based on maintenance state, route prefix, and whether a session exists. The function calls `auth()` to determine authentication state when needed.
+ */
 export default async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 

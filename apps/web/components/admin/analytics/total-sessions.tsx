@@ -2,6 +2,14 @@ import { knex } from "@boost/db";
 import { Users } from "lucide-react";
 import StatsCard from "./stats-card";
 
+/**
+ * Render a StatsCard displaying the total number of sessions, optionally filtered by tenant and date range.
+ *
+ * @param startDate - If provided, include sessions with `started_at` greater than or equal to this date.
+ * @param endDate - If provided, include sessions with `started_at` strictly less than this date.
+ * @param tenantId - If provided, include only sessions belonging to this tenant ID.
+ * @returns A StatsCard React element showing the counted sessions value.
+ */
 async function AdminTotalSessions({
   startDate,
   endDate,

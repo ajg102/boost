@@ -9,6 +9,14 @@ interface ChipsInputProps {
   placeholder?: string;
 }
 
+/**
+ * Renders an editable chips input: displays a list of values as removable chips and an input to add new chips.
+ *
+ * @param values - Current list of chip values to display.
+ * @param onChange - Callback invoked with the updated list when a chip is added or removed.
+ * @param placeholder - Optional placeholder text for the input field.
+ * @returns A React element containing the chips and an input that adds a trimmed, non-empty, non-duplicate value on Enter.
+ */
 export default function ChipsInput({ values, onChange, placeholder }: ChipsInputProps) {
   const [input, setInput] = useState<string>("");
   const add = (val: string) => {

@@ -209,6 +209,14 @@ export class SNSAlertService {
 // Singleton instance
 let alertService: SNSAlertService | null = null;
 
+/**
+ * Provides a singleton SNSAlertService instance configured from environment variables.
+ *
+ * Creates and caches an SNSAlertService using SNS_ALERT_TOPIC_ARN from the environment; in development it uses a fixed local-dev topic ARN. Throws if no effective topic ARN is available.
+ *
+ * @returns The shared SNSAlertService instance
+ * @throws Error if an effective SNS topic ARN cannot be determined from the environment
+ */
 export function getAlertService(): SNSAlertService {
   if (!alertService) {
     const topicArn = process.env.SNS_ALERT_TOPIC_ARN;

@@ -2,6 +2,12 @@ import { FormField as DbFormField } from "@boost/types";
 
 export type FormFieldWithKey = DbFormField & { question_key?: string | null };
 
+/**
+ * Converts a slug into a human-friendly title.
+ *
+ * @param slug - The slug string to convert (e.g., "my_slug-example")
+ * @returns The title with dashes and underscores replaced by spaces, consecutive whitespace collapsed, and the first character capitalized
+ */
 export function slugToTitle(slug: string) {
   return slug
     .replaceAll("-", " ")
@@ -10,6 +16,12 @@ export function slugToTitle(slug: string) {
     .replace(/^\w/, (c) => c.toUpperCase());
 }
 
+/**
+ * Produce a lowercase identifier-safe string by removing invalid characters and replacing whitespace with underscores.
+ *
+ * @param key - The input string to sanitize
+ * @returns The sanitized key: lowercase, composed only of letters a–z, digits 0–9, underscores, hyphens, with surrounding whitespace trimmed and internal whitespace collapsed to single underscores
+ */
 export function sanitizeKey(key: string) {
   return key
     .toLowerCase()
@@ -18,6 +30,12 @@ export function sanitizeKey(key: string) {
     .replace(/\s+/g, "_");
 }
 
+/**
+ * Creates a slugified key suitable for use as an identifier from a human-readable label.
+ *
+ * @param label - The input label to convert into a key
+ * @returns The sanitized key derived from `label`, lowercased with invalid characters removed and whitespace replaced by underscores
+ */
 export function slugifyKey(label: string) {
   return sanitizeKey(label);
 }
@@ -81,6 +99,13 @@ export function isBreakingChange(original: FormFieldWithKey[], current: FormFiel
   return false;
 }
 
+/**
+ * Checks whether two string arrays contain the same elements in the same order.
+ *
+ * @param a - The first array to compare
+ * @param b - The second array to compare
+ * @returns `true` if both arrays have the same length and each element at every index is equal, `false` otherwise.
+ */
 export function arrayShallowEqual(a: string[], b: string[]) {
   if (a.length !== b.length) return false;
   for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;

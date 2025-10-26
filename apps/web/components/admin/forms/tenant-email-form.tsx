@@ -21,16 +21,10 @@ interface TenantEmailFormProps {
 }
 
 /**
- * A form component for viewing and updating a tenant's email address.
+ * Renders a form that displays and allows updating a tenant's email address with validation and submit-state handling.
  *
- * Renders a controlled email input initialized from `tenant.tenant_email`, validates the value
- * with the `tenantEmailSchema` (via react-hook-form + zod), and on submit calls
- * `updateTenantEmail` with the tenant's id and the trimmed email. Shows a success toast on a
- * successful update or an error toast when the update fails. The submit button and input are
- * disabled while the form is submitting.
- *
- * @param tenant - The tenant whose email will be displayed and updated.
- * @returns A JSX element containing the email update form.
+ * @param tenant - The tenant whose email pre-fills the form
+ * @returns A JSX element containing the email update form
  */
 export function TenantEmailForm({ tenant }: TenantEmailFormProps) {
   const {

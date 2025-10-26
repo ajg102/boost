@@ -2,6 +2,14 @@ import { knex } from "@boost/db";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "components/ui/card";
 import { Progress } from "components/ui/progress";
 
+/**
+ * Render a card showing intake form completion rates grouped by tenant.
+ *
+ * @param startDate - Inclusive lower bound to filter session start times; pass `null` to omit this filter.
+ * @param endDate - Exclusive upper bound to filter session start times; pass `null` to omit this filter.
+ * @param tenantId - UUID of a tenant to restrict results to a single tenant; pass `null` to show top tenants.
+ * @returns A Card element listing each tenant's display name, its completion percentage for the intake form, and a progress bar visualizing that percentage.
+ */
 async function CompletionRateByTenant({
   startDate,
   endDate,

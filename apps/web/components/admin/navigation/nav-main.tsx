@@ -43,16 +43,14 @@ interface NavSubItem {
 }
 
 /**
- * Renders the left-side navigation for the admin platform, adapting to global admin view or a selected tenant.
+ * Render the admin platform's left navigation, adapting between global admin view and a selected tenant.
  *
- * When no tenantId is present in route params, renders top-level admin items (Overview, Onboard, Analytics, Activity).
- * When a tenantId is present, renders tenant-scoped top-level routes (Overview, Theme, CRM, Agent Config) and expandable
- * "Forms" and "Programs" sections. "Forms" sub-items are derived from the provided `forms` list (deduplicated by slug,
- * preferring a published form's title for each slug). "Programs" sub-items are built from `selectedTenant.programs` when available.
- * Active states for items and sections are derived from the current pathname.
+ * When no tenant is selected, shows global admin items (e.g., Overview, Onboard). When a tenant is selected,
+ * shows tenant-scoped top-level routes (Overview, Theme, CRM, Agent Config) and expandable "Forms" and "Programs"
+ * sections whose sub-items reflect the tenant's data. Active states are derived from the current pathname.
  *
- * @param forms - Array of Form records used to populate the tenant "Forms" section (deduplicated by slug).
- * @returns The navigation Sidebar React element for the admin platform.
+ * @param forms - Forms used to populate the tenant "Forms" section; entries are grouped by `slug` with a published form's title preferred when available.
+ * @returns The Sidebar navigation React element for the admin platform.
  */
 export function NavMain({ forms }: { forms: Form[] }) {
   const params = useParams();

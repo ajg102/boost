@@ -18,6 +18,15 @@ interface AdminProviderProps {
   initialTenants: TenantWithMeta[];
 }
 
+/**
+ * Provides admin-related state (tenant list and currently selected tenant) to descendant components.
+ *
+ * The provider exposes `tenants` and `selectedTenant` via context so child components can read tenant data.
+ *
+ * @param children - React children that will receive the admin context
+ * @param initialTenants - Initial list of tenants to populate the context
+ * @returns The AdminContext provider element that wraps `children`
+ */
 export function AdminProvider({ children, initialTenants }: AdminProviderProps) {
   const params = useParams();
   const [tenants, setTenants] = useState<TenantWithMeta[]>(initialTenants);
@@ -46,6 +55,12 @@ export function AdminProvider({ children, initialTenants }: AdminProviderProps) 
   return <AdminContext.Provider value={value}>{children}</AdminContext.Provider>;
 }
 
+/**
+ * Retrieves the current admin context value.
+ *
+ * @returns The admin context value containing `tenants` and `selectedTenant`.
+ * @throws Error if used outside of an `AdminProvider`.
+ */
 export function useAdmin() {
   const context = useContext(AdminContext);
   if (!context) {
@@ -54,7 +69,11 @@ export function useAdmin() {
   return context;
 }
 
-// Convenience hooks for specific parts of the context
+/**
+ * Provides access to the list of tenants and the currently selected tenant from the admin context.
+ *
+ * @returns An object with `tenants` — the array of tenants, and `selectedTenant` — the currently selected tenant or `null`.
+ */
 export function useTenants() {
   const { tenants, selectedTenant } = useAdmin();
   return { tenants, selectedTenant };

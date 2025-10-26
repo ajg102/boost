@@ -1,15 +1,13 @@
 import { useCallback, useEffect, useRef } from "react";
 
 /**
- * Returns a debounced version of the provided callback that delays invocation until after `wait` milliseconds
- * have elapsed since the last call.
+ * Create a debounced function that delays invoking `callback` until `wait` milliseconds have elapsed since the last call.
  *
- * The returned function always calls the latest `callback` (updated via ref) to avoid stale closures.
- * Any pending timeout is cleared when the component unmounts or when `wait` changes.
+ * Any pending invocation is cleared when the component unmounts or when `wait` changes.
  *
- * @param callback - Function to be debounced; invoked with the most recent arguments after the delay.
- * @param wait - Delay in milliseconds to wait after the last call before invoking `callback`.
- * @returns A debounced function with the same argument types as `callback`.
+ * @param callback - Function to invoke after the debounce delay; called with the most recent arguments provided to the debounced function
+ * @param wait - Delay in milliseconds to wait after the last call before invoking `callback`
+ * @returns A debounced function with the same argument types as `callback` that delays invocation until the debounce interval has passed
  */
 export function useDebouncedCallback<A extends unknown[]>(
   callback: (...args: A) => void,

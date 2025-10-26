@@ -23,6 +23,20 @@ interface QuestionsSectionProps {
   onDeleteAt: (index: number) => void;
 }
 
+/**
+ * Render a titled "Questions" section that displays a list of editable questions and provides controls to add or insert questions.
+ *
+ * The component shows top-level "Add Top" and "Add Bottom" actions, an "Add here" inserter between items, a QuestionEditorCard for each question,
+ * and a bottom "Add Question" button. Editing and deletion of individual questions are forwarded to the provided index-scoped callbacks.
+ *
+ * @param questions - Array of questions to render
+ * @param onAddTop - Callback invoked to insert a new question at the start
+ * @param onAddBottom - Callback invoked to append a new question at the end
+ * @param onAddAt - Callback invoked to insert a new question at the given index
+ * @param onChangeAt - Callback invoked when a question changes; receives the question index and the partial updates
+ * @param onDeleteAt - Callback invoked to delete the question at the given index
+ * @returns The rendered Questions section as a JSX element
+ */
 export default function QuestionsSection({
   questions,
   onAddTop,

@@ -32,6 +32,17 @@ interface AddProgramDialogProps {
   tenantId: string;
 }
 
+/**
+ * UI component that renders a dialog for creating a new program for a given tenant.
+ *
+ * The form auto-generates a URL-friendly slug from the program name (debounced). Submitting the
+ * form creates the program for `tenantId`; on success the form resets, the dialog closes, a
+ * success toast is shown, and the browser redirects to the new program's admin page. On error a
+ * toast with the error message and correlation ID is shown.
+ *
+ * @param tenantId - Tenant identifier used when creating the program and composing the redirect path
+ * @returns The dialog element that contains the program creation form
+ */
 export default function AddProgramDialog({ tenantId }: AddProgramDialogProps) {
   const [open, setOpen] = useState(false);
 

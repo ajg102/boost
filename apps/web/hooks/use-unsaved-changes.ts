@@ -8,6 +8,18 @@ interface UseUnsavedChangesOptions {
   message?: string;
 }
 
+/**
+ * Prompt the user before navigating away or unloading the page when there are unsaved changes.
+ *
+ * When `hasUnsavedChanges` is true (and not in development), this hook overrides the Next.js
+ * router navigation methods to show a confirmation dialog with `message` before navigating,
+ * and registers a `beforeunload` handler to warn on page reload/close. Original router methods
+ * and the event listener are restored on cleanup.
+ *
+ * @param hasUnsavedChanges - Whether there are unsaved changes that should block navigation.
+ * @param message - The confirmation message shown to the user. Defaults to
+ *   "You have unsaved changes. Are you sure you want to leave?"
+ */
 export function useUnsavedChanges({
   hasUnsavedChanges,
   message = "You have unsaved changes. Are you sure you want to leave?",

@@ -9,12 +9,12 @@ import {
 import { ReactNode } from "react";
 
 /**
- * Logs a client-side error along with structured context.
+ * Record a client-side error with structured context for centralized reporting.
  *
- * The function prints the provided `error` and `context` to the console (as "Query error:") and is intended as a central place to extend error reporting (e.g., sending to Sentry).
+ * Logs the provided `error` and `context` to the console and serves as a single place to add external reporting integrations (e.g., Sentry).
  *
- * @param error - The error to record.
- * @param context - Additional key/value metadata to include with the error.
+ * @param error - The error to record
+ * @param context - Additional metadata as key/value pairs to include with the error
  */
 function logClientError(error: Error, context: Record<string, unknown>) {
   console.error("Query error:", error, context);
@@ -85,6 +85,11 @@ function createQueryClient() {
 
 let browserQueryClient: QueryClient | undefined = undefined;
 
+/**
+ * Provide a QueryClient instance appropriate for the current runtime environment.
+ *
+ * @returns A QueryClient: a new instance is created for server calls; in the browser a lazily-initialized shared instance is returned and reused.
+ */
 function getQueryClient() {
   if (isServer) {
     // Server: always make a new query client

@@ -3,6 +3,11 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "components/ui/card";
 import { Skeleton } from "components/ui/skeleton";
 
+/**
+ * Render a loading placeholder UI for the programs list.
+ *
+ * @returns A React element containing a Card titled "Programs" with a description and a responsive grid of six `Skeleton` placeholders.
+ */
 export default function AdminProgramsLoading() {
   return (
     <Card>

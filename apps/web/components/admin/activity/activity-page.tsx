@@ -124,6 +124,15 @@ interface SessionRecommendation {
   createdAt: Date | null;
 }
 
+/**
+ * Renders the admin activity page UI for browsing and inspecting session activities.
+ *
+ * Displays filter controls (tenant, status, date range, limit), a list of session activity
+ * summaries with counts and recent events, and a dialog showing detailed session data
+ * (events, answers, checkpoints, todos, recommendations).
+ *
+ * @returns A React element that renders the admin activity page with filtering, activity list, and session detail dialog.
+ */
 export default function AdminActivityPage() {
   const [activities, setActivities] = useState<SessionActivitySummary[]>([]);
   const [selectedSession, setSelectedSession] = useState<SessionDetailActivity | null>(null);

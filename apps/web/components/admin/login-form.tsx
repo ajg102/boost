@@ -22,15 +22,11 @@ const loginSchema = z.object({
 type LoginFormData = z.infer<typeof loginSchema>;
 
 /**
- * Render an admin login form with schema-validated fields and server-side authentication.
+ * Render an admin login form with validated email and password fields and server-side authentication.
  *
- * The component uses React Hook Form with a Zod resolver for email/password validation,
- * displays field-specific validation messages, and forwards submission to the `loginAdmin`
- * server action. Field-level validation errors returned from the server are mapped into the
- * form, while non-field server errors are shown as a general form alert. The submit button
- * is disabled and shows a loading label while the form is submitting.
+ * Displays field-specific validation messages and a general alert for non-field server errors.
  *
- * @returns A JSX element containing the login form.
+ * @returns A JSX element containing the admin login form.
  */
 export function LoginForm() {
   const [serverError, setServerError] = useState<string | null>(null);

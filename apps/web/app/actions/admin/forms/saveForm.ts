@@ -15,7 +15,11 @@ export interface FormWithQuestions extends Form {
 }
 
 /**
- * Generate a unique question key from a label and position
+ * Creates a predictable, human-readable question key from a label and position.
+ *
+ * @param label - The question label used as the base of the key
+ * @param position - Zero-based position used to make the key stable across reorderings
+ * @returns A kebab-cased string in the form `cleaned-label-position-randomSuffix`, for example `what-is-name-0-abc123`
  */
 function generateQuestionKey(label: string, position: number): string {
   const cleanLabel = label
@@ -27,8 +31,15 @@ function generateQuestionKey(label: string, position: number): string {
 }
 
 /**
- * Validates and reserves a question_key to prevent duplicates within the same transaction
- * Uses deterministic numeric suffix to ensure uniqueness
+ * Determine a unique question key from a preferred candidate and reserve it.
+ *
+ * Attempts the given `candidateKey`, then deterministic numeric suffixes (base-1, base-2, ...)
+ * up to 999 attempts, and finally uses `fallbackGenerator` repeatedly until a unique key is found.
+ *
+ * @param candidateKey - Preferred question key to attempt
+ * @param usedQuestionKeys - Set of keys already reserved within the current transaction; this set is mutated to include the returned key
+ * @param fallbackGenerator - Function that produces alternative candidate keys when deterministic suffixing fails
+ * @returns The final, reserved unique question key
  */
 function validateAndReserveQuestionKey(
   candidateKey: string,
@@ -65,8 +76,15 @@ function validateAndReserveQuestionKey(
 }
 
 /**
- * Smart update of form fields that preserves existing IDs and question_keys
- * for analytics continuity while handling adds, updates, deletes, and reordering
+ * Reconciles a form's fields to match the provided question list while preserving existing field IDs and question_keys.
+ *
+ * Performs the necessary inserts, updates, and deletes within the provided transaction to make the persisted fields match
+ * the ordered `newQuestions`. Existing field IDs and their `question_key` values are preserved when referenced to maintain
+ * analytics continuity. Positions are normalized to sequential indices starting at 0.
+ *
+ * @param trx - Knex transaction used for all persistence operations.
+ * @param formId - The form identifier whose fields will be reconciled.
+ * @param newQuestions - Ordered array of question inputs; each entry may reference an existing field by `id` or `question_key`, or represent a new field.
  */
 async function updateFormFields(
   trx: Knex.Transaction,
@@ -192,15 +210,16 @@ export interface SaveFormInput {
 }
 
 /**
- * Create a new draft form for a tenant using the provided slug, title, and optional description.
+ * Create a new draft form for a tenant with the given slug, title, and optional description.
+ *
+ * If the caller is not authenticated as an admin, the request will be redirected to /admin/login.
  *
  * @param input - Creation parameters
  * @param input.tenantId - ID of the tenant that will own the form
  * @param input.slug - Unique slug for the form within the tenant
  * @param input.title - Human-readable title for the form
- * @param input.description - Optional description or null
- * @returns The newly created form record with questions as stored in the database
- * @throws AppError.unauthorized if the admin authentication token is missing or invalid
+ * @param input.description - Optional description or `null`
+ * @returns The created FormWithQuestions containing the persisted form record and its questions
  * @throws AppError.notFound if the specified tenant cannot be found
  */
 export async function createForm(input: {
@@ -248,14 +267,14 @@ export async function createForm(input: {
 }
 
 /**
- * Create a new draft version of a form for the given tenant and slug.
+ * Create a new draft version of a form for a tenant and slug, optionally copying schema and fields from an existing form.
  *
- * If `fromPreviousId` is provided, copies the schema and fields from that form into the new draft (fields receive new IDs and keep or regenerate `question_key` values). The new form's version is set to one greater than the existing forms for the same tenant and slug, and the admin UI path for the form is revalidated after creation.
+ * When `fromPreviousId` is provided, the new draft copies the schema and fields from that form (fields receive new IDs and unique `question_key` values). The new form's version is one greater than the existing forms for the same tenant and slug. The admin UI path for the form is revalidated after creation.
  *
  * @param input.tenantId - ID of the tenant that will own the new form
  * @param input.slug - Form slug to create the new version for
  * @param input.fromPreviousId - Optional form ID to copy schema and fields from
- * @returns The created form record with questions
+ * @returns The created form record with its questions
  * @throws AppError.unauthorized - If the request is not authenticated as an admin
  * @throws AppError.notFound - If the tenant, target form(s), or specified previous form cannot be found
  */

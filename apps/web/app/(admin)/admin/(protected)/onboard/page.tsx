@@ -57,11 +57,9 @@ const onboardTenantSchema = z.object({
 type OnboardTenantFormData = z.infer<typeof onboardTenantSchema>;
 
 /**
- * Render the admin onboarding form used to create a new tenant.
+ * Renders the admin onboarding form for creating a new tenant.
  *
- * Validates input, maps server-side field validation errors to form fields, surfaces
- * non-field errors as a global server error, and navigates to the new tenant's overview
- * page after successful creation.
+ * Validates input, maps server-side field validation errors back to form fields, and surfaces non-field server errors as a global error message.
  *
  * @returns A React element containing the onboarding form UI.
  */

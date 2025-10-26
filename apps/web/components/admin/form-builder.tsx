@@ -39,11 +39,11 @@ interface FormBuilderProps {
 }
 
 /**
- * Render an editor and preview UI for a form, allowing adding, editing, reordering, saving, and publishing questions.
+ * Render a form editor with editing and preview modes.
  *
- * Initializes editor state from the provided form (title, description, questions, slug, version, state) and tracks unsaved changes.
+ * Initializes editor state from the provided form and exposes controls to add, edit, reorder, save, and publish questions.
  *
- * @param initialForm - Source form used to populate the editor (includes title, description, questions, slug, version, state, tenant and form identifiers)
+ * @param initialForm - Source form used to populate the editor (includes title, description, questions, slug, version, state, and tenant/form identifiers)
  * @returns The FormBuilder React element
  */
 export function FormBuilder({ initialForm }: FormBuilderProps) {
