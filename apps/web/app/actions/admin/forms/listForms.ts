@@ -4,6 +4,7 @@ import { initDao, knex } from "@boost/db";
 
 import { Form, FormField } from "@boost/types";
 import { AppError, safeAction } from "models/error";
+import { listFormsSchema } from "models/forms/admin-forms.zod";
 import { redirect } from "next/navigation";
 import getAdminSession from "services/auth/getAdminSession";
 
@@ -27,7 +28,10 @@ export async function listForms(input: ListFormsInput) {
       redirect("/admin/login");
     }
 
-    const dao = initDao(knex);
+    // Validate input against the zod schema
+    listFormsSchema.safeParse(input);
+
+    const dao = initDao(knex());
 
     const forms = await dao.form.getByTenantId(input.tenantId);
     const formsBySlug = new Map<string, Form[]>();

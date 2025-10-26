@@ -5,7 +5,7 @@ import Link from "next/link";
 const AdminProgramsPage = async ({ params }: { params: Promise<{ tenantId: string }> }) => {
   const { tenantId } = await params;
   try {
-    const dao = initDao(knex);
+    const dao = initDao(knex());
     const programs = await dao.program.getByTenantId(tenantId);
 
     return (

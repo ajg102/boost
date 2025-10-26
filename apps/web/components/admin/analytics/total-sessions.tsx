@@ -1,4 +1,4 @@
-import { getDb } from "db";
+import { knex } from "@boost/db";
 import { Users } from "lucide-react";
 import StatsCard from "./stats-card";
 
@@ -11,7 +11,7 @@ async function AdminTotalSessions({
   endDate: Date | null;
   tenantId: string | null;
 }) {
-  const db = await getDb();
+  const db = knex();
   const result = await db("journeys_session")
     .count()
     .join("user_session", "journeys_session.user_session_id", "user_session.id")

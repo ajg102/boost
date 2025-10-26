@@ -34,7 +34,7 @@ const UpdatedHero = () => {
                 className="text-base px-8 py-3 bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer"
                 asChild
               >
-                <a target="_blank" href="mailto:blake@getboost.tech" rel="noopener noreferrer">
+                <a href="mailto:blake@getboost.tech">
                   Request a Free Proof of Concept
                   <ArrowRight className="h-5 w-5" />
                 </a>

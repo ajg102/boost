@@ -10,7 +10,7 @@ export default async function AdminProgramDetailsPage({
   const { programId } = await params;
 
   try {
-    const dao = initDao(knex);
+    const dao = initDao(knex());
     const program = await dao.program.getById(programId);
 
     if (!program) {

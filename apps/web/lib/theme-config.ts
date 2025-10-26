@@ -1,4 +1,4 @@
-import type { Tenant, TenantBrand } from "@boost/db";
+import type { Tenant, TenantBrand } from "@boost/types";
 import { TenantThemeSchema } from "models/theme.zod";
 
 // Default theme configuration

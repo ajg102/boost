@@ -1,4 +1,4 @@
-import { getDb } from "db";
+import { knex } from "@boost/db";
 import { Clock } from "lucide-react";
 import StatsCard from "./stats-card";
 
@@ -11,7 +11,7 @@ async function AverageCompletionTime({
   endDate: Date | null;
   tenantId: string | null;
 }) {
-  const db = await getDb();
+  const db = knex();
   const { rows } = await db.raw(
     `
         SELECT AVG(js.completed_at - js.started_at) as avg_completion_time

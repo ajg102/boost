@@ -12,7 +12,7 @@ export interface TenantWithMeta extends Tenant {
 }
 
 const getTenants = async (tenantId?: string) => {
-  const dao = initDao(knex);
+  const dao = initDao(knex());
   let tenants: Tenant[] = [];
   if (tenantId) {
     const res = await dao.tenant.getTenantById(tenantId);

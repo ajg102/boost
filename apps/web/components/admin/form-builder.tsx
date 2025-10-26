@@ -55,9 +55,10 @@ export function FormBuilder({ initialForm }: FormBuilderProps) {
     defaultValues: { title: "", description: "", questions: [] },
     mode: "onChange",
   });
-  const { fields, append, insert, remove, update } = useFieldArray({
+  const { fields, append, insert, remove, update, replace } = useFieldArray({
     control: form.control,
     name: "questions",
+    keyName: "field_id",
   });
 
   const resetDraftFromSelected = useCallback(() => {
@@ -71,7 +72,8 @@ export function FormBuilder({ initialForm }: FormBuilderProps) {
         position: q.position ?? idx, // Ensure position is set, fallback to array index
         question_key: q.question_key ?? uniqueQuestionKey(arr, sanitizeKey(q.label)),
       }));
-      form.setValue("questions", withKeys as any, { shouldDirty: false, shouldValidate: false });
+
+      replace(withKeys);
     } else {
       form.reset({ title: "", description: "", questions: [] });
     }
@@ -115,11 +117,6 @@ export function FormBuilder({ initialForm }: FormBuilderProps) {
     insert(index, newQuestion(undefined, index));
   };
 
-  const updateField = (index: number, updates: Partial<FormFieldWithKey>) => {
-    const next = { ...fields[index], ...updates } as any;
-    update(index, next);
-  };
-
   const deleteField = (index: number) => {
     remove(index);
   };
@@ -155,15 +152,16 @@ export function FormBuilder({ initialForm }: FormBuilderProps) {
     if (nextForm) {
       setCurrentForm(nextForm);
       form.reset(currentValues);
+      toast.success(
+        nextForm.state === "published"
+          ? breaking
+            ? "Breaking changes saved to a new draft version"
+            : "Changes saved to live form"
+          : "Draft changes saved"
+      );
+      return;
     }
-
-    toast.success(
-      currentForm.state === "published"
-        ? breaking
-          ? "Breaking changes saved to a new draft version"
-          : "Changes saved to live form"
-        : "Draft changes saved"
-    );
+    toast.success("Draft changes saved");
   };
 
   const handlePublish = async () => {

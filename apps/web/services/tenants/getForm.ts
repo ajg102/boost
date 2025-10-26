@@ -10,7 +10,7 @@ const getForm = async (
   slug: string,
   versionId: string
 ): Promise<FormWithQuestions | null> => {
-  const dao = initDao(knex);
+  const dao = initDao(knex());
   const form = await dao.form.getByVersionId(tenantId, slug, versionId);
   if (!form) {
     return null;

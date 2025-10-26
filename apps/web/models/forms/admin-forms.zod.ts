@@ -35,15 +35,33 @@ export const formBuilderSchema = z.object({
   questions: z.array(formFieldSchema),
 });
 
-export const saveFormSchema = z.object({
-  tenantId: z.string(),
-  formId: z.string().optional(),
-  slug: z.string().min(1, "Slug is required"),
+// Common field validations shared between create and update schemas
+const commonFormFields = {
   title: z.string().min(1, "Title is required"),
   description: z.string(),
   questions: z.array(formFieldSchema),
   breakingChange: z.boolean(),
+};
+
+// Schema for creating new forms - requires slug, excludes formId
+const createFormSchema = z
+  .object({
+    tenantId: z.string(),
+    slug: z.string().min(1, "Slug is required"),
+    ...commonFormFields,
+  })
+  .strict(); // strict() ensures no additional properties like formId
+
+// Schema for updating existing forms - requires formId, makes slug optional
+const updateFormSchema = z.object({
+  tenantId: z.string(),
+  formId: z.string(),
+  slug: z.string().min(1, "Slug is required").optional(),
+  ...commonFormFields,
 });
+
+// Union schema that handles both create and update operations
+export const saveFormSchema = z.union([createFormSchema, updateFormSchema]);
 
 export const publishFormSchema = z.object({
   tenantId: z.string(),

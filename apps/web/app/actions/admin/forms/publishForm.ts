@@ -2,6 +2,7 @@
 
 import { initDao, knex } from "@boost/db";
 import { AppError, safeAction } from "models/error";
+import { publishFormSchema } from "models/forms/admin-forms.zod";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import getAdminSession from "services/auth/getAdminSession";
@@ -18,7 +19,11 @@ export async function publishForm(input: PublishFormInput) {
       redirect("/admin/login");
     }
 
-    await knex.transaction(async (trx) => {
+    // Validate input against the zod schema
+    publishFormSchema.safeParse(input);
+
+    const db = knex();
+    await db.transaction(async (trx) => {
       const dao = initDao(trx);
       const forms = await dao.form.getByTenantId(input.tenantId);
       const toPublish = forms.find((f) => f.id === input.formId);

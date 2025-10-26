@@ -19,7 +19,8 @@
       "utils": ["./utils"],
       "services": ["./services"],
       "auth": ["./auth"],
-      "types": ["./types"]
+      "types": ["./types"],
+      "@boost/types": ["../../packages/types/dist"]
     }
   },
   "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],

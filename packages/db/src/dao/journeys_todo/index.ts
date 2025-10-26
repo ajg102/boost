@@ -1,4 +1,4 @@
-import { JourneysTodo } from "@boost/types";
+import { JourneyTodo, JourneyTodoId } from "@boost/types";
 import type { Knex } from "knex";
 import { IJourneysTodoDao } from "./types";
 
@@ -25,9 +25,9 @@ export class JourneysTodoDao implements IJourneysTodoDao {
     sessionId: string,
     tenantId: string,
     trx?: Knex.Transaction
-  ): Promise<JourneysTodo[]> {
+  ): Promise<JourneyTodo[]> {
     const db = this.db(trx);
-    return db<JourneysTodo>("journeys_todo")
+    return db<JourneyTodo>("journeys_todo")
       .join("journeys_session", "journeys_todo.session_id", "journeys_session.id")
       .join("user_session", "journeys_session.user_session_id", "user_session.id")
       .where("journeys_todo.session_id", sessionId)
@@ -54,12 +54,12 @@ export class JourneysTodoDao implements IJourneysTodoDao {
    * @param trx - Optional database transaction
    */
   async insertMany(
-    todos: (Omit<JourneysTodo, "id" | "created_at"> & { id?: string; created_at?: Date })[],
+    todos: (Omit<JourneyTodo, "id" | "created_at"> & { id?: JourneyTodoId; created_at?: Date })[],
     trx?: Knex.Transaction
   ): Promise<void> {
     const db = this.db(trx);
     if (todos.length > 0) {
-      await db<JourneysTodo>("journeys_todo").insert(todos);
+      await db<JourneyTodo>("journeys_todo").insert(todos);
     }
   }
 }

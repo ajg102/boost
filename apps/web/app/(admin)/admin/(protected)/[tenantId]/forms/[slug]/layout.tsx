@@ -11,7 +11,7 @@ const AdminFormsPage = async ({
   children: React.ReactNode;
 }) => {
   const { tenantId, slug } = await params;
-  const dao = initDao(knex);
+  const dao = initDao(knex());
 
   const formVersions = await dao.form.getByTenantIdAndSlug(tenantId, slug);
   return (

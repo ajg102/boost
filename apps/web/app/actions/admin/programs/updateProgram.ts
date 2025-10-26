@@ -24,7 +24,7 @@ const updateProgram = async (input: ProgramSchema) => {
 
     agentConfig.available_to_agent = parsedInput.is_active;
 
-    const dao = initDao(knex);
+    const dao = initDao(knex());
     const updatedProgram = await dao.program.update(parsedInput.id, {
       name: parsedInput.name,
       summary: parsedInput.summary,

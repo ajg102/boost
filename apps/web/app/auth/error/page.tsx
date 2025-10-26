@@ -3,9 +3,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "compo
 import Link from "next/link";
 
 interface AuthErrorPageProps {
-  searchParams: {
+  searchParams: Promise<{
     message?: string;
-  };
+  }>;
 }
 
 /**
@@ -17,11 +17,11 @@ interface AuthErrorPageProps {
  * @param searchParams - Object containing optional query parameters; `message` is an optional error string to display to the user
  * @returns The page's React element that presents the sign-in error UI
  */
-export default function AuthErrorPage({ searchParams }: AuthErrorPageProps) {
-  const { message } = searchParams;
+export default async function AuthErrorPage({ searchParams }: AuthErrorPageProps) {
+  const sp = await searchParams;
+  const message = sp.message || "An error occurred during sign-in";
 
   // Default error message if none provided
-  const errorMessage = message || "An error occurred during sign-in";
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-background px-4 py-8">
@@ -43,7 +43,7 @@ export default function AuthErrorPage({ searchParams }: AuthErrorPageProps) {
             </svg>
           </div>
           <CardTitle className="text-2xl font-bold text-red-600">Sign-In Failed</CardTitle>
-          <CardDescription>{errorMessage}</CardDescription>
+          <CardDescription>{message}</CardDescription>
         </CardHeader>
         <CardContent className="text-center space-y-4">
           <p className="text-sm text-muted-foreground">

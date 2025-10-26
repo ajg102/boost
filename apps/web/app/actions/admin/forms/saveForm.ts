@@ -1,10 +1,10 @@
 "use server";
 
 import { initDao, knex } from "@boost/db";
-import { logger } from "@boost/logger";
-import { Form, FormField, TenantId } from "@boost/types";
+import { Form, FormField, FormFieldId, FormId, TenantId } from "@boost/types";
 import type { Knex } from "knex";
 import { AppError, safeAction } from "models/error";
+import { saveFormSchema } from "models/forms/admin-forms.zod";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import getAdminSession from "services/auth/getAdminSession";
@@ -78,7 +78,7 @@ async function updateFormFields(
 
   // Get existing fields using DAO
   const dao = initDao(trx);
-  const existingFields = await dao.formFields.getByFormId(formId, trx);
+  const existingFields = await dao.formFields.getByFormId(formId as FormId, trx);
 
   // Create maps for efficient lookup
   const existingById = new Map(existingFields.map((f: FormField) => [f.id, f]));
@@ -148,7 +148,7 @@ async function updateFormFields(
 
       await dao.formFields.create(
         {
-          form_id: formId,
+          form_id: formId as FormId,
           position,
           type: newQ.type, // Map multiselect to checkbox
           label: newQ.label,
@@ -215,10 +215,11 @@ export async function createForm(input: {
       redirect("/admin/login");
     }
 
-    const dao = initDao(knex);
+    const db = knex();
+    const dao = initDao(db);
     const tenant = await dao.tenant.getTenantById(input.tenantId);
     if (!tenant) throw AppError.notFound("Tenant not found");
-    const result = await knex.transaction(async (trx) => {
+    const result = await db.transaction(async (trx) => {
       const dao = initDao(trx);
       const [created] = await trx<Form>("form")
         .insert({
@@ -269,7 +270,8 @@ export async function createVersion(input: {
       redirect("/admin/login");
     }
 
-    const result = await knex.transaction(async (trx) => {
+    const db = knex();
+    const result = await db.transaction(async (trx) => {
       const dao = initDao(trx);
       const tenant = await dao.tenant.getTenantById(input.tenantId, trx);
       if (!tenant) throw AppError.notFound("Tenant not found");
@@ -296,7 +298,7 @@ export async function createVersion(input: {
         .returning("*");
 
       if (input?.fromPreviousId) {
-        const fields = await dao.formFields.getByFormId(input.fromPreviousId, trx);
+        const fields = await dao.formFields.getByFormId(input.fromPreviousId as FormId, trx);
 
         // Track used question keys to prevent duplicates
         const usedQuestionKeys = new Set<string>();
@@ -311,9 +313,9 @@ export async function createVersion(input: {
 
           return {
             ...f,
-            id: v4(),
+            id: v4() as FormFieldId,
             question_key: finalQuestionKey,
-            form_id: created.id,
+            form_id: created.id as FormId,
           };
         });
         await trx<FormField>("form_field").insert(formattedFields);
@@ -351,9 +353,13 @@ export async function saveForm(input: SaveFormInput) {
     if (maybeAdminSession instanceof AppError) {
       redirect("/admin/login");
     }
-    logger.info({ input }, "saveForm");
 
-    const result = await knex.transaction(async (trx) => {
+    // Validate input against the new zod schema
+    saveFormSchema.safeParse(input);
+
+    const db = knex();
+
+    const result = await db.transaction(async (trx) => {
       const dao = initDao(trx);
 
       let baseForm: Form | undefined;

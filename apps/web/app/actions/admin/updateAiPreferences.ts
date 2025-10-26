@@ -20,8 +20,8 @@ export async function updateAiPreferences(input: UpdateAiPreferencesInput) {
     }
 
     const parsedPreferences = aiPreferencesSchema.parse(input.preferences);
-
-    const result = await knex.transaction(async (trx) => {
+    const db = knex();
+    const result = await db.transaction(async (trx) => {
       const dao = initDao(trx);
       const tenant = await dao.tenant.getTenantById(input.tenantId);
 

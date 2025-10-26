@@ -1,4 +1,4 @@
-import { JourneysTodo } from "@boost/types";
+import { JourneyTodo, JourneyTodoId } from "@boost/types";
 import type { Knex } from "knex";
 
 export interface IJourneysTodoDao {
@@ -6,10 +6,10 @@ export interface IJourneysTodoDao {
     sessionId: string,
     tenantId: string,
     trx?: Knex.Transaction
-  ): Promise<JourneysTodo[]>;
+  ): Promise<JourneyTodo[]>;
   clearBySessionId(sessionId: string, trx?: Knex.Transaction): Promise<void>;
   insertMany(
-    todos: (Omit<JourneysTodo, "id" | "created_at"> & { id?: string; created_at?: Date })[],
+    todos: (Omit<JourneyTodo, "id" | "created_at"> & { id?: JourneyTodoId; created_at?: Date })[],
     trx?: Knex.Transaction
   ): Promise<void>;
 }

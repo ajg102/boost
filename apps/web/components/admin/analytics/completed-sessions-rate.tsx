@@ -1,4 +1,4 @@
-import { getDb } from "db";
+import { knex } from "@boost/db";
 import { CheckCircle } from "lucide-react";
 import StatsCard from "./stats-card";
 
@@ -12,7 +12,7 @@ async function CompletedSessionsRate({
   tenantId: string | null;
 }) {
   console.log(startDate, endDate);
-  const db = await getDb();
+  const db = knex();
   const { rows } = await db.raw(
     `SELECT
   COALESCE(

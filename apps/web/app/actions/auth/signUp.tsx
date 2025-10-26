@@ -32,11 +32,11 @@ export async function signUp(input: CreateAccountFormData) {
 
     const { email, firstName, lastName } = validatedInput;
     const fullName = `${firstName} ${lastName}`;
-
+    const db = knex();
     // Handle anonymous user signup (happy path)
     if (session.user.isAnonymous) {
       // Check if email already exists
-      const existingUser = await knex("user")
+      const existingUser = await db("user")
         .where("email", email)
         .where("is_anonymous", false)
         .first();
@@ -49,7 +49,7 @@ export async function signUp(input: CreateAccountFormData) {
       }
 
       // Update the anonymous user to become a verified user
-      const [updatedUser] = await knex("user")
+      const [updatedUser] = await db("user")
         .where("id", session.user.id)
         .update({
           email,
@@ -57,7 +57,7 @@ export async function signUp(input: CreateAccountFormData) {
           last_name: lastName,
           name: fullName,
           is_anonymous: false,
-          updated_at: knex.fn.now(),
+          updated_at: db.fn.now(),
         })
         .returning("*");
 
@@ -71,7 +71,7 @@ export async function signUp(input: CreateAccountFormData) {
     // Handle verified user attempting to sign up again
     if (!session.user.isAnonymous) {
       // Fetch the full user data to access first_name and last_name
-      const currentUser = await knex("user").where("id", session.user.id).first();
+      const currentUser = await db("user").where("id", session.user.id).first();
 
       if (!currentUser) {
         return AppError.unauthorized("User not found");

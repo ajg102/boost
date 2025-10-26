@@ -1,4 +1,4 @@
-import { FormField, FormFieldType } from "@boost/types";
+import { FormField, FormFieldType, FormId } from "@boost/types";
 import type { Knex } from "knex";
 
 export interface UpdateFormFieldParams {
@@ -12,7 +12,7 @@ export interface UpdateFormFieldParams {
 }
 
 export interface CreateFormFieldParams {
-  form_id: string;
+  form_id: FormId;
   position: number;
   type: FormFieldType;
   label: string;
@@ -23,7 +23,7 @@ export interface CreateFormFieldParams {
 }
 
 export interface IFormFieldsDao {
-  getByFormId(formId: string, trx?: Knex.Transaction): Promise<FormField[]>;
+  getByFormId(formId: FormId, trx?: Knex.Transaction): Promise<FormField[]>;
   update(
     id: string,
     params: UpdateFormFieldParams,

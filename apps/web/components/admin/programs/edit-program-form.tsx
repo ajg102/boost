@@ -80,7 +80,7 @@ export default function EditProgramForm({ program }: { program: ProgramVersion }
       return;
     }
 
-    toast.success(`Successfully updated ${result.data?.name}`);
+    toast.success(`Successfully updated ${data.name}`);
   };
 
   return (

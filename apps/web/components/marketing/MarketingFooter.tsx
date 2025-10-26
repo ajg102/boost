@@ -28,8 +28,6 @@ function MarketingFooter() {
             <a
               className="text-muted-foreground hover:text-primary transition-colors"
               href="mailto:blake@getboost.tech"
-              target="_blank"
-              rel="noopener noreferrer"
             >
               <Mail className="h-5 w-5" />
             </a>

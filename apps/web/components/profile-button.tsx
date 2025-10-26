@@ -24,10 +24,13 @@ function ProfileButton() {
       </Button>
     );
 
-  const initials = session.user.name
-    ?.split(" ")
-    .map((name) => name.charAt(0))
-    .join("");
+  const initials =
+    session.user.name
+      ?.split(" ")
+      .map((name) => name.charAt(0)?.toUpperCase())
+      .join("") ||
+    session.user.email?.charAt(0)?.toUpperCase() ||
+    "?";
 
   return (
     <DropdownMenu>
@@ -41,7 +44,7 @@ function ProfileButton() {
       <DropdownMenuContent className="w-56" align="end" forceMount>
         <div className="flex items-center justify-start gap-2 p-2">
           <div className="flex flex-col space-y-1 leading-none">
-            <p className="font-medium text-sm">{session.user.email}</p>
+            <p className="font-medium text-sm">{session.user.email || "No email"}</p>
             <p className="text-xs text-muted-foreground">Account</p>
           </div>
         </div>

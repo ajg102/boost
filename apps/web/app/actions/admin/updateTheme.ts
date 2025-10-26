@@ -20,9 +20,10 @@ export async function updateTheme(theme: TenantThemeSchema) {
       redirect("/admin/login");
     }
 
+    const db = knex();
     const parsedTheme = tenantThemeSchema.parse(theme);
 
-    const newTheme = await knex.transaction(async (trx) => {
+    const newTheme = await db.transaction(async (trx) => {
       const dao = initDao(trx);
       const tenant = await dao.tenant.getTenantById(theme.id);
 

@@ -13,7 +13,7 @@ const AdminTenantLayout = async ({
   if (tenantId === "boost") {
     return <>{children}</>;
   }
-  const dao = initDao(knex);
+  const dao = initDao(knex());
   const tenant = await dao.tenant.getTenantById(tenantId);
   if (!tenant) {
     notFound();

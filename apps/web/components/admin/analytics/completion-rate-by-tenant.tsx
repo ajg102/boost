@@ -1,6 +1,6 @@
+import { knex } from "@boost/db";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "components/ui/card";
 import { Progress } from "components/ui/progress";
-import { getDb } from "db";
 
 async function CompletionRateByTenant({
   startDate,
@@ -11,7 +11,7 @@ async function CompletionRateByTenant({
   endDate: Date | null;
   tenantId: string | null;
 }) {
-  const db = await getDb();
+  const db = knex();
   // hard code intake form
   const { rows } = await db.raw(
     `

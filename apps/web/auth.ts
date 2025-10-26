@@ -17,7 +17,8 @@ const loginSchema = z.object({
 });
 
 export const { handlers, signIn, signOut, auth } = NextAuth((request: NextRequest | undefined) => {
-  const adapter = CustomAdapter(request, knex);
+  const db = knex();
+  const adapter = CustomAdapter(request, db);
   return {
     adapter,
     trustHost: true,
@@ -36,7 +37,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth((request: NextReques
           if (!anonId) return null;
 
           // Use a transaction and unique constraint to avoid dupes on races
-          return await knex.transaction(async (trx) => {
+          return await db.transaction(async (trx) => {
             const existingAcc = await trx("account")
               .where({ provider: "anonymous", provider_account_id: anonId })
               .forUpdate()
@@ -70,7 +71,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth((request: NextReques
         authorize: async (credentials) => {
           const { email, password } = loginSchema.parse(credentials);
 
-          return knex.transaction(async (trx) => {
+          return db.transaction(async (trx) => {
             const admin = await trx("admin_user")
               .join("user", "admin_user.user_id", "user.id")
               .where({ email })
@@ -125,27 +126,27 @@ export const { handlers, signIn, signOut, auth } = NextAuth((request: NextReques
         if (Date.now() - session.lastSeenAt.getTime() < TOUCH_THROTTLE_SECONDS * 1000) {
           return session;
         }
-        await knex("session")
+        await db("session")
           .where({ session_token: session.sessionToken })
-          .update({ last_seen_at: knex.fn.now() });
+          .update({ last_seen_at: db.fn.now() });
 
         return session;
       },
       signIn: async ({ user }) => {
-        await knex("user").where({ id: user.id }).update({ last_login_at: knex.fn.now() });
+        await db("user").where({ id: user.id }).update({ last_login_at: db.fn.now() });
         return true;
       },
     },
     events: {
       async linkAccount({ user, account }) {
         if (account.provider !== "anonymous" && user.isAnonymous) {
-          await knex("user")
+          await db("user")
             .where("id", user.id)
             .update({ is_anonymous: false, updated_at: new Date() });
         }
       },
       async signIn({ user }) {
-        await knex("user").where({ id: user.id }).update({ last_login_at: knex.fn.now() });
+        await db("user").where({ id: user.id }).update({ last_login_at: db.fn.now() });
       },
     },
     pages: {

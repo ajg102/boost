@@ -9,7 +9,7 @@ interface AdminTenantAgentPageProps {
 
 export default async function AdminTenantAgentPage({ params }: AdminTenantAgentPageProps) {
   const { tenantId } = await params;
-  const dao = initDao(knex);
+  const dao = initDao(knex());
 
   const tenant = await dao.tenant.getTenantById(tenantId);
 

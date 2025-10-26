@@ -18,6 +18,16 @@ function deepEqual(a: unknown, b: unknown): boolean {
 
   if (a == null || b == null) return a === b;
 
+  // Handle Date objects by comparing timestamps
+  if (a instanceof Date && b instanceof Date) {
+    return a.getTime() === b.getTime();
+  }
+
+  // If one is a Date and the other is not, they're not equal
+  if (a instanceof Date || b instanceof Date) {
+    return false;
+  }
+
   if (typeof a !== typeof b) return false;
 
   if (typeof a !== "object") return a === b;

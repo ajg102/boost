@@ -13,8 +13,8 @@ interface FormRow {
 
 const AdminFormsPage = async ({ params }: { params: Promise<{ tenantId: string }> }) => {
   const { tenantId } = await params;
-
-  const { rows } = await knex.raw<{ rows: FormRow[] }>(
+  const db = knex();
+  const { rows } = await db.raw<{ rows: FormRow[] }>(
     `
     SELECT 
       f.slug,

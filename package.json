@@ -13,8 +13,9 @@
     "dev": "turbo run dev --parallel"
   },
   "devDependencies": {
+    "@eslint/eslintrc": "^3.3.1",
+    "tsx": "^4.15.0",
     "turbo": "^2.1.0",
-    "typescript": "^5.6.0",
-    "tsx": "^4.15.0"
+    "typescript": "^5.6.0"
   }
 }

@@ -1,4 +1,4 @@
-import { FormField } from "@boost/types";
+import { FormField, FormId } from "@boost/types";
 import type { Knex } from "knex";
 import { CreateFormFieldParams, IFormFieldsDao, UpdateFormFieldParams } from "./types";
 
@@ -20,7 +20,7 @@ export class FormFieldsDao implements IFormFieldsDao {
    * @param trx - Optional database transaction
    * @returns Array of form fields belonging to the specified form
    */
-  async getByFormId(formId: string, trx?: Knex.Transaction): Promise<FormField[]> {
+  async getByFormId(formId: FormId, trx?: Knex.Transaction): Promise<FormField[]> {
     const db = this.db(trx);
     return db<FormField>("form_field").where("form_id", formId);
   }

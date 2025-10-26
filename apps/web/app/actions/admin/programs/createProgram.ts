@@ -26,8 +26,9 @@ export async function createProgram(input: CreateProgramInput) {
     if (maybeAdminSession instanceof AppError) {
       redirect("/admin/login");
     }
+    const db = knex();
 
-    const result = await knex.transaction<Program | AppError>(async (trx) => {
+    const result = await db.transaction<Program | AppError>(async (trx) => {
       const validatedInput = createProgramSchema.parse(input);
       const dao = initDao(trx);
 

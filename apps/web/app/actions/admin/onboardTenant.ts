@@ -65,8 +65,8 @@ export async function onboardTenant(
     }
 
     const validatedInput = onboardTenantSchema.parse(input);
-
-    const result = await knex.transaction(async (trx) => {
+    const db = knex();
+    const result = await db.transaction(async (trx) => {
       const dao = initDao(trx);
 
       // Check if slug already exists

@@ -1,6 +1,6 @@
 "use client";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { PaginatedFontsResponse, type FontCategory } from "types/fonts";
+import { PaginatedFontsResponse, type FontCategory } from "lib/fonts";
 
 export type FilterFontCategory = "all" | FontCategory;
 

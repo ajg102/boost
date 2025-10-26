@@ -2,7 +2,7 @@
 
 import type React from "react";
 
-import { Tenant } from "@boost/db";
+import type { Tenant } from "@boost/types";
 import { extractFontFamily, getDefaultWeights } from "lib/fonts";
 import { defaultTheme, generateCSSVariables } from "lib/theme-config";
 import { TenantThemeSchema } from "models/theme.zod";
