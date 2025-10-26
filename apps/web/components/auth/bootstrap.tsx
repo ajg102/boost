@@ -14,8 +14,19 @@ function getOrCreateAnonId() {
   if (found) return found;
   const id = uuidv4();
   // (client cookies can't be httpOnly—fine for anon id)
-  document.cookie = `${ANONYMOUS_COOKIE_NAME}=${id}; Path=/; SameSite=Lax; Max-Age=${ANON_COOKIE_MAX_AGE_SECONDS}`;
+  document.cookie = `${ANONYMOUS_COOKIE_NAME}=${id}; Path=/; SameSite=Lax; Max-Age=${ANON_COOKIE_MAX_AGE_SECONDS};`;
   return id;
+}
+
+function toAbsoluteOnThisOrigin(urlOrPath: string | null | undefined) {
+  const fallback = "/";
+  try {
+    const base = window.location.origin;
+    // Handles absolute, relative, and empty
+    return new URL(urlOrPath || fallback, base).toString();
+  } catch {
+    return new URL(fallback, window.location.origin).toString();
+  }
 }
 
 export default function BootstrapAuth() {
@@ -27,7 +38,7 @@ export default function BootstrapAuth() {
     if (once.current) return;
     once.current = true;
 
-    const redirectTo = sp.get("redirectTo") || "/";
+    const redirectTo = toAbsoluteOnThisOrigin(sp.get("redirectTo"));
     if (session) {
       return redirect(redirectTo);
     }

@@ -1,46 +1,64 @@
 import { auth } from "auth";
+import { resolveHost } from "lib/host";
 import { NextRequest, NextResponse } from "next/server";
 
 const isMaintenanceMode = process.env.GLOBAL_APP_DISABLED === "true";
 
-/**
- * Applies routing and access control for each incoming request, handling maintenance pages, public/auth bootstrap routes, admin passthroughs, and authentication redirects.
- *
- * @param req - The incoming Next.js request
- * @returns A NextResponse that either allows the request to proceed, rewrites it to "/not-found", or redirects the client (to "/maintenance" or "/auth/bootstrap" with a `redirectTo` parameter) based on maintenance state, route prefix, and whether a session exists. The function calls `auth()` to determine authentication state when needed.
- */
 export default async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
+  const resolved = await resolveHost(req);
 
+  // --- Maintenance handling ---
   if (pathname.startsWith("/maintenance")) {
-    if (isMaintenanceMode) {
-      return NextResponse.next();
-    }
-    return NextResponse.rewrite(new URL("/not-found", req.nextUrl.origin));
+    if (isMaintenanceMode) return NextResponse.next();
+    return NextResponse.rewrite(new URL("/not-found", resolved.origin));
   }
-
   if (isMaintenanceMode) {
-    return NextResponse.redirect(new URL("/maintenance", req.nextUrl.origin));
+    return NextResponse.redirect(new URL("/maintenance", resolved.origin));
   }
 
+  // --- Public / bypass paths ---
   if (pathname.startsWith("/api/auth") || pathname.startsWith("/auth/bootstrap")) {
     return NextResponse.next();
   }
-
   if (pathname.startsWith("/admin")) {
-    // placeholder for admin middleware
     return NextResponse.next();
   }
 
+  // --- Get session once ---
   const session = await auth();
-  if (session) {
+  const hasSession = Boolean(session);
+
+  // --- SUBDOMAIN branch ---
+  if (!resolved.isApex && resolved.tenantSlug) {
+    // 1) If unauthenticated on subdomain, show bootstrap via REWRITE (URL stays on the subdomain)
+    if (!hasSession && !pathname.startsWith("/auth")) {
+      const url = new URL("/auth/bootstrap", resolved.origin);
+      url.searchParams.set("redirectTo", resolved.href);
+      return NextResponse.rewrite(url);
+    }
+
+    // 2) If authenticated (or already on /auth), map to /t/[tenant]/... via REWRITE
+    if (!resolved.pathname.startsWith("/t/")) {
+      const url = new URL(
+        `/t/${resolved.tenantSlug}${resolved.pathname === "/" ? "" : resolved.pathname}`,
+        resolved.origin
+      );
+      resolved.searchParams.forEach((value, key) => {
+        url.searchParams.set(key, value);
+      });
+      return NextResponse.rewrite(url);
+    }
+
+    // Already on /t/* — pass through
     return NextResponse.next();
   }
 
-  if (!session && !pathname.startsWith("/auth/bootstrap")) {
-    const url = new URL("/auth/bootstrap", req.nextUrl.origin);
-    url.searchParams.set("redirectTo", req.nextUrl.href);
-    return NextResponse.redirect(url);
+  // --- APEX branch ---
+  if (resolved.isApex && !hasSession && !pathname.startsWith("/auth/bootstrap")) {
+    const url = new URL("/auth/bootstrap", resolved.origin);
+    url.searchParams.set("redirectTo", resolved.href);
+    return NextResponse.redirect(url); // redirect OK on apex
   }
 
   return NextResponse.next();
@@ -48,7 +66,8 @@ export default async function middleware(req: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/|static/|assets/|favicon.ico|robots.txt|sitemap.xml|manifest.json|site.webmanifest|apple-touch-icon.png|android-chrome-.*|.*\\.(?:png|jpg|jpeg|gif|svg|ico|webp|avif|css|js|mjs|map|txt|woff2?|ttf|eot|pdf|mp4|webm)$).*)",
+    // Run on "pages", skip API, Next internals, static assets
+    "/((?!api/|_next/|static/|assets/|favicon\\.ico|robots\\.txt|sitemap\\.xml|manifest\\.json|site\\.webmanifest|apple-touch-icon\\.png|android-chrome-.*|.*\\.(?:png|jpg|jpeg|gif|svg|ico|webp|avif|css|js|mjs|map|txt|woff2?|ttf|eot|pdf|mp4|webm)$).*)",
   ],
   runtime: "nodejs",
 };

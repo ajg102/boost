@@ -10,6 +10,8 @@ import { z } from "zod";
 
 const MAX_AGE = 60 * 60 * 24 * 365; // 1 year
 const TOUCH_THROTTLE_SECONDS = 600;
+const DEV_COOKIE_DOMAIN = ".lvh.me";
+const PROD_COOKIE_DOMAIN = `.${appEnvSchema.NEXT_PUBLIC_APEX_DOMAIN}`;
 
 const loginSchema = z.object({
   email: z.email("Please enter a valid email address"),
@@ -19,6 +21,9 @@ const loginSchema = z.object({
 export const { handlers, signIn, signOut, auth } = NextAuth((request: NextRequest | undefined) => {
   const db = knex();
   const adapter = CustomAdapter(request, db);
+
+  const domain = appEnvSchema.APP_ENV === "local" ? DEV_COOKIE_DOMAIN : PROD_COOKIE_DOMAIN;
+
   return {
     adapter,
     trustHost: true,
@@ -114,6 +119,15 @@ export const { handlers, signIn, signOut, auth } = NextAuth((request: NextReques
     cookies: {
       sessionToken: {
         name: "auth_session",
+        options: {
+          domain,
+        },
+      },
+      callbackUrl: {
+        name: "auth_callback",
+        options: {
+          domain,
+        },
       },
     },
     callbacks: {
@@ -135,6 +149,18 @@ export const { handlers, signIn, signOut, auth } = NextAuth((request: NextReques
       signIn: async ({ user }) => {
         await db("user").where({ id: user.id }).update({ last_login_at: db.fn.now() });
         return true;
+      },
+      async redirect({ url, baseUrl }) {
+        const target = new URL(url, baseUrl);
+        const host = request?.headers?.get("host");
+        const proto =
+          request?.headers?.get("x-forwarded-proto") || new URL(baseUrl).protocol.replace(":", "");
+
+        if (host) {
+          target.host = host;
+          target.protocol = proto;
+        }
+        return target.toString();
       },
     },
     events: {
