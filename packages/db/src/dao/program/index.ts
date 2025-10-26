@@ -11,6 +11,37 @@ import { randomUUID } from "node:crypto";
 import type { IProgramDao } from "./types";
 
 /**
+ * Deep comparison utility for objects and arrays
+ */
+function deepEqual(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+
+  if (a == null || b == null) return a === b;
+
+  if (typeof a !== typeof b) return false;
+
+  if (typeof a !== "object") return a === b;
+
+  if (Array.isArray(a) && Array.isArray(b)) {
+    if (a.length !== b.length) return false;
+    return a.every((item, index) => deepEqual(item, b[index]));
+  }
+
+  if (Array.isArray(a) || Array.isArray(b)) return false;
+
+  const keysA = Object.keys(a as Record<string, unknown>);
+  const keysB = Object.keys(b as Record<string, unknown>);
+
+  if (keysA.length !== keysB.length) return false;
+
+  return keysA.every(
+    (key) =>
+      keysB.includes(key) &&
+      deepEqual((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key])
+  );
+}
+
+/**
  * Data Access Object for program operations.
  * Provides methods to interact with the program table in the database using SCD2 pattern.
  */
@@ -68,6 +99,22 @@ export class ProgramDao implements IProgramDao {
     return await db<ProgramCurrent>("program_current")
       .where("tenant_id", tenantId)
       .andWhere("slug", slug)
+      .andWhere("is_current", true)
+      .first();
+  }
+
+  /**
+   * Retrieves a program by its unique identifier.
+   *
+   * @param id - The unique identifier for the program
+   * @param trx - Optional database transaction
+   * @returns The program if found, undefined otherwise
+   */
+  async getById(id: string, trx?: Knex.Transaction): Promise<ProgramVersion | undefined> {
+    const db = this.db(trx);
+    return db<ProgramVersion>("program_version")
+      .where("program_id", id)
+      .andWhere("is_current", true)
       .first();
   }
 
@@ -78,14 +125,17 @@ export class ProgramDao implements IProgramDao {
    * @param trx - Optional database transaction
    * @returns The created program record
    */
-  async create(params: ProgramVersionInitializer, trx?: Knex.Transaction): Promise<Program> {
+  async create(
+    params: Omit<ProgramVersionInitializer, "program_id">,
+    trx?: Knex.Transaction
+  ): Promise<Program> {
     const db = this.db(trx);
 
     const now = new Date();
     const programId = randomUUID();
 
     // Create the program anchor record
-    return await db.transaction(async (trx) => {
+    return db.transaction<Program>(async (trx) => {
       const [program] = await trx<Program>("program")
         .insert({
           id: programId as ProgramId,
@@ -96,6 +146,8 @@ export class ProgramDao implements IProgramDao {
       // Create the initial program version
       await trx<ProgramVersion>("program_version")
         .insert({
+          program_id: program.id,
+          tenant_id: params.tenant_id,
           name: params.name,
           summary: params.summary ?? null,
           slug: params.slug,
@@ -147,10 +199,11 @@ export class ProgramDao implements IProgramDao {
     if (!currentVersion) {
       return undefined;
     }
-    const hasChanges = Object.keys(params).some(
-      (key) =>
-        params[key as keyof ProgramVersionMutator] !== currentVersion[key as keyof ProgramVersion]
-    );
+    const hasChanges = Object.keys(params).some((key) => {
+      const paramValue = params[key as keyof ProgramVersionMutator];
+      const currentValue = currentVersion[key as keyof ProgramVersion];
+      return !deepEqual(paramValue, currentValue);
+    });
 
     if (!hasChanges) {
       return existingProgram;
@@ -162,9 +215,9 @@ export class ProgramDao implements IProgramDao {
 
       // Create new version
       const nextVersion = await this.getNextVersionNumber(id, trx);
-      const [newVersion] = await trx<ProgramVersion>("program_version")
+      await trx<ProgramVersion>("program_version")
         .insert({
-          program_id: id as any,
+          program_id: id as ProgramId,
           tenant_id: currentVersion.tenant_id,
           name: params.name ?? currentVersion.name,
           summary: params.summary ?? currentVersion.summary,

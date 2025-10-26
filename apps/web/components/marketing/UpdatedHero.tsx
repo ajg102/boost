@@ -5,7 +5,7 @@ const UpdatedHero = () => {
   return (
     <section className="relative flex flex-col flex-1 items-center justify-center overflow-hidden bg-background h-full pt-24">
       {/* Subtle geometric patterns */}
-      <div className="absolute inset-0 z-0 opacity-5">
+      <div className="absolute inset-0 z-5 opacity-50 bg-background w-full h-full">
         <div className="absolute top-20 left-1/4 w-96 h-96 bg-boost-green rounded-full blur-3xl"></div>
         <div className="absolute bottom-20 right-1/4 w-96 h-96 bg-boost-blue rounded-full blur-3xl"></div>
       </div>

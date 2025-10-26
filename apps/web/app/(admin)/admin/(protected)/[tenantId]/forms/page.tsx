@@ -49,7 +49,12 @@ const AdminFormsPage = async ({ params }: { params: Promise<{ tenantId: string }
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
             {rows.map((row) => (
-              <Link key={row.slug} href={`/admin/${tenantId}/forms/${row.slug}`} className="block">
+              <Link
+                key={row.slug}
+                href={`/admin/${tenantId}/forms/${row.slug}`}
+                className="block"
+                aria-label={`View details for ${row.display_title} form`}
+              >
                 <Card className="h-full hover:shadow-lg transition-shadow">
                   <CardHeader>
                     <CardTitle className="text-lg">{row.display_title}</CardTitle>

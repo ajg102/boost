@@ -1,10 +1,10 @@
 import type { Metadata, Viewport } from "next";
 
-import { ThemeProvider } from "components/theme-provider";
-import { FloatingBugReport } from "components/ui/floating-bug-report";
 import { Toaster } from "components/ui/sonner";
 
+import { ThemeProvider } from "components/theme-provider";
 import { TrackingProvider } from "components/tracking";
+import { FloatingBugReport } from "components/ui/floating-bug-report";
 import { SessionProvider } from "next-auth/react";
 import "./globals.css";
 
@@ -72,10 +72,10 @@ export default function RootLayout({
             <ThemeProvider>
               {children}
               <FloatingBugReport />
-              <Toaster closeButton />
             </ThemeProvider>
           </TrackingProvider>
         </SessionProvider>
+        <Toaster closeButton />
       </body>
     </html>
   );

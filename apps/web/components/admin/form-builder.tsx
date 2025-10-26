@@ -1,9 +1,8 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { FormWithQuestions } from "app/actions/admin/forms/listForms";
 import { publishForm } from "app/actions/admin/forms/publishForm";
-import { saveForm } from "app/actions/admin/forms/saveForm";
+import { FormWithQuestions, saveForm } from "app/actions/admin/forms/saveForm";
 import FormPreview from "components/admin/forms/admin-form-preview";
 import QuestionsSection from "components/admin/forms/questions-section";
 import {
@@ -49,6 +48,7 @@ interface FormBuilderProps {
  */
 export function FormBuilder({ initialForm }: FormBuilderProps) {
   const [isEditing, setIsEditing] = useState(true);
+  const [currentForm, setCurrentForm] = useState(initialForm);
 
   const form = useForm<FormBuilderSchema>({
     resolver: zodResolver(formBuilderSchema),
@@ -61,11 +61,11 @@ export function FormBuilder({ initialForm }: FormBuilderProps) {
   });
 
   const resetDraftFromSelected = useCallback(() => {
-    if (initialForm) {
-      form.setValue("title", initialForm.title);
-      form.setValue("description", initialForm.description ?? "");
+    if (currentForm) {
+      form.setValue("title", currentForm.title);
+      form.setValue("description", currentForm.description ?? "");
       // Ensure question_key exists for all and maintain positions
-      const base = (initialForm.questions || []) as FormFieldWithKey[];
+      const base = (currentForm.questions || []) as FormFieldWithKey[];
       const withKeys: FormFieldWithKey[] = base.map((q, idx, arr) => ({
         ...q,
         position: q.position ?? idx, // Ensure position is set, fallback to array index
@@ -75,11 +75,11 @@ export function FormBuilder({ initialForm }: FormBuilderProps) {
     } else {
       form.reset({ title: "", description: "", questions: [] });
     }
-  }, [initialForm, form]);
+  }, [currentForm, form]);
 
   useEffect(() => {
     resetDraftFromSelected();
-  }, [initialForm, resetDraftFromSelected]);
+  }, [currentForm, resetDraftFromSelected]);
 
   // Track unsaved changes
   const hasUnsavedChanges = form.formState.isDirty;
@@ -88,8 +88,8 @@ export function FormBuilder({ initialForm }: FormBuilderProps) {
   const newQuestion = (baseKeySource?: string, insertPosition?: number) => {
     const current = form.getValues("questions") || [];
     return {
-      id: `temp-${Date.now()}`,
-      form_id: initialForm.id,
+      id: `temp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      form_id: currentForm.id,
       position: insertPosition ?? current.length, // Use insert position or append to end
       type: "text" as const,
       label: "New question",
@@ -127,13 +127,13 @@ export function FormBuilder({ initialForm }: FormBuilderProps) {
   const handleSave = async () => {
     const currentValues = form.getValues();
     const breaking = isBreakingChange(
-      (initialForm.questions || []) as FormFieldWithKey[],
+      (currentForm.questions || []) as FormFieldWithKey[],
       (currentValues.questions || []) as FormFieldWithKey[]
     );
 
     const saved = await saveForm({
-      tenantId: initialForm.tenant_id,
-      formId: initialForm.id,
+      tenantId: currentForm.tenant_id,
+      formId: currentForm.id,
       title: currentValues.title,
       description: currentValues.description,
       questions: (currentValues.questions || []).map((q, index) =>
@@ -142,7 +142,7 @@ export function FormBuilder({ initialForm }: FormBuilderProps) {
           position: index, // Set position to current array index
         })
       ),
-      breakingChange: String(initialForm.state) === "published" ? breaking : false,
+      breakingChange: currentForm.state === "published" ? breaking : false,
     });
 
     if (isErr(saved)) {
@@ -150,8 +150,15 @@ export function FormBuilder({ initialForm }: FormBuilderProps) {
       return;
     }
 
+    // Update local form reference to the saved/possibly-new draft and clear dirty state
+    const nextForm = saved.data;
+    if (nextForm) {
+      setCurrentForm(nextForm);
+      form.reset(currentValues);
+    }
+
     toast.success(
-      String(initialForm.state) === "published"
+      currentForm.state === "published"
         ? breaking
           ? "Breaking changes saved to a new draft version"
           : "Changes saved to live form"
@@ -160,11 +167,12 @@ export function FormBuilder({ initialForm }: FormBuilderProps) {
   };
 
   const handlePublish = async () => {
-    const res = await publishForm({ tenantId: initialForm.tenant_id, formId: initialForm.id });
+    const res = await publishForm({ tenantId: currentForm.tenant_id, formId: currentForm.id });
     if (isErr(res)) {
       toast.error(res.error.message);
       return;
     }
+    toast.success("Form published");
   };
 
   return (
@@ -172,9 +180,9 @@ export function FormBuilder({ initialForm }: FormBuilderProps) {
       <CardHeader>
         <div className="flex items-center justify-between">
           <div>
-            <CardTitle>{form.watch("title") || initialForm.slug || ""}</CardTitle>
+            <CardTitle>{form.watch("title") || currentForm.slug || ""}</CardTitle>
             <CardDescription>
-              {initialForm.slug} • v{initialForm.version} • {String(initialForm.state)}
+              {currentForm.slug} • v{currentForm.version} • {String(currentForm.state)}
             </CardDescription>
           </div>
           <div className="flex gap-2">
@@ -189,7 +197,7 @@ export function FormBuilder({ initialForm }: FormBuilderProps) {
               size="sm"
               variant="outline"
               onClick={handlePublish}
-              disabled={String(initialForm.state) === "published" || form.formState.isSubmitting}
+              disabled={currentForm.state === "published" || form.formState.isSubmitting}
             >
               <Upload className="h-4 w-4 mr-1" /> Publish
             </Button>
@@ -218,7 +226,7 @@ export function FormBuilder({ initialForm }: FormBuilderProps) {
                   />
                   <div className="w-full space-y-2">
                     <Label>Slug</Label>
-                    <Input value={initialForm.slug || ""} disabled className="w-full" />
+                    <Input value={currentForm.slug || ""} disabled className="w-full" />
                   </div>
                 </div>
                 <ShadFormField

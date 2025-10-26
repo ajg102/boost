@@ -10,6 +10,10 @@ import { redirect } from "next/navigation";
 import getAdminSession from "services/auth/getAdminSession";
 import { v4 } from "uuid";
 
+export interface FormWithQuestions extends Form {
+  questions: FormField[];
+}
+
 /**
  * Generate a unique question key from a label and position
  */
@@ -20,6 +24,44 @@ function generateQuestionKey(label: string, position: number): string {
     .replace(/^-+|-+$/g, "");
   const randomSuffix = Math.random().toString(36).substring(2, 8);
   return `${cleanLabel}-${position}-${randomSuffix}`;
+}
+
+/**
+ * Validates and reserves a question_key to prevent duplicates within the same transaction
+ * Uses deterministic numeric suffix to ensure uniqueness
+ */
+function validateAndReserveQuestionKey(
+  candidateKey: string,
+  usedQuestionKeys: Set<string>,
+  fallbackGenerator: () => string
+): string {
+  let finalKey = candidateKey;
+
+  // If the candidate key is already used, try deterministic suffixes
+  if (usedQuestionKeys.has(finalKey)) {
+    let suffix = 1;
+    const baseKey = candidateKey;
+
+    // Try numeric suffixes until we find a unique key
+    do {
+      finalKey = `${baseKey}-${suffix}`;
+      suffix++;
+    } while (usedQuestionKeys.has(finalKey) && suffix < 1000); // Prevent infinite loop
+
+    // If we still have conflicts after 1000 attempts, fall back to random generation
+    if (usedQuestionKeys.has(finalKey)) {
+      finalKey = fallbackGenerator();
+      // Ensure the fallback is also unique
+      while (usedQuestionKeys.has(finalKey)) {
+        finalKey = fallbackGenerator();
+      }
+    }
+  }
+
+  // Reserve the key to prevent future conflicts
+  usedQuestionKeys.add(finalKey);
+
+  return finalKey;
 }
 
 /**
@@ -44,7 +86,8 @@ async function updateFormFields(
 
   // Track which existing fields are still referenced
   const usedExistingIds = new Set<string>();
-  const usedQuestionKeys = new Set<string>();
+  // Seed usedQuestionKeys with existing fields' question_key values to prevent conflicts
+  const usedQuestionKeys = new Set<string>(existingFields.map((f: FormField) => f.question_key));
 
   // Process each new question
   for (let i = 0; i < newQuestions.length; i++) {
@@ -72,11 +115,10 @@ async function updateFormFields(
     }
     // Strategy 3: Generate new question_key for new field
     else {
-      questionKey = newQ.question_key ?? generateQuestionKey(newQ.label, position);
-    }
-
-    if (questionKey) {
-      usedQuestionKeys.add(questionKey);
+      const candidateKey = newQ.question_key ?? generateQuestionKey(newQ.label, position);
+      questionKey = validateAndReserveQuestionKey(candidateKey, usedQuestionKeys, () =>
+        generateQuestionKey(newQ.label, position)
+      );
     }
 
     if (fieldToUpdate) {
@@ -96,6 +138,14 @@ async function updateFormFields(
       );
     } else {
       // Insert new field
+      const finalQuestionKey =
+        questionKey ??
+        validateAndReserveQuestionKey(
+          generateQuestionKey(newQ.label, position),
+          usedQuestionKeys,
+          () => generateQuestionKey(newQ.label, position)
+        );
+
       await dao.formFields.create(
         {
           form_id: formId,
@@ -105,7 +155,7 @@ async function updateFormFields(
           placeholder: newQ.placeholder ?? null,
           required: newQ.required,
           options: newQ.options ?? null,
-          question_key: questionKey ?? generateQuestionKey(newQ.label, position),
+          question_key: finalQuestionKey,
         },
         trx
       );
@@ -149,7 +199,7 @@ export interface SaveFormInput {
  * @param input.slug - Unique slug for the form within the tenant
  * @param input.title - Human-readable title for the form
  * @param input.description - Optional description or null
- * @returns The newly created form record as stored in the database
+ * @returns The newly created form record with questions as stored in the database
  * @throws AppError.unauthorized if the admin authentication token is missing or invalid
  * @throws AppError.notFound if the specified tenant cannot be found
  */
@@ -169,6 +219,7 @@ export async function createForm(input: {
     const tenant = await dao.tenant.getTenantById(input.tenantId);
     if (!tenant) throw AppError.notFound("Tenant not found");
     const result = await knex.transaction(async (trx) => {
+      const dao = initDao(trx);
       const [created] = await trx<Form>("form")
         .insert({
           tenant_id: input.tenantId as TenantId,
@@ -180,7 +231,14 @@ export async function createForm(input: {
           schema_json: {},
         })
         .returning("*");
-      return created;
+
+      // Fetch questions (will be empty for new forms)
+      const questions = await dao.formFields.getByFormId(created.id);
+
+      return {
+        ...created,
+        questions,
+      } as FormWithQuestions;
     });
     revalidatePath(`/admin`, "layout");
     revalidatePath(`/admin/${tenant.id}/forms`, "layout");
@@ -196,7 +254,7 @@ export async function createForm(input: {
  * @param input.tenantId - ID of the tenant that will own the new form
  * @param input.slug - Form slug to create the new version for
  * @param input.fromPreviousId - Optional form ID to copy schema and fields from
- * @returns The created form record
+ * @returns The created form record with questions
  * @throws AppError.unauthorized - If the request is not authenticated as an admin
  * @throws AppError.notFound - If the tenant, target form(s), or specified previous form cannot be found
  */
@@ -240,15 +298,34 @@ export async function createVersion(input: {
       if (input?.fromPreviousId) {
         const fields = await dao.formFields.getByFormId(input.fromPreviousId, trx);
 
-        const formattedFields = fields.map((f, i) => ({
-          ...f,
-          id: v4(),
-          question_key: f.question_key ?? generateQuestionKey(f.label, i),
-          form_id: created.id,
-        }));
+        // Track used question keys to prevent duplicates
+        const usedQuestionKeys = new Set<string>();
+
+        const formattedFields = fields.map((f, i) => {
+          const candidateKey = f.question_key ?? generateQuestionKey(f.label, i);
+          const finalQuestionKey = validateAndReserveQuestionKey(
+            candidateKey,
+            usedQuestionKeys,
+            () => generateQuestionKey(f.label, i)
+          );
+
+          return {
+            ...f,
+            id: v4(),
+            question_key: finalQuestionKey,
+            form_id: created.id,
+          };
+        });
         await trx<FormField>("form_field").insert(formattedFields);
       }
-      return created;
+
+      // Fetch questions for the created form
+      const questions = await dao.formFields.getByFormId(created.id);
+
+      return {
+        ...created,
+        questions,
+      } as FormWithQuestions;
     });
 
     revalidatePath(`/admin/${input.tenantId}/forms/${input.slug}`, "layout");
@@ -262,7 +339,7 @@ export async function createVersion(input: {
  * When `formId` is not provided a new draft form is created (requires `slug`). When `breakingChange` is true the existing form is cloned into a new draft version and fields are copied; otherwise the form is updated in-place and its fields are reconciled (preserving existing field IDs and question keys when possible). Triggers revalidation of the admin forms page after persistence.
  *
  * @param input - SaveFormInput containing at minimum `tenantId`, `title`, and `questions`; may include `formId` to update an existing form, `slug` for new forms, and `breakingChange` to request cloning to a new draft.
- * @returns The created or updated `Form` record.
+ * @returns The created or updated `FormWithQuestions` record.
  * @throws AppError.unauthorized if the request is not authenticated.
  * @throws AppError.notFound if a specified `formId` does not exist.
  * @throws AppError.forbidden if the specified form does not belong to the provided tenant.
@@ -339,9 +416,19 @@ export async function saveForm(input: SaveFormInput) {
         // Note: We always use sequential positions (0, 1, 2, 3...) for new forms
         // The frontend ensures questions are in the correct order
 
+        // Track used question keys to prevent duplicates
+        const usedQuestionKeys = new Set<string>();
+
         for (let i = 0; i < input.questions.length; i++) {
           const q = input.questions[i];
           const position = i; // Always use sequential positions to avoid gaps
+
+          const candidateKey = (q as any).question_key ?? generateQuestionKey(q.label, position);
+          const finalQuestionKey = validateAndReserveQuestionKey(
+            candidateKey,
+            usedQuestionKeys,
+            () => generateQuestionKey(q.label, position)
+          );
 
           await dao.formFields.create(
             {
@@ -352,14 +439,20 @@ export async function saveForm(input: SaveFormInput) {
               placeholder: (q as any).placeholder ?? null,
               required: q.required,
               options: (q as any).options ?? null,
-              question_key: (q as any).question_key ?? generateQuestionKey(q.label, position),
+              question_key: finalQuestionKey,
             },
             trx
           );
         }
       }
 
-      return targetForm;
+      // Fetch the questions for the target form to return complete FormWithQuestions
+      const questions = await dao.formFields.getByFormId(targetForm.id);
+
+      return {
+        ...targetForm,
+        questions,
+      } as FormWithQuestions;
     });
 
     revalidatePath("/admin/forms", "page");

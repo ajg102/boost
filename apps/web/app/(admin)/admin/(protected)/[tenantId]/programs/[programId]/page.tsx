@@ -1,4 +1,4 @@
-import { knex } from "@boost/db";
+import { initDao, knex } from "@boost/db";
 import EditProgramForm from "components/admin/programs/edit-program-form";
 import { Alert, AlertDescription, AlertTitle } from "components/ui/alert";
 
@@ -7,10 +7,12 @@ export default async function AdminProgramDetailsPage({
 }: {
   params: Promise<{ tenantId: string; programId: string }>;
 }) {
-  const { tenantId, programId } = await params;
+  const { programId } = await params;
 
   try {
-    const program = await knex("program").where({ id: programId, tenant_id: tenantId }).first();
+    const dao = initDao(knex);
+    const program = await dao.program.getById(programId);
+
     if (!program) {
       return (
         <Alert>

@@ -1,7 +1,6 @@
 "use server";
 
 import { initDao, knex } from "@boost/db";
-import { Form } from "@boost/types";
 import { AppError, safeAction } from "models/error";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -27,17 +26,17 @@ export async function publishForm(input: PublishFormInput) {
 
       // Unpublish any other published form with same slug
       const sameSlug = forms.filter((f) => f.slug === toPublish.slug && f.id !== toPublish.id);
-      if (sameSlug.length > 0) {
-        await trx<Form>("form")
-          .whereIn(
-            "id",
-            sameSlug.filter((f) => f.state === "published").map((f) => f.id)
-          )
-          .update({ state: "draft" });
+      const publishedSameSlug = sameSlug.filter((f) => f.state === "published");
+      if (publishedSameSlug.length > 0) {
+        await dao.form.updateStateForIds(
+          publishedSameSlug.map((f) => f.id),
+          "draft",
+          trx
+        );
       }
 
       // Publish target form
-      await trx<Form>("form").where({ id: toPublish.id }).update({ state: "published" });
+      await dao.form.updateState(toPublish.id, "published", trx);
     });
 
     revalidatePath("/admin/forms", "page");

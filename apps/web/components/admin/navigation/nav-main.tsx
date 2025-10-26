@@ -154,8 +154,8 @@ export function NavMain({ forms }: { forms: Form[] }) {
     if (selectedTenant?.programs && selectedTenant.programs.length > 0) {
       const programsItems = selectedTenant.programs.map((program) => ({
         title: program.name || program.slug,
-        url: `/admin/${tenantId}/programs/${program.id}`,
-        isActive: pathname === `/admin/${tenantId}/programs/${program.id}`,
+        url: `/admin/${tenantId}/programs/${program.program_id}`,
+        isActive: pathname === `/admin/${tenantId}/programs/${program.program_id}`,
       }));
 
       expandableSections.push({

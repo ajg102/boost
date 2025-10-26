@@ -2,6 +2,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 // import updateProgram from "app/actions/admin/programs/updateProgram";
 import { ProgramVersion } from "@boost/types";
+import updateProgram from "app/actions/admin/programs/updateProgram";
 import { Button } from "components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "components/ui/card";
 import {
@@ -16,6 +17,8 @@ import {
 import { Input } from "components/ui/input";
 import { Switch } from "components/ui/switch";
 import { Textarea } from "components/ui/textarea";
+import { ErrorCode } from "models/error/types";
+import { isErr } from "models/error/utils";
 import { ProgramSchema, programSchema } from "models/forms/admin-forms.zod";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -34,7 +37,7 @@ export default function EditProgramForm({ program }: { program: ProgramVersion }
   const form = useForm<ProgramSchema>({
     resolver: zodResolver(programSchema),
     defaultValues: {
-      id: program.id,
+      id: program.program_id,
       tenant_id: program.tenant_id,
       name: program.name ?? "",
       summary: program.summary ?? "",
@@ -54,34 +57,30 @@ export default function EditProgramForm({ program }: { program: ProgramVersion }
   });
 
   const onSubmit = async (data: ProgramSchema) => {
-    console.log("data", data);
-
-    // TODO: Implement updateProgram action
-    toast.info("Update functionality not yet implemented");
-
-    // Create the data object with the form data
-    const submitData = {
+    const result = await updateProgram({
       ...data,
-    };
+      agent_config_json:
+        typeof data.agent_config_json === "string"
+          ? data.agent_config_json
+          : JSON.stringify(data.agent_config_json),
+    });
+    if (isErr(result)) {
+      if (result.error.code === ErrorCode.VALIDATION && result.error.fieldErrors) {
+        Object.entries(result.error.fieldErrors).forEach(([field, message]) => {
+          form.setError(field as keyof ProgramSchema, {
+            type: "manual",
+            message: message as string,
+          });
+        });
+      }
+      toast.error(result.error.message, {
+        description: `Request ID: ${result.error.correlationId}`,
+        dismissible: true,
+      });
+      return;
+    }
 
-    // const result = await updateProgram(submitData);
-    // if (isErr(result)) {
-    //   if (result.error.code === ErrorCode.VALIDATION && result.error.fieldErrors) {
-    //     Object.entries(result.error.fieldErrors).forEach(([field, message]) => {
-    //       form.setError(field as keyof ProgramSchema, {
-    //         type: "manual",
-    //         message: message as string,
-    //       });
-    //     });
-    //   }
-    //   toast.error(result.error.message, {
-    //     description: `Request ID: ${result.error.correlationId}`,
-    //     dismissible: true,
-    //   });
-    //   return;
-    // }
-
-    // toast.success(`Successfully updated ${result.data?.name}`);
+    toast.success(`Successfully updated ${result.data?.name}`);
   };
 
   return (

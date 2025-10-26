@@ -3,7 +3,7 @@ import { logger } from "@boost/logger";
 import { SQSEvent } from "aws-lambda";
 
 export const handler = async (event: SQSEvent) => {
-  const db = knex();
+  const db = knex;
   const rows: Array<[string | null, string | null, string, any, string]> = [];
 
   logger.debug({ recordsCount: event.Records.length, message: "Processing SQS event records" });

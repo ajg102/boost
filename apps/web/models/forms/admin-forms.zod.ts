@@ -66,7 +66,7 @@ export const programSchema = z.object({
   tags: z.array(z.string()).optional(),
   duration: z.string().optional(),
   location: z.string().optional(),
-  deadlines: z.array(z.string()).optional(),
+  deadlines: z.array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid date format")).optional(),
   eligibility: z.string().optional(),
   program_url: z.url().optional().or(z.literal("")),
   application_url: z.url().optional().or(z.literal("")),

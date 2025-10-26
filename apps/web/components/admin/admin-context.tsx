@@ -1,7 +1,8 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import { createContext, useContext, useMemo, useState } from "react";
+import type { ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import type { TenantWithMeta } from "services/tenants/getTenants";
 
 interface AdminContextValue {
@@ -13,13 +14,18 @@ interface AdminContextValue {
 const AdminContext = createContext<AdminContextValue | null>(null);
 
 interface AdminProviderProps {
-  children: React.ReactNode;
+  children: ReactNode;
   initialTenants: TenantWithMeta[];
 }
 
 export function AdminProvider({ children, initialTenants }: AdminProviderProps) {
   const params = useParams();
-  const [tenants] = useState<TenantWithMeta[]>(initialTenants);
+  const [tenants, setTenants] = useState<TenantWithMeta[]>(initialTenants);
+
+  // Update tenants when initialTenants prop changes
+  useEffect(() => {
+    setTenants(initialTenants);
+  }, [initialTenants]);
 
   // Derive selected tenant from search params
   const selectedTenant = useMemo(() => {

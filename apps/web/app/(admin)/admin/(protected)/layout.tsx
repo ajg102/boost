@@ -25,11 +25,15 @@ export default async function ProtectedAdminLayout({ children }: { children: Rea
     redirect("/admin/login");
   }
   const tenants = await getTenants();
+
+  // Create a performant key based on tenant IDs, form counts, and program counts to ensure re-render on data changes
+  const sidebarKey = tenants.map((t) => `${t.id}-${t.formCount}-${t.programCount}`).join("|");
+
   return (
     <SessionProvider refetchOnWindowFocus={true}>
       <AdminProvider initialTenants={tenants}>
         <SidebarProvider>
-          <AdminSidebar forms={tenants.flatMap((t) => t.forms) || []} />
+          <AdminSidebar key={sidebarKey} forms={tenants.flatMap((t) => t.forms) || []} />
           <SidebarInset>
             <AdminHeader />
             <div className="min-h-screen bg-background">

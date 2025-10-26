@@ -12,7 +12,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "compo
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "components/ui/form";
 import { Input } from "components/ui/input";
 // import { isErr } from "models/error/utils";
+import { signUp } from "app/actions/auth/signUp";
+import { isErr } from "models/error/utils";
 import Link from "next/link";
+import { toast } from "sonner";
 
 // Form validation schema
 const createAccountSchema = z.object({
@@ -104,16 +107,12 @@ export function CreateAccountForm() {
   const kickoff = searchParams.get("kickoff") ?? undefined;
 
   const onSubmit = async (data: CreateAccountFormData) => {
-    // const res = await createAccount({
-    //   ...data,
-    //   journeyId,
-    //   returnUrl,
-    //   kickoff: kickoff === "yes",
-    // });
-    // if (isErr(res)) {
-    //   toast.error(res.error.message);
-    //   return;
-    // }
+    const res = await signUp(data);
+    console.log(res);
+    if (isErr(res)) {
+      toast.error(res.error.message);
+      return;
+    }
     // Prefer server-provided absolute URL if available, fall back to local returnUrl or safe default
     // const destination = res.data.redirectUrl || returnUrl || "/";
     // router.replace(destination);

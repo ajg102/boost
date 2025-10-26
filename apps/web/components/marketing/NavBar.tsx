@@ -1,5 +1,5 @@
 "use client";
-import { Button } from "components/ui/button";
+import ProfileButton from "components/profile-button";
 import { TrendingUp } from "lucide-react";
 import Link from "next/link";
 
@@ -14,7 +14,7 @@ const Navbar = () => {
           </Link>
 
           <div className="flex items-center gap-4">
-            <Button
+            {/* <Button
               variant="default"
               className="bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer"
               asChild
@@ -22,7 +22,8 @@ const Navbar = () => {
               <a href="mailto:blake@getboost.tech" target="_blank" rel="noopener noreferrer">
                 Email Us
               </a>
-            </Button>
+            </Button> */}
+            <ProfileButton />
           </div>
         </div>
       </div>

@@ -5,11 +5,11 @@ const getAdminSession = async () => {
   try {
     const session = await auth();
     if (!session || !session.user.isAdmin) {
-      return AppError.unauthorized;
+      return AppError.unauthorized();
     }
     return session;
   } catch (error) {
-    console.error(error);
+    console.error("getAdminSession failed");
     return AppError.unauthorized;
   }
 };

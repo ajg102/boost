@@ -64,7 +64,6 @@ export default function AddProgramDialog({ tenantId }: AddProgramDialogProps) {
   const onSubmit = async (data: FormData) => {
     const finalName = data.name.trim();
     const finalSlug = data.slug.trim();
-
     const saved = await createProgram({
       tenantId,
       slug: finalSlug,

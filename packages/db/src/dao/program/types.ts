@@ -1,6 +1,7 @@
 import {
   Program,
   ProgramCurrent,
+  ProgramVersion,
   ProgramVersionInitializer,
   ProgramVersionMutator,
 } from "@boost/types";
@@ -13,7 +14,11 @@ export interface IProgramDao {
     slug: string,
     trx?: Knex.Transaction
   ): Promise<ProgramCurrent | undefined>;
-  create(params: ProgramVersionInitializer, trx?: Knex.Transaction): Promise<Program>;
+  getById(id: string, trx?: Knex.Transaction): Promise<ProgramVersion | undefined>;
+  create(
+    params: Omit<ProgramVersionInitializer, "program_id">,
+    trx?: Knex.Transaction
+  ): Promise<Program>;
   update(
     id: string,
     params: ProgramVersionMutator,

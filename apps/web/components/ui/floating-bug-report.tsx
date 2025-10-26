@@ -108,7 +108,7 @@ export function FloatingBugReport({ className }: FloatingBugReportProps) {
         <DialogTrigger asChild>
           <Button
             size="lg"
-            className="h-10 w-10 sm:h-12 sm:w-12 rounded-full shadow-lg hover:shadow-xl transition-all duration-200 group touch-manipulation"
+            className="h-10 w-10 sm:h-12 sm:w-12 rounded-full shadow-lg hover:shadow-xl transition-all duration-200 group touch-manipulation cursor-pointer"
             aria-keyshortcuts="Control+Shift+B Meta+Shift+B"
             aria-label="Report a bug (Ctrl/Cmd+Shift+B)"
             title="Report a bug (Ctrl+Shift+B)"

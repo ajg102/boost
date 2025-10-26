@@ -1,4 +1,4 @@
-import { Linkedin, TrendingUp } from "lucide-react";
+import { Linkedin, Mail, TrendingUp } from "lucide-react";
 import Link from "next/link";
 
 function MarketingFooter() {
@@ -24,6 +24,15 @@ function MarketingFooter() {
             >
               <Linkedin className="h-5 w-5" />
             </Link>
+
+            <a
+              className="text-muted-foreground hover:text-primary transition-colors"
+              href="mailto:blake@getboost.tech"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Mail className="h-5 w-5" />
+            </a>
           </div>
         </div>
       </div>

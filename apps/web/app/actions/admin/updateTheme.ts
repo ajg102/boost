@@ -33,8 +33,10 @@ export async function updateTheme(theme: TenantThemeSchema) {
       const updatedTenantBrand = await dao.tenantBrand.updateTenantBrand(tenant.id, {
         theme_json: {
           background: parsedTheme.backgroundColor,
+          backgroundColor: parsedTheme.backgroundColor,
           accentColor: parsedTheme.accentColor,
           primaryColor: parsedTheme.primaryColor,
+          primaryForegroundColor: parsedTheme.primaryForegroundColor,
           secondaryColor: parsedTheme.secondaryColor,
           secondaryForegroundColor: parsedTheme.secondaryForegroundColor,
           accentForegroundColor: parsedTheme.accentForegroundColor,
@@ -42,6 +44,7 @@ export async function updateTheme(theme: TenantThemeSchema) {
           borderRadius: parsedTheme.borderRadius,
           headingFont: parsedTheme.headingFont,
           bodyFont: parsedTheme.bodyFont,
+          logoUrl: parsedTheme.logoUrl,
         },
       });
 

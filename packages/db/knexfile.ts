@@ -14,6 +14,16 @@ const config: Knex.Config = {
     database: dbConfig.PG_DATABASE,
     ssl: dbConfig.APP_ENV === "local" ? false : { rejectUnauthorized: false },
   },
+  pool: {
+    min: 2,
+    max: 10,
+    acquireTimeoutMillis: 30000,
+    createTimeoutMillis: 30000,
+    destroyTimeoutMillis: 5000,
+    idleTimeoutMillis: 30000,
+    reapIntervalMillis: 1000,
+    createRetryIntervalMillis: 200,
+  },
   migrations: {
     directory: path.resolve(__dirname, "migrations"),
     tableName: "knex_migrations",
