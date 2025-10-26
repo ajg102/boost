@@ -118,6 +118,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth((request: NextReques
     callbacks: {
       session: async ({ session, user }) => {
         session.user.id = user.id;
+        session.user.isAdmin = user.isAdmin ?? false;
         if (!session.lastSeenAt) {
           session.lastSeenAt = new Date();
         }

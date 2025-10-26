@@ -202,7 +202,7 @@ export function NavMain({ forms }: { forms: Form[] }) {
             <Collapsible
               key={item.title}
               asChild
-              defaultOpen={item.isActive}
+              open={item.isActive}
               className="group/collapsible"
             >
               <SidebarMenuItem>

@@ -1,6 +1,6 @@
 import ThemeTab from "components/admin/theme/theme-tab";
 
-const AdminThemePage = ({ params: _params }: { params: Promise<{ tenantId: string }> }) => {
+const AdminThemePage = () => {
   return <ThemeTab />;
 };
 

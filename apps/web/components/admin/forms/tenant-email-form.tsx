@@ -1,18 +1,17 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { updateTenantEmail } from "app/actions/admin/updateTenantEmail";
+// import { updateTenantEmail } from "app/actions/admin/updateTenantEmail";
+import { Tenant } from "@boost/types";
 import { Button } from "components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "components/ui/card";
 import { Input } from "components/ui/input";
 import { Label } from "components/ui/label";
 import { useForm } from "react-hook-form";
-import { toast } from "sonner";
-import { Tenant } from "types/db";
 import * as z from "zod";
 
 const tenantEmailSchema = z.object({
-  email: z.email("Please enter a valid email address"),
+  emails: z.array(z.email("Please enter a valid email address")),
 });
 
 type TenantEmailFormData = z.infer<typeof tenantEmailSchema>;
@@ -41,21 +40,20 @@ export function TenantEmailForm({ tenant }: TenantEmailFormProps) {
   } = useForm<TenantEmailFormData>({
     resolver: zodResolver(tenantEmailSchema),
     defaultValues: {
-      email: tenant.tenant_email || "",
+      emails: tenant.tenant_email || [],
     },
   });
 
   const onSubmit = async (data: TenantEmailFormData) => {
-    const result = await updateTenantEmail({
-      tenantId: tenant.id,
-      email: data.email.trim(),
-    });
-
-    if (result.ok) {
-      toast.success("Email address updated successfully");
-    } else {
-      toast.error(result.error.message || "Failed to update email address");
-    }
+    // const result = await updateTenantEmail({
+    //   tenantId: tenant.id,
+    //   email: data.email.trim(),
+    // });
+    // if (result.ok) {
+    //   toast.success("Email address updated successfully");
+    // } else {
+    //   toast.error(result.error.message || "Failed to update email address");
+    // }
   };
 
   return (
@@ -73,9 +71,9 @@ export function TenantEmailForm({ tenant }: TenantEmailFormProps) {
               type="email"
               placeholder="Enter tenant email address"
               disabled={isSubmitting}
-              {...register("email")}
+              {...register("emails")}
             />
-            {errors.email && <p className="text-sm text-red-600">{errors.email.message}</p>}
+            {errors.emails && <p className="text-sm text-red-600">{errors.emails.message}</p>}
           </div>
           <Button type="submit" disabled={isSubmitting} className="w-full">
             {isSubmitting ? "Updating..." : "Update Email"}

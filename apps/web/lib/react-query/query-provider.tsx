@@ -56,13 +56,19 @@ function createQueryClient() {
           if (error?.name === "UnauthorizedError" || error?.name === "ValidationError") {
             return false;
           }
-          // Only retry once for server errors (5xx)
+          // Retry once for other errors (network, server, etc.)
           return failureCount < 1;
         },
         onError: (error: Error, variables: unknown, context: unknown) => {
+          let stringifiedVariables: string;
+          try {
+            stringifiedVariables = JSON.stringify(variables);
+          } catch {
+            stringifiedVariables = "[Unstringifiable variables]";
+          }
           logClientError(error, {
             type: "mutation",
-            variables: JSON.stringify(variables),
+            variables: stringifiedVariables,
             context,
           });
         },

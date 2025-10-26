@@ -2,10 +2,10 @@
 
 import { initDao, knex } from "@boost/db";
 import { Form } from "@boost/types";
-import { auth } from "auth";
 import { AppError, safeAction } from "models/error";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import getAdminSession from "services/auth/getAdminSession";
 
 export interface PublishFormInput {
   tenantId: string;
@@ -14,8 +14,8 @@ export interface PublishFormInput {
 
 export async function publishForm(input: PublishFormInput) {
   return safeAction(async () => {
-    const session = await auth();
-    if (!session) {
+    const maybeAdminSession = await getAdminSession();
+    if (maybeAdminSession instanceof AppError) {
       redirect("/admin/login");
     }
 

@@ -3,11 +3,11 @@
 import { INTAKE } from "@boost/config";
 import { initDao, knex } from "@boost/db";
 import { Form, Tenant, TenantBrand } from "@boost/types";
-import { auth } from "auth";
 import { AppError, safeAction } from "models/error";
 import type { Err, Ok } from "models/error/types";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import getAdminSession from "services/auth/getAdminSession";
 import { z } from "zod";
 
 const onboardTenantSchema = z.object({
@@ -22,7 +22,20 @@ const onboardTenantSchema = z.object({
     .max(100, "Display name must be fewer than 100 characters"),
   plan: z.enum(["free", "pilot", "paid", "enterprise"]),
   state: z.enum(["active", "suspended"]),
-  tenantEmail: z.array(z.email()).optional(),
+  tenantEmails: z.array(z.email()),
+  country_code: z
+    .string()
+    .min(1, "Country code is required")
+    .max(2, "Country code must be 2 characters"),
+  region_code: z
+    .string()
+    .min(1, "Region code is required")
+    .max(10, "Region code must be fewer than 10 characters"),
+  zip_code: z
+    .string()
+    .min(1, "Zip code is required")
+    .max(20, "Zip code must be fewer than 20 characters"),
+  city: z.string().min(1, "City is required").max(100, "City must be fewer than 100 characters"),
 });
 
 export type OnboardTenantInput = z.infer<typeof onboardTenantSchema>;
@@ -38,7 +51,7 @@ export interface OnboardTenantResult {
  *
  * Validates input, enforces admin authorization, and performs all database operations inside a single transaction.
  *
- * @param input - Onboarding values including slug, displayName, plan, state, optional crmProvider, and optional tenantEmail
+ * @param input - Onboarding values including slug, displayName, plan, state, optional crmProvider, and optional tenantEmails
  * @returns Redirects to the new tenant's overview page
  * @throws AppError.badRequest if the provided tenant slug already exists
  */
@@ -46,9 +59,9 @@ export async function onboardTenant(
   input: OnboardTenantInput
 ): Promise<Ok<OnboardTenantResult> | Err> {
   return safeAction<OnboardTenantResult>(async () => {
-    const session = await auth();
-    if (!session?.user.isAdmin) {
-      return AppError.unauthorized("You are not authorized to onboard a tenant");
+    const maybeAdminSession = await getAdminSession();
+    if (maybeAdminSession instanceof AppError) {
+      redirect("/admin/login");
     }
 
     const validatedInput = onboardTenantSchema.parse(input);
@@ -64,18 +77,17 @@ export async function onboardTenant(
       }
 
       // 1. Create tenant
-      console.log("Creating tenant", validatedInput);
       const tenant = await dao.tenant.create(
         {
           slug: validatedInput.slug,
           display_name: validatedInput.displayName,
           plan: validatedInput.plan,
           state: validatedInput.state,
-          tenant_email: validatedInput.tenantEmail || [],
-          country_code: "US",
-          region_code: "MI",
-          city: "Not specified",
-          zip_code: "11111",
+          tenant_email: validatedInput.tenantEmails || [],
+          country_code: validatedInput.country_code,
+          region_code: validatedInput.region_code,
+          city: validatedInput.city,
+          zip_code: validatedInput.zip_code,
         },
         trx
       );

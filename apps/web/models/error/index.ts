@@ -707,11 +707,6 @@ export async function safeApiRoute<T>(
       }
     }
 
-    // Ensure safe defaults
-    if (appErr.toInternal().code === ErrorCode.INTERNAL && !appErr.toInternal().safeMessage) {
-      appErr = appErr; // safeMessage already inferred
-    }
-
     const internal = appErr.toInternal();
     // Now we don't know what to do with the error, so we need to send an email alert
 

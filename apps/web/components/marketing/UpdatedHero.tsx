@@ -1,10 +1,9 @@
 import { Button } from "components/ui/button";
 import { ArrowRight } from "lucide-react";
-import Link from "next/link";
 import SampleResult from "./SampleResult";
 const UpdatedHero = () => {
   return (
-    <section className="relative  flex flex-col flex-1 items-center justify-center overflow-hidden bg-background h-full pt-24">
+    <section className="relative flex flex-col flex-1 items-center justify-center overflow-hidden bg-background h-full pt-24">
       {/* Subtle geometric patterns */}
       <div className="absolute inset-0 z-0 opacity-5">
         <div className="absolute top-20 left-1/4 w-96 h-96 bg-boost-green rounded-full blur-3xl"></div>
@@ -12,7 +11,7 @@ const UpdatedHero = () => {
       </div>
 
       {/* Content */}
-      <div className="relative z-10 max-w-6xl mx-auto px-6 w-full  flex flex-col flex-1">
+      <div className="relative z-10 max-w-6xl mx-auto px-6 w-full flex flex-col flex-1">
         <h1 className="text-3xl md:text-5xl lg:text-6xl font-bold leading-tight text-primary">
           It's like an intake form, but better.
         </h1>
@@ -29,16 +28,17 @@ const UpdatedHero = () => {
             </div>
 
             <div className="flex flex-col items-start gap-3">
-              <Link target="_blank" href="mailto:blake@getboost.tech" rel="noopener noreferrer">
-                <Button
-                  variant="default"
-                  size="lg"
-                  className="text-base px-8 py-3 bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer"
-                >
+              <Button
+                variant="default"
+                size="lg"
+                className="text-base px-8 py-3 bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer"
+                asChild
+              >
+                <a target="_blank" href="mailto:blake@getboost.tech" rel="noopener noreferrer">
                   Request a Free Proof of Concept
                   <ArrowRight className="h-5 w-5" />
-                </Button>
-              </Link>
+                </a>
+              </Button>
 
               <p className="text-sm md:text-base text-muted-foreground max-w-lg">
                 All you have to do is send us a link to your website and we will turn around in 24

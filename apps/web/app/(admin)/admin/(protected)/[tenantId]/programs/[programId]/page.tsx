@@ -9,8 +9,19 @@ export default async function AdminProgramDetailsPage({
 }) {
   const { tenantId, programId } = await params;
 
-  const program = await knex("program").where({ id: programId, tenant_id: tenantId }).first();
-  if (!program) {
+  try {
+    const program = await knex("program").where({ id: programId, tenant_id: tenantId }).first();
+    if (!program) {
+      return (
+        <Alert>
+          <AlertTitle>Program not found</AlertTitle>
+          <AlertDescription>The program you are looking for does not exist.</AlertDescription>
+        </Alert>
+      );
+    }
+
+    return <EditProgramForm program={program} />;
+  } catch (error) {
     return (
       <Alert>
         <AlertTitle>Program not found</AlertTitle>
@@ -18,6 +29,4 @@ export default async function AdminProgramDetailsPage({
       </Alert>
     );
   }
-
-  return <EditProgramForm program={program} />;
 }

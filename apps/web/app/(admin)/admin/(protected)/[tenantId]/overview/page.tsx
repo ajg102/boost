@@ -3,7 +3,7 @@ import { Button } from "components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "components/ui/card";
 import { Label } from "components/ui/label";
 import { Separator } from "components/ui/separator";
-import { ExternalLink, FileText, Palette, Users } from "lucide-react";
+import { ExternalLink, FileText, Palette } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import getTenants from "services/tenants/getTenants";
@@ -15,6 +15,7 @@ interface AdminOverviewPageProps {
 
 const AdminOverviewPage = async ({ params }: AdminOverviewPageProps) => {
   const { tenantId } = await params;
+
   const [tenant] = await getTenants(tenantId);
   if (!tenant) {
     notFound();
@@ -22,18 +23,7 @@ const AdminOverviewPage = async ({ params }: AdminOverviewPageProps) => {
   return (
     <div className="grid gap-6 lg:grid-cols-3">
       <div className="lg:col-span-2 space-y-6">
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Active Tenants</CardTitle>
-              <Users className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{13}</div>
-              <p className="text-xs text-muted-foreground">Org-wide</p>
-            </CardContent>
-          </Card>
-
+        <div className="grid gap-6 md:grid-cols-2">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Custom Forms</CardTitle>
@@ -140,7 +130,7 @@ const AdminOverviewPage = async ({ params }: AdminOverviewPageProps) => {
                 />
               </div>
               <div className="text-sm text-muted-foreground">
-                <p>Programs: {tenant.programs.length ?? 0}</p>
+                <p>Programs: {tenant.programCount}</p>
                 <p>Forms: {tenant.formCount}</p>
                 <p>
                   Fonts:{" "}

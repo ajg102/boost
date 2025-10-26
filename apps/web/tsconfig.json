@@ -18,7 +18,8 @@
       "hooks": ["./hooks"],
       "utils": ["./utils"],
       "services": ["./services"],
-      "auth": ["./auth"]
+      "auth": ["./auth"],
+      "types": ["./types"]
     }
   },
   "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],

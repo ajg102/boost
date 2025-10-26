@@ -1,6 +1,7 @@
 import type {
   Program,
   ProgramCurrent,
+  ProgramId,
   ProgramVersion,
   ProgramVersionInitializer,
   ProgramVersionMutator,
@@ -78,27 +79,23 @@ export class ProgramDao implements IProgramDao {
    * @returns The created program record
    */
   async create(params: ProgramVersionInitializer, trx?: Knex.Transaction): Promise<Program> {
-    const tx = trx ?? (await this.k.transaction());
-    try {
-      const now = new Date();
-      const programId = randomUUID();
-      const versionId = randomUUID();
+    const db = this.db(trx);
 
-      // Create the program anchor record
-      const [program] = await this.db(tx)<Program>("program")
+    const now = new Date();
+    const programId = randomUUID();
+
+    // Create the program anchor record
+    return await db.transaction(async (trx) => {
+      const [program] = await trx<Program>("program")
         .insert({
-          id: programId as any,
+          id: programId as ProgramId,
           tenant_id: params.tenant_id,
-          created_at: now,
         })
         .returning("*");
 
       // Create the initial program version
-      await this.db(tx)<ProgramVersion>("program_version")
+      await trx<ProgramVersion>("program_version")
         .insert({
-          id: versionId as any,
-          program_id: programId as any,
-          tenant_id: params.tenant_id,
           name: params.name,
           summary: params.summary ?? null,
           slug: params.slug,
@@ -121,17 +118,8 @@ export class ProgramDao implements IProgramDao {
         })
         .returning("*");
 
-      if (!trx) {
-        await tx.commit();
-      }
-
       return program;
-    } catch (error) {
-      if (!trx) {
-        await tx.rollback();
-      }
-      throw error;
-    }
+    });
   }
 
   /**
@@ -147,84 +135,55 @@ export class ProgramDao implements IProgramDao {
     params: ProgramVersionMutator,
     trx?: Knex.Transaction
   ): Promise<Program | undefined> {
-    // Check if program exists
-    const existingProgram = await this.db(trx)<Program>("program").where("id", id).first();
+    const db = this.db(trx);
+    const existingProgram = await db<Program>("program").where("id", id).first();
     if (!existingProgram) {
       return undefined;
     }
-
-    const tx = trx ?? (await this.k.transaction());
-    try {
-      const now = new Date();
-
-      // Get current version to check if we need to create a new version
-      const currentVersion = await this.db(tx)<ProgramVersion>("program_version")
-        .where("program_id", id)
-        .andWhere("is_current", true)
-        .first();
-
-      if (!currentVersion) {
-        throw new Error(`No current version found for program ${id}`);
-      }
-
-      // Check if any significant fields have changed that require a new version
-      const hasChanges =
-        (params.name && params.name !== currentVersion.name) ||
-        (params.summary !== undefined && params.summary !== currentVersion.summary) ||
-        (params.slug && params.slug !== currentVersion.slug) ||
-        (params.cost && params.cost !== currentVersion.cost) ||
-        (params.tags && JSON.stringify(params.tags) !== JSON.stringify(currentVersion.tags)) ||
-        (params.duration && params.duration !== currentVersion.duration) ||
-        (params.location && params.location !== currentVersion.location) ||
-        (params.deadlines &&
-          JSON.stringify(params.deadlines) !== JSON.stringify(currentVersion.deadlines)) ||
-        (params.eligibility && params.eligibility !== currentVersion.eligibility) ||
-        (params.program_url !== undefined && params.program_url !== currentVersion.program_url) ||
-        (params.application_url !== undefined &&
-          params.application_url !== currentVersion.application_url) ||
-        (params.agent_config_json &&
-          JSON.stringify(params.agent_config_json) !==
-            JSON.stringify(currentVersion.agent_config_json));
-
-      if (hasChanges) {
-        // Retire current version
-        await this.retireCurrentVersion(id, tx, now);
-
-        // Create new version
-        const nextVersion = await this.getNextVersionNumber(id, tx);
-        const [newVersion] = await this.db(tx)<ProgramVersion>("program_version")
-          .insert({
-            program_id: id as any,
-            tenant_id: currentVersion.tenant_id,
-            name: params.name ?? currentVersion.name,
-            summary: params.summary ?? currentVersion.summary,
-            slug: params.slug ?? currentVersion.slug,
-            cost: params.cost ?? currentVersion.cost,
-            tags: params.tags ?? currentVersion.tags,
-            duration: params.duration ?? currentVersion.duration,
-            location: params.location ?? currentVersion.location,
-            deadlines: params.deadlines ?? currentVersion.deadlines,
-            eligibility: params.eligibility ?? currentVersion.eligibility,
-            program_url: params.program_url ?? currentVersion.program_url,
-            application_url: params.application_url ?? currentVersion.application_url,
-            valid_from: now,
-            valid_to: null,
-            version: nextVersion,
-            agent_config_json: params.agent_config_json ?? currentVersion.agent_config_json,
-          })
-          .returning("*");
-      }
-
-      if (!trx) {
-        await tx.commit();
-      }
-
-      return existingProgram;
-    } catch (error) {
-      if (!trx) {
-        await tx.rollback();
-      }
-      throw error;
+    const currentVersion = await db<ProgramVersion>("program_version")
+      .where("program_id", id)
+      .andWhere("is_current", true)
+      .first();
+    if (!currentVersion) {
+      return undefined;
     }
+    const hasChanges = Object.keys(params).some(
+      (key) =>
+        params[key as keyof ProgramVersionMutator] !== currentVersion[key as keyof ProgramVersion]
+    );
+
+    if (!hasChanges) {
+      return existingProgram;
+    }
+    await db.transaction(async (trx) => {
+      // Retire current version
+      const now = new Date();
+      await this.retireCurrentVersion(id, trx, now);
+
+      // Create new version
+      const nextVersion = await this.getNextVersionNumber(id, trx);
+      const [newVersion] = await trx<ProgramVersion>("program_version")
+        .insert({
+          program_id: id as any,
+          tenant_id: currentVersion.tenant_id,
+          name: params.name ?? currentVersion.name,
+          summary: params.summary ?? currentVersion.summary,
+          slug: params.slug ?? currentVersion.slug,
+          cost: params.cost ?? currentVersion.cost,
+          tags: params.tags ?? currentVersion.tags,
+          duration: params.duration ?? currentVersion.duration,
+          location: params.location ?? currentVersion.location,
+          deadlines: params.deadlines ?? currentVersion.deadlines,
+          eligibility: params.eligibility ?? currentVersion.eligibility,
+          program_url: params.program_url ?? currentVersion.program_url,
+          application_url: params.application_url ?? currentVersion.application_url,
+          valid_from: now,
+          valid_to: null,
+          version: nextVersion,
+          agent_config_json: params.agent_config_json ?? currentVersion.agent_config_json,
+        })
+        .returning("*");
+    });
+    return existingProgram;
   }
 }

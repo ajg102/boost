@@ -45,7 +45,6 @@ export function LoginForm() {
 
   const onSubmit = async (data: LoginFormData) => {
     const result = await loginAdmin(data);
-    console.log(result);
     if (isErr(result)) {
       setServerError(result.error.message);
     }

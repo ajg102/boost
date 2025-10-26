@@ -1,11 +1,11 @@
 "use server";
 
 import { initDao, knex } from "@boost/db";
-import { auth } from "auth";
 import { AppError, safeAction } from "models/error";
 import { tenantThemeSchema, TenantThemeSchema } from "models/theme.zod";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import getAdminSession from "services/auth/getAdminSession";
 
 /**
  * Update a tenant's theme settings and invalidate the admin layout cache.
@@ -15,8 +15,8 @@ import { redirect } from "next/navigation";
  */
 export async function updateTheme(theme: TenantThemeSchema) {
   return safeAction(async () => {
-    const session = await auth();
-    if (!session) {
+    const maybeAdminSession = await getAdminSession();
+    if (maybeAdminSession instanceof AppError) {
       redirect("/admin/login");
     }
 

@@ -3,9 +3,9 @@
 import { initDao, knex } from "@boost/db";
 
 import { Form, FormField } from "@boost/types";
-import { auth } from "auth";
-import { safeAction } from "models/error";
+import { AppError, safeAction } from "models/error";
 import { redirect } from "next/navigation";
+import getAdminSession from "services/auth/getAdminSession";
 
 export interface ListFormsInput {
   tenantId: string;
@@ -22,8 +22,8 @@ export interface FormsBySlug {
 
 export async function listForms(input: ListFormsInput) {
   return safeAction(async () => {
-    const session = await auth();
-    if (!session) {
+    const maybeAdminSession = await getAdminSession();
+    if (maybeAdminSession instanceof AppError) {
       redirect("/admin/login");
     }
 
@@ -49,7 +49,6 @@ export async function listForms(input: ListFormsInput) {
       result.push({ slug, versions });
     }
 
-    await new Promise((resolve) => setTimeout(resolve, 2000));
     // No specific path to revalidate here; caller can decide. Keeping the action side-effect free.
     // Always put the "intake" slug first, then sort the rest alphabetically
     return result.sort((a, b) => {

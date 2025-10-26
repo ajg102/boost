@@ -1,4 +1,3 @@
-// packages/types/src/journey.ts
 import { z } from "zod";
 
 export const JourneyRecommendation = z.object({

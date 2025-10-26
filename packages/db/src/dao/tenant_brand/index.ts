@@ -20,7 +20,7 @@ export class TenantBrandDao implements ITenantBrandDao {
    * @param trx - Optional database transaction
    * @returns The tenant brand configuration for the specified tenant, or undefined if not found
    */
-  async getByTenantId(tenantId: string, trx?: Knex.Transaction): Promise<TenantBrand | undefined>;
+  async getByTenantId(tenantId: TenantId, trx?: Knex.Transaction): Promise<TenantBrand | undefined>;
   /**
    * Retrieves tenant brand configurations by tenant IDs.
    * Returns empty array if tenant ID array is empty.
@@ -29,9 +29,9 @@ export class TenantBrandDao implements ITenantBrandDao {
    * @param trx - Optional database transaction
    * @returns Array of tenant brand configurations belonging to the specified tenants
    */
-  async getByTenantId(tenantId: string[], trx?: Knex.Transaction): Promise<TenantBrand[]>;
+  async getByTenantId(tenantId: TenantId[], trx?: Knex.Transaction): Promise<TenantBrand[]>;
   async getByTenantId(
-    tenantId: string | string[],
+    tenantId: TenantId | TenantId[],
     trx?: Knex.Transaction
   ): Promise<TenantBrand | TenantBrand[] | undefined> {
     const db = this.db(trx);
@@ -53,17 +53,9 @@ export class TenantBrandDao implements ITenantBrandDao {
    * @param trx - Optional database transaction
    * @returns The created tenant brand record
    */
-  async create(
-    { tenant_id, ...params }: CreateTenantBrandParams,
-    trx?: Knex.Transaction
-  ): Promise<TenantBrand> {
+  async create(params: CreateTenantBrandParams, trx?: Knex.Transaction): Promise<TenantBrand> {
     const db = this.db(trx);
-    const [tenantBrand] = await db<TenantBrand>("tenant_brand")
-      .insert({
-        ...params,
-        tenant_id: tenant_id as TenantId,
-      })
-      .returning("*");
+    const [tenantBrand] = await db<TenantBrand>("tenant_brand").insert(params).returning("*");
     return tenantBrand;
   }
 
@@ -76,7 +68,7 @@ export class TenantBrandDao implements ITenantBrandDao {
    * @returns The updated tenant brand record, or undefined if no record was found/updated
    */
   async updateTenantBrand(
-    tenantId: string,
+    tenantId: TenantId,
     tenantBrand: Partial<TenantBrand>,
     trx?: Knex.Transaction
   ): Promise<TenantBrand | undefined> {

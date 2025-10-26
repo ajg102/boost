@@ -14,14 +14,15 @@ const Navbar = () => {
           </Link>
 
           <div className="flex items-center gap-4">
-            <Link href="mailto:blake@getboost.tech" target="_blank" rel="noopener noreferrer">
-              <Button
-                variant="default"
-                className="bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer"
-              >
+            <Button
+              variant="default"
+              className="bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer"
+              asChild
+            >
+              <a href="mailto:blake@getboost.tech" target="_blank" rel="noopener noreferrer">
                 Email Us
-              </Button>
-            </Link>
+              </a>
+            </Button>
           </div>
         </div>
       </div>

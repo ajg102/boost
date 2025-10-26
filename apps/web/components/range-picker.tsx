@@ -9,7 +9,7 @@ import { Calendar } from "components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "components/ui/popover";
 import { cn } from "lib/utils";
 import { ChevronDownIcon } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Label } from "./ui/label";
 
 export function RangePicker({
@@ -49,16 +49,40 @@ export function RangePicker({
 
   const [dateRange, setDateRange] = useState<DateRange | undefined>(getDateRangeFromParams());
 
+  // Sync dateRange state with URL search params changes (e.g., back/forward navigation)
+  useEffect(() => {
+    const newDateRange = getDateRangeFromParams();
+
+    // Only update if the new range differs from current state to avoid unnecessary renders
+    const currentFrom = dateRange?.from?.getTime();
+    const currentTo = dateRange?.to?.getTime();
+    const newFrom = newDateRange?.from?.getTime();
+    const newTo = newDateRange?.to?.getTime();
+
+    if (currentFrom !== newFrom || currentTo !== newTo) {
+      setDateRange(newDateRange);
+    }
+  }, [searchParams, dateRange?.from, dateRange?.to]);
+
   // Update URL when date range changes
   const handleDateSelect = (range: DateRange | undefined) => {
     setDateRange(range);
 
+    const params = new URLSearchParams(searchParams);
+
     if (range?.from && range?.to) {
-      const params = new URLSearchParams(searchParams);
+      // Set the formatted date parameters
       params.set("from", format(range.from, "yyyy-MM-dd"));
       params.set("to", format(range.to, "yyyy-MM-dd"));
-      router.push(`?${params.toString()}`);
+    } else {
+      // Clear the date parameters when range is undefined or incomplete
+      params.delete("from");
+      params.delete("to");
     }
+
+    // Push the updated query string (or base path if no params remain)
+    const queryString = params.toString();
+    router.push(queryString ? `?${queryString}` : window.location.pathname);
   };
 
   return (

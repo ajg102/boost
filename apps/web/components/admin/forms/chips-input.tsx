@@ -29,6 +29,7 @@ export default function ChipsInput({ values, onChange, placeholder }: ChipsInput
           >
             {v}
             <button
+              type="button"
               className="text-muted-foreground hover:text-foreground"
               onClick={(e) => {
                 e.preventDefault();

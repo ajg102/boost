@@ -54,7 +54,7 @@ export default function QuestionsSection({
                 <Button
                   size="sm"
                   variant="ghost"
-                  className="opacity-0 group-hover:opacity-100 -mt-3 bg-background"
+                  className="opacity-0 group-hover:opacity-100 focus:opacity-100 focus-visible:opacity-100 group-focus-within:opacity-100 -mt-3 bg-background"
                   onClick={() => onAddAt(index)}
                 >
                   <Plus className="h-4 w-4 mr-1" /> Add here

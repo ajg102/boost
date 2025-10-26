@@ -1,6 +1,7 @@
 "use client";
 import { zodResolver } from "@hookform/resolvers/zod";
-import updateProgram from "app/actions/admin/programs/updateProgram";
+// import updateProgram from "app/actions/admin/programs/updateProgram";
+import { ProgramVersion } from "@boost/types";
 import { Button } from "components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "components/ui/card";
 import {
@@ -15,17 +16,9 @@ import {
 import { Input } from "components/ui/input";
 import { Switch } from "components/ui/switch";
 import { Textarea } from "components/ui/textarea";
-import {
-  mergeProgramMetadata,
-  parseProgramMetadata,
-  serializeProgramMetadata,
-} from "lib/program-metadata-utils";
-import { ErrorCode } from "models/error/types";
-import { isErr } from "models/error/utils";
 import { ProgramSchema, programSchema } from "models/forms/admin-forms.zod";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { Program } from "types/db";
 import ProgramMetadataFields from "./program-metadata-fields";
 
 /**
@@ -37,74 +30,58 @@ import ProgramMetadataFields from "./program-metadata-fields";
  * @param program - Program used to populate the form's default values (including parsed metadata)
  * @returns A React element containing the edit form UI
  */
-export default function EditProgramForm({ program }: { program: Program }) {
-  // Parse existing metadata
-  const existingMetadata = parseProgramMetadata(JSON.stringify(program.metadata_json ?? {}));
-
+export default function EditProgramForm({ program }: { program: ProgramVersion }) {
   const form = useForm<ProgramSchema>({
     resolver: zodResolver(programSchema),
     defaultValues: {
       id: program.id,
       tenant_id: program.tenant_id,
-      name: program.name,
+      name: program.name ?? "",
       summary: program.summary ?? "",
-      metadata_json: JSON.stringify(program.metadata_json ?? {}),
-      agent_config_json: JSON.stringify(program.agent_config_json ?? {}),
+      agent_config_json: program.agent_config_json,
       is_active: ((program.agent_config_json ?? {}) as any).available_to_agent ?? false,
 
       // New metadata fields
-      cost: existingMetadata.cost ?? "",
-      tags: existingMetadata.tags ?? [],
-      duration: existingMetadata.duration ?? "",
-      location: existingMetadata.location ?? "",
-      deadlines: existingMetadata.deadlines ?? [],
-      eligibility: existingMetadata.eligibility ?? "",
-      program_url: existingMetadata.program_url ?? "",
-      application_url: existingMetadata.application_url ?? "",
+      cost: program.cost ?? "",
+      tags: program.tags ?? [],
+      duration: program.duration ?? "",
+      location: program.location ?? "",
+      deadlines: program.deadlines ?? [],
+      eligibility: program.eligibility ?? "",
+      program_url: program.program_url ?? "",
+      application_url: program.application_url ?? "",
     },
   });
 
   const onSubmit = async (data: ProgramSchema) => {
     console.log("data", data);
-    // Merge new metadata with existing metadata
-    const newMetadata = {
-      cost: data.cost || undefined,
-      tags: data.tags?.filter((tag) => tag.trim() !== "") || undefined,
-      duration: data.duration || undefined,
-      location: data.location || undefined,
-      deadlines: data.deadlines?.filter((deadline) => deadline.trim() !== "") || undefined,
-      eligibility: data.eligibility || undefined,
-      program_url: data.program_url || undefined,
-      application_url: data.application_url || undefined,
-    };
 
-    const mergedMetadata = mergeProgramMetadata(existingMetadata, newMetadata);
-    const serializedMetadata = serializeProgramMetadata(mergedMetadata);
+    // TODO: Implement updateProgram action
+    toast.info("Update functionality not yet implemented");
 
-    // Create the data object with merged metadata
+    // Create the data object with the form data
     const submitData = {
       ...data,
-      metadata_json: serializedMetadata,
     };
 
-    const result = await updateProgram(submitData);
-    if (isErr(result)) {
-      if (result.error.code === ErrorCode.VALIDATION && result.error.fieldErrors) {
-        Object.entries(result.error.fieldErrors).forEach(([field, message]) => {
-          form.setError(field as keyof ProgramSchema, {
-            type: "manual",
-            message: message as string,
-          });
-        });
-      }
-      toast.error(result.error.message, {
-        description: `Request ID: ${result.error.correlationId}`,
-        dismissible: true,
-      });
-      return;
-    }
+    // const result = await updateProgram(submitData);
+    // if (isErr(result)) {
+    //   if (result.error.code === ErrorCode.VALIDATION && result.error.fieldErrors) {
+    //     Object.entries(result.error.fieldErrors).forEach(([field, message]) => {
+    //       form.setError(field as keyof ProgramSchema, {
+    //         type: "manual",
+    //         message: message as string,
+    //       });
+    //     });
+    //   }
+    //   toast.error(result.error.message, {
+    //     description: `Request ID: ${result.error.correlationId}`,
+    //     dismissible: true,
+    //   });
+    //   return;
+    // }
 
-    toast.success(`Successfully updated ${result.data?.name}`);
+    // toast.success(`Successfully updated ${result.data?.name}`);
   };
 
   return (
@@ -190,6 +167,11 @@ export default function EditProgramForm({ program }: { program: Program }) {
                   <FormControl>
                     <Textarea
                       {...field}
+                      value={
+                        typeof field.value === "string"
+                          ? field.value
+                          : JSON.stringify(field.value, null, 2)
+                      }
                       disabled
                       placeholder="Agent configuration"
                       className="bg-gray-100"

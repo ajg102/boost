@@ -3,11 +3,11 @@
 import { initDao, knex } from "@boost/db";
 import { logger } from "@boost/logger";
 import { Form, FormField, TenantId } from "@boost/types";
-import { auth } from "auth";
 import type { Knex } from "knex";
 import { AppError, safeAction } from "models/error";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import getAdminSession from "services/auth/getAdminSession";
 import { v4 } from "uuid";
 
 /**
@@ -160,8 +160,8 @@ export async function createForm(input: {
   description?: string | null;
 }) {
   return safeAction(async () => {
-    const session = await auth();
-    if (!session) {
+    const maybeAdminSession = await getAdminSession();
+    if (maybeAdminSession instanceof AppError) {
       redirect("/admin/login");
     }
 
@@ -206,8 +206,8 @@ export async function createVersion(input: {
   fromPreviousId?: string;
 }) {
   return safeAction(async () => {
-    const session = await auth();
-    if (!session) {
+    const maybeAdminSession = await getAdminSession();
+    if (maybeAdminSession instanceof AppError) {
       redirect("/admin/login");
     }
 
@@ -270,8 +270,8 @@ export async function createVersion(input: {
  */
 export async function saveForm(input: SaveFormInput) {
   return safeAction(async () => {
-    const session = await auth();
-    if (!session) {
+    const maybeAdminSession = await getAdminSession();
+    if (maybeAdminSession instanceof AppError) {
       redirect("/admin/login");
     }
     logger.info({ input }, "saveForm");

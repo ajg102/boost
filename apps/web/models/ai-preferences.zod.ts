@@ -34,10 +34,15 @@ const modelPolicySchema = z.object({
 });
 
 // Recommendations preferences schema
-const recommendationsSchema = z.object({
-  max: z.number().min(1).max(20),
-  min: z.number().min(1).max(20),
-});
+const recommendationsSchema = z
+  .object({
+    max: z.number().min(1).max(20),
+    min: z.number().min(1).max(20),
+  })
+  .refine((data) => data.min <= data.max, {
+    message: "min must be less than or equal to max",
+    path: ["min"],
+  });
 
 // Main AI preferences schema
 export const aiPreferencesSchema = z.object({

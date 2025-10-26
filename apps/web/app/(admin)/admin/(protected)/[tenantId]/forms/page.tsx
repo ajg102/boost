@@ -43,8 +43,8 @@ const AdminFormsPage = async ({ params }: { params: Promise<{ tenantId: string }
       <CardContent>
         {rows.length === 0 ? (
           <div className="text-center py-8 text-muted-foreground">
-            <p className="text-sm">No programs found</p>
-            <p className="text-xs mt-1">Create a new program to get started</p>
+            <p className="text-sm">No forms found</p>
+            <p className="text-xs mt-1">Create a new form to get started</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">

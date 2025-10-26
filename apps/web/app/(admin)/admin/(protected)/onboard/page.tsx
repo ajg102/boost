@@ -39,6 +39,19 @@ const onboardTenantSchema = z.object({
   plan: z.enum(["free", "pilot", "paid", "enterprise"]),
   state: z.enum(["active", "suspended"]),
   tenantEmails: z.array(tenantEmailsSchema),
+  country_code: z
+    .string()
+    .min(1, "Country code is required")
+    .max(2, "Country code must be 2 characters"),
+  region_code: z
+    .string()
+    .min(1, "Region code is required")
+    .max(10, "Region code must be fewer than 10 characters"),
+  zip_code: z
+    .string()
+    .min(1, "Zip code is required")
+    .max(20, "Zip code must be fewer than 20 characters"),
+  city: z.string().min(1, "City is required").max(100, "City must be fewer than 100 characters"),
 });
 
 type OnboardTenantFormData = z.infer<typeof onboardTenantSchema>;
@@ -64,6 +77,10 @@ export default function AdminOnboardTenant() {
       plan: "pilot",
       state: "active",
       tenantEmails: [{ email: "" }],
+      country_code: "US",
+      region_code: "MI",
+      zip_code: "",
+      city: "",
     },
   });
 
@@ -78,7 +95,7 @@ export default function AdminOnboardTenant() {
     // Clean up empty strings
     const cleanedData = {
       ...data,
-      tenantEmail: data.tenantEmails.map(({ email }) => email).filter((email) => email !== ""),
+      tenantEmails: data.tenantEmails.map(({ email }) => email).filter((email) => email !== ""),
     };
 
     const result = await onboardTenant(cleanedData);
@@ -211,6 +228,77 @@ export default function AdminOnboardTenant() {
                 </div>
               </div>
 
+              {/* Location Information */}
+              <div className="space-y-4">
+                <h3 className="text-lg font-medium">Location Information</h3>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="country_code"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Country Code</FormLabel>
+                        <FormControl>
+                          <Input placeholder="US" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                        <p className="text-sm text-muted-foreground">
+                          Two-letter country code (e.g., US, CA, GB)
+                        </p>
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="region_code"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Region Code</FormLabel>
+                        <FormControl>
+                          <Input placeholder="MI" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                        <p className="text-sm text-muted-foreground">
+                          State/province code (e.g., CA, NY, ON)
+                        </p>
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="city"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>City</FormLabel>
+                        <FormControl>
+                          <Input placeholder="San Francisco" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="zip_code"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Zip Code</FormLabel>
+                        <FormControl>
+                          <Input placeholder="94105" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              </div>
+
               {/* Configuration */}
               <div className="space-y-4">
                 <h3 className="text-lg font-medium">Configuration</h3>
@@ -224,7 +312,7 @@ export default function AdminOnboardTenant() {
                         <FormLabel>Plan</FormLabel>
                         <Select onValueChange={field.onChange} defaultValue={field.value}>
                           <FormControl>
-                            <SelectTrigger>
+                            <SelectTrigger className="w-full">
                               <SelectValue placeholder="Select plan" />
                             </SelectTrigger>
                           </FormControl>
@@ -248,7 +336,7 @@ export default function AdminOnboardTenant() {
                         <FormLabel>State</FormLabel>
                         <Select onValueChange={field.onChange} defaultValue={field.value}>
                           <FormControl>
-                            <SelectTrigger>
+                            <SelectTrigger className="w-full">
                               <SelectValue placeholder="Select state" />
                             </SelectTrigger>
                           </FormControl>
