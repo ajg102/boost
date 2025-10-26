@@ -24,6 +24,6 @@ export const handler = async (event: SQSEvent) => {
 
   if (!rows.length) return { ok: true, inserted: 0 };
 
-  await db.insert(rows).into("metrics_event");
+  await db("metrics_event").insert(rows);
   return { ok: true, inserted: rows.length };
 };

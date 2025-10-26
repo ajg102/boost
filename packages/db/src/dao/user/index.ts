@@ -1,4 +1,4 @@
-import { User } from "@/types/db";
+import { User } from "@boost/types";
 import type { Knex } from "knex";
 import { IUserDao } from "./types";
 

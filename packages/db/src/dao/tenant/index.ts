@@ -1,5 +1,5 @@
-import { EMPTY_UUID } from "@/constants";
-import { Tenant } from "@/types/db";
+import { EMPTY_UUID } from "@boost/config";
+import { Tenant } from "@boost/types";
 import type { Knex } from "knex";
 import type { CreateTenantParams, ITenantDao } from "./types";
 

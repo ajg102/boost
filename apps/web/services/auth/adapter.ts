@@ -13,6 +13,7 @@ const mapUserRow = (row: any): AdapterUser => ({
   emailVerified: row.email_verified ?? null,
   image: row.image ?? null,
   isAnonymous: row.is_anonymous ?? false,
+  isAdmin: Boolean(row.isAdmin),
 });
 
 const mapSessionRow = (row: any): AdapterSession => ({
@@ -209,7 +210,10 @@ const CustomAdapter = (request: NextRequest | undefined, knex: Knex): Adapter =>
         });
       }
 
-      const u = await knex("user").where({ id: s.user_id }).first();
+      const u = await knex("user")
+        .leftJoin("admin_user", "user.id", "admin_user.user_id")
+        .where("user.id", s.user_id)
+        .first("user.*", "admin_user.id as isAdmin");
 
       if (!u) return null;
       return { session: mapSessionRow(s), user: mapUserRow(u) };

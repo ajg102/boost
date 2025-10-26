@@ -1,24 +1,21 @@
 "use client";
-import HowItWorks from "./HowItWorks";
+import MarketingFooter from "./MarketingFooter";
 import Navbar from "./NavBar";
-import NewHero from "./NewHero";
-import Problem from "./Problem";
-import SimplePricing from "./SimplePricing";
-import SmartJourneys from "./SmartJourneys";
-import Solution from "./Solution";
-import ValueForESOs from "./ValueForESOs";
+import UpdatedHero from "./UpdatedHero";
 
+/**
+ * Layout component that renders the marketing page structure.
+ *
+ * Renders the site navigation, the updated hero section, and the marketing footer in a full-height vertical layout.
+ *
+ * @returns The page JSX element containing Navbar, UpdatedHero, and MarketingFooter arranged in a column that fills the viewport height.
+ */
 function MarketingPage() {
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen flex flex-col">
       <Navbar />
-      <NewHero />
-      <Problem />
-      <Solution />
-      <SmartJourneys />
-      <ValueForESOs />
-      <HowItWorks />
-      <SimplePricing />
+      <UpdatedHero />
+      <MarketingFooter />
     </div>
   );
 }

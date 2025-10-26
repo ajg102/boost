@@ -3,8 +3,8 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "build": "next build",
-    "dev": "pnpm --filter @boost/config build && next dev",
+    "build": "pnpm --filter @boost/config build && pnpm --filter @boost/types build && next build",
+    "dev": "pnpm --filter @boost/config build && pnpm --filter @boost/types build && next dev",
     "lint": "eslint",
     "start": "next start",
     "email": "PORT=3001 email dev",

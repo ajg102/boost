@@ -1,4 +1,4 @@
-import { TenantBrand } from "@/types/db";
+import { TenantBrand, TenantId } from "@boost/types";
 import type { Knex } from "knex";
 import type { CreateTenantBrandParams, ITenantBrandDao } from "./types";
 
@@ -20,7 +20,7 @@ export class TenantBrandDao implements ITenantBrandDao {
    * @param trx - Optional database transaction
    * @returns The tenant brand configuration for the specified tenant, or undefined if not found
    */
-  async getByTenantId(tenantId: string, trx?: Knex.Transaction): Promise<TenantBrand | undefined>;
+  async getByTenantId(tenantId: TenantId, trx?: Knex.Transaction): Promise<TenantBrand | undefined>;
   /**
    * Retrieves tenant brand configurations by tenant IDs.
    * Returns empty array if tenant ID array is empty.
@@ -29,9 +29,9 @@ export class TenantBrandDao implements ITenantBrandDao {
    * @param trx - Optional database transaction
    * @returns Array of tenant brand configurations belonging to the specified tenants
    */
-  async getByTenantId(tenantId: string[], trx?: Knex.Transaction): Promise<TenantBrand[]>;
+  async getByTenantId(tenantId: TenantId[], trx?: Knex.Transaction): Promise<TenantBrand[]>;
   async getByTenantId(
-    tenantId: string | string[],
+    tenantId: TenantId | TenantId[],
     trx?: Knex.Transaction
   ): Promise<TenantBrand | TenantBrand[] | undefined> {
     const db = this.db(trx);
@@ -68,7 +68,7 @@ export class TenantBrandDao implements ITenantBrandDao {
    * @returns The updated tenant brand record, or undefined if no record was found/updated
    */
   async updateTenantBrand(
-    tenantId: string,
+    tenantId: TenantId,
     tenantBrand: Partial<TenantBrand>,
     trx?: Knex.Transaction
   ): Promise<TenantBrand | undefined> {

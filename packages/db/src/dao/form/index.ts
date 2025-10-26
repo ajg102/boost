@@ -1,4 +1,4 @@
-import { Form } from "@boost/types";
+import { Form, FormState } from "@boost/types";
 import type { Knex } from "knex";
 import type { CreateFormParams, IFormDao } from "./types";
 
@@ -104,5 +104,35 @@ export class FormDao implements IFormDao {
     const db = this.db(trx);
     const [form] = await db<Form>("form").insert(params).returning("*");
     return form;
+  }
+
+  /**
+   * Updates the state of a single form.
+   *
+   * @param formId - The unique form identifier
+   * @param state - The new state for the form
+   * @param trx - Optional database transaction
+   */
+  async updateState(formId: string, state: FormState, trx?: Knex.Transaction): Promise<void> {
+    const db = this.db(trx);
+    await db<Form>("form").where("id", formId).update({ state });
+  }
+
+  /**
+   * Updates the state of multiple forms by their IDs.
+   *
+   * @param formIds - Array of form IDs to update
+   * @param state - The new state for the forms
+   * @param trx - Optional database transaction
+   */
+  async updateStateForIds(
+    formIds: string[],
+    state: FormState,
+    trx?: Knex.Transaction
+  ): Promise<void> {
+    if (formIds.length === 0) return;
+
+    const db = this.db(trx);
+    await db<Form>("form").whereIn("id", formIds).update({ state });
   }
 }

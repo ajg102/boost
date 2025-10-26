@@ -1,16 +1,24 @@
 import { appEnvSchema } from "@boost/config/web";
 import { knex } from "@boost/db";
-import NextAuth from "next-auth";
+import bcrypt from "bcryptjs";
+import NextAuth, { CredentialsSignin } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import Resend from "next-auth/providers/resend";
 import { NextRequest } from "next/server";
 import CustomAdapter from "services/auth/adapter";
+import { z } from "zod";
 
 const MAX_AGE = 60 * 60 * 24 * 365; // 1 year
 const TOUCH_THROTTLE_SECONDS = 600;
 
+const loginSchema = z.object({
+  email: z.email("Please enter a valid email address"),
+  password: z.string().min(1, "Password is required"),
+});
+
 export const { handlers, signIn, signOut, auth } = NextAuth((request: NextRequest | undefined) => {
-  const adapter = CustomAdapter(request, knex);
+  const db = knex();
+  const adapter = CustomAdapter(request, db);
   return {
     adapter,
     trustHost: true,
@@ -29,7 +37,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth((request: NextReques
           if (!anonId) return null;
 
           // Use a transaction and unique constraint to avoid dupes on races
-          return await knex.transaction(async (trx) => {
+          return await db.transaction(async (trx) => {
             const existingAcc = await trx("account")
               .where({ provider: "anonymous", provider_account_id: anonId })
               .forUpdate()
@@ -56,6 +64,48 @@ export const { handlers, signIn, signOut, auth } = NextAuth((request: NextReques
           });
         },
       }),
+      Credentials({
+        id: "admin",
+        name: "Admin",
+        credentials: { email: { type: "text" }, password: { type: "text" } },
+        authorize: async (credentials) => {
+          const { email, password } = loginSchema.parse(credentials);
+
+          return db.transaction(async (trx) => {
+            const admin = await trx("admin_user")
+              .join("user", "admin_user.user_id", "user.id")
+              .where({ email })
+              .first("admin_user.*");
+            if (!admin) throw new CredentialsSignin();
+
+            const isPasswordValid = bcrypt.compareSync(password, admin.password_hash);
+            if (!isPasswordValid) throw new CredentialsSignin();
+
+            const user = await trx("user").where({ id: admin.user_id }).first();
+
+            const existingAcc = await trx("account")
+              .where({ provider: "admin", provider_account_id: admin.id })
+              .forUpdate()
+              .first();
+
+            if (existingAcc) {
+              return user;
+            }
+
+            await trx("account")
+              .insert({
+                user_id: user.id,
+                type: "credentials",
+                provider: "admin",
+                provider_account_id: admin.id,
+              })
+              .onConflict(["provider", "provider_account_id"])
+              .ignore();
+
+            return user;
+          });
+        },
+      }),
     ],
     session: {
       strategy: "database",
@@ -69,37 +119,39 @@ export const { handlers, signIn, signOut, auth } = NextAuth((request: NextReques
     callbacks: {
       session: async ({ session, user }) => {
         session.user.id = user.id;
+        session.user.isAdmin = user.isAdmin ?? false;
         if (!session.lastSeenAt) {
           session.lastSeenAt = new Date();
         }
         if (Date.now() - session.lastSeenAt.getTime() < TOUCH_THROTTLE_SECONDS * 1000) {
           return session;
         }
-        await knex("session")
+        await db("session")
           .where({ session_token: session.sessionToken })
-          .update({ last_seen_at: knex.fn.now() });
+          .update({ last_seen_at: db.fn.now() });
 
         return session;
       },
       signIn: async ({ user }) => {
-        await knex("user").where({ id: user.id }).update({ last_login_at: knex.fn.now() });
+        await db("user").where({ id: user.id }).update({ last_login_at: db.fn.now() });
         return true;
       },
     },
     events: {
       async linkAccount({ user, account }) {
         if (account.provider !== "anonymous" && user.isAnonymous) {
-          await knex("user")
+          await db("user")
             .where("id", user.id)
             .update({ is_anonymous: false, updated_at: new Date() });
         }
       },
       async signIn({ user }) {
-        await knex("user").where({ id: user.id }).update({ last_login_at: knex.fn.now() });
+        await db("user").where({ id: user.id }).update({ last_login_at: db.fn.now() });
       },
     },
     pages: {
       signIn: "/auth/bootstrap",
+      error: "/auth/error",
     },
   };
 });

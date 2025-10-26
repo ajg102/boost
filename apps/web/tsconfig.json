@@ -8,6 +8,8 @@
     ],
     "baseUrl": ".",
     "module": "esnext",
+    "target": "ES2017",
+    "lib": ["dom", "dom.iterable", "esnext"],
     "moduleResolution": "bundler",
     "paths": {
       "models": ["./models"],
@@ -16,7 +18,9 @@
       "hooks": ["./hooks"],
       "utils": ["./utils"],
       "services": ["./services"],
-      "auth": ["./auth"]
+      "auth": ["./auth"],
+      "types": ["./types"],
+      "@boost/types": ["../../packages/types/dist"]
     }
   },
   "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],

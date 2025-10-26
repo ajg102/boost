@@ -1,13 +1,13 @@
-import { Form } from "@/types/db";
+import { Form, FormState, TenantId } from "@boost/types";
 import type { Knex } from "knex";
 
 export interface CreateFormParams {
-  tenant_id: string;
+  tenant_id: TenantId;
   slug: string;
   title: string;
   description: string | null;
   version: number;
-  state: "draft" | "published" | "archived";
+  state: FormState;
   schema_json: unknown;
 }
 
@@ -22,4 +22,6 @@ export interface IFormDao {
   ): Promise<Form | undefined>;
   getById(id: string, trx?: Knex.Transaction): Promise<Form | undefined>;
   create(params: CreateFormParams, trx?: Knex.Transaction): Promise<Form>;
+  updateState(formId: string, state: FormState, trx?: Knex.Transaction): Promise<void>;
+  updateStateForIds(formIds: string[], state: FormState, trx?: Knex.Transaction): Promise<void>;
 }

@@ -209,28 +209,36 @@ export async function up(knex: Knex) {
   `);
 
   await knex.schema.createViewOrReplace("program_current", (view) => {
-    view.columns([
-      "id",
-      "program_id",
-      "tenant_id",
-      "slug",
-      "name",
-      "summary",
-      "cost",
-      "tags",
-      "duration",
-      "location",
-      "deadlines",
-      "eligibility",
-      "program_url",
-      "application_url",
-    ]);
     view.as(
-      knex.select("*").from("program_version").where("is_current", true).andWhere("valid_to", null)
+      knex
+        .select([
+          "id",
+          "program_id",
+          "tenant_id",
+          "name",
+          "summary",
+          "slug",
+          "cost",
+          "tags",
+          "duration",
+          "location",
+          "deadlines",
+          "eligibility",
+          "program_url",
+          "application_url",
+        ])
+        .from("program_version")
+        .where("is_current", true)
+        .andWhere("valid_to", null)
     );
   });
 }
 
+/**
+ * Reverts the migration by dropping the `program_current` view and all related tables created in the corresponding `up` migration.
+ *
+ * @param knex - The Knex instance used to execute schema changes
+ */
 export async function down(knex: Knex) {
   await knex.schema.dropView("program_current");
   await knex.schema.dropTable("program_version");

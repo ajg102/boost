@@ -9,6 +9,7 @@ declare module "next-auth" {
     user: DefaultSession["user"] & {
       isAnonymous: boolean;
       id: string;
+      isAdmin?: boolean;
     };
     lastSeenAt: Date;
     id: string;
@@ -19,6 +20,7 @@ declare module "next-auth" {
    */
   interface User extends DefaultUser {
     isAnonymous: boolean;
+    isAdmin?: boolean;
   }
 }
 

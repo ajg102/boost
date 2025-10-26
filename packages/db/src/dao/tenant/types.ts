@@ -1,13 +1,16 @@
-import { Tenant } from "@/types/db";
+import { Tenant, TenantPlan, TenantState } from "@boost/types";
 import type { Knex } from "knex";
 
 export interface CreateTenantParams {
   slug: string;
   display_name: string;
-  plan: "free" | "pilot" | "paid" | "enterprise";
-  state: "active" | "suspended";
-  tenant_email?: string | null;
-  version: number;
+  plan: TenantPlan;
+  state: TenantState;
+  tenant_email?: string[];
+  country_code: string;
+  region_code: string;
+  city: string;
+  zip_code: string;
 }
 
 export interface ITenantDao {

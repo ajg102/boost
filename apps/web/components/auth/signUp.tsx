@@ -11,8 +11,11 @@ import { Button } from "components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "components/ui/form";
 import { Input } from "components/ui/input";
-// import { isErr } from "@/models/error/utils";
+// import { isErr } from "models/error/utils";
+import { signUp } from "app/actions/auth/signUp";
+import { isErr } from "models/error/utils";
 import Link from "next/link";
+import { toast } from "sonner";
 
 // Form validation schema
 const createAccountSchema = z.object({
@@ -79,9 +82,11 @@ const sampleCheckpoints = [
 ];
 
 /**
- * Display an account creation form, validate input, submit the data to the account creation action, and navigate to the resolved destination on success.
+ * Render the account creation form, validate input, submit the form to create an account, and handle success/error outcomes.
  *
- * The component reads `sId`, `returnUrl`, and `kickoff` from URL search parameters, defaults `returnUrl` to `/results/{sId}/engagement` when `sId` is present and `returnUrl` is absent (otherwise `/account`), and prefers a server-provided redirect URL when available before falling back to the computed return URL or `/`.
+ * Reads `journeyId`, `returnUrl`, and `kickoff` from the URL search parameters and computes a fallback `returnUrl` of `/results/{journeyId}/engagement` when `journeyId` is present or `/account` otherwise.
+ *
+ * Submission calls the `signUp` action with the form data; on error it displays a toast with the error message. Successful submissions currently do not perform client-side navigation.
  *
  * @returns The account creation form UI as a JSX element.
  */
@@ -104,16 +109,12 @@ export function CreateAccountForm() {
   const kickoff = searchParams.get("kickoff") ?? undefined;
 
   const onSubmit = async (data: CreateAccountFormData) => {
-    // const res = await createAccount({
-    //   ...data,
-    //   journeyId,
-    //   returnUrl,
-    //   kickoff: kickoff === "yes",
-    // });
-    // if (isErr(res)) {
-    //   toast.error(res.error.message);
-    //   return;
-    // }
+    const res = await signUp(data);
+    console.log(res);
+    if (isErr(res)) {
+      toast.error(res.error.message);
+      return;
+    }
     // Prefer server-provided absolute URL if available, fall back to local returnUrl or safe default
     // const destination = res.data.redirectUrl || returnUrl || "/";
     // router.replace(destination);
