@@ -17,35 +17,35 @@ export class ConfigParams extends Construct {
     super(scope, id);
 
     // Values are provided at deploy-time via CfnParameters (NoEcho)
-    const pgPassword = new cdk.CfnParameter(this, `PgPasswordValue-${stage}`, {
+    const pgPassword = new cdk.CfnParameter(this, `PgPasswordValue${stage.toUpperCase()}`, {
       type: "String",
       noEcho: true,
       description: `Postgres password (${stage})`,
     });
     pgPassword.overrideLogicalId(`PgPasswordValue-${stage}`);
-    const jwtSecret = new cdk.CfnParameter(this, `JwtSecretValue-${stage}`, {
+    const jwtSecret = new cdk.CfnParameter(this, `JwtSecretValue${stage.toUpperCase()}`, {
       type: "String",
       noEcho: true,
       description: `JWT secret (${stage})`,
     });
     jwtSecret.overrideLogicalId(`JwtSecretValue-${stage}`);
-    const authSecret = new cdk.CfnParameter(this, `AuthSecretValue-${stage}`, {
+    const authSecret = new cdk.CfnParameter(this, `AuthSecretValue${stage.toUpperCase()}`, {
       type: "String",
       noEcho: true,
       description: `NextAuth secret (${stage})`,
     });
     authSecret.overrideLogicalId(`AuthSecretValue-${stage}`);
-    this.pgPasswordParam = new ssm.StringParameter(this, `PgPasswordParam-${stage}`, {
+    this.pgPasswordParam = new ssm.StringParameter(this, `PgPasswordParam${stage.toUpperCase()}`, {
       parameterName: ssmPath(stage, "database/pg-password"),
       stringValue: pgPassword.valueAsString,
     });
 
-    this.jwtSecretParam = new ssm.StringParameter(this, `JwtSecretParam-${stage}`, {
+    this.jwtSecretParam = new ssm.StringParameter(this, `JwtSecretParam${stage.toUpperCase()}`, {
       parameterName: ssmPath(stage, "web/jwt-secret"),
       stringValue: jwtSecret.valueAsString,
     });
 
-    this.authSecretParam = new ssm.StringParameter(this, `AuthSecretParam-${stage}`, {
+    this.authSecretParam = new ssm.StringParameter(this, `AuthSecretParam${stage.toUpperCase()}`, {
       parameterName: ssmPath(stage, "web/auth-secret"),
       stringValue: authSecret.valueAsString,
     });

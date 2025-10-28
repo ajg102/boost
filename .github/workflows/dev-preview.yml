@@ -34,6 +34,14 @@ jobs:
           version: 10.19.0
           run_install: false
 
+      - name: Cache turbo build setup
+        uses: actions/cache@v4
+        with:
+          path: .turbo
+          key: ${{ runner.os }}-turbo-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-turbo-
+
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -86,9 +94,9 @@ jobs:
           -a "node dist/bin/infra.js"
           --require-approval never
           --cloudformation-execution-role-arn arn:aws:iam::643067045673:role/CfnExecRole-dev
-          --parameters PgPasswordValue-dev="${{ secrets.PG_PASSWORD }}"
-          --parameters JwtSecretValue-dev="${{ secrets.JWT_SECRET }}"
-          --parameters AuthSecretValue-dev="${{ secrets.AUTH_SECRET }}"
+          --parameters PgPasswordValueDEV="${{ secrets.PG_PASSWORD }}"
+          --parameters JwtSecretValueDEV="${{ secrets.JWT_SECRET }}"
+          --parameters AuthSecretValueDEV="${{ secrets.AUTH_SECRET }}"
           -c stage=${{ env.STAGE }}
 
       - name: Outputs → file
