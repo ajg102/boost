@@ -1,4 +1,3 @@
-import { logger } from "@boost/logger";
 import { auth } from "auth";
 import { ResolvedHost, resolveHost } from "lib/host";
 import { NextRequest, NextResponse } from "next/server";
@@ -59,10 +58,9 @@ export default async function middleware(req: NextRequest) {
   // --- Get session once ---
   const session = await auth();
   const hasSession = Boolean(session);
-
+  console.log(JSON.stringify(req));
   // --- SUBDOMAIN branch ---
   if (!resolved.isApex && resolved.tenantSlug) {
-    logger.info({ resolved, hasSession, pathname }, "SUBDOMAIN branch");
     // 1) If unauthenticated on subdomain, show bootstrap via REWRITE (URL stays on the subdomain)
     if (!hasSession && !pathname.startsWith("/auth")) {
       const url = new URL("/auth/bootstrap", resolved.origin);

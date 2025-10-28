@@ -106,17 +106,12 @@ export function resolveHost(request: NextRequest): ResolvedHost {
     request.headers.get("host") ||
     "";
   console.log(`Input host: ${inputHost}`);
-  console.log(`Request protocol: ${request.nextUrl.protocol}`);
-  console.log(`X-Forwarded-Proto: ${request.headers.get("x-forwarded-proto")}`);
-  console.log(`CloudFront-Viewer-Protocol: ${request.headers.get("cloudfront-viewer-protocol")}`);
   let host = inputHost.trim().toLowerCase();
   if (!host) throw new UnknownHostError(inputHost);
   if (host.endsWith(".")) host = host.slice(0, -1);
 
   // Handle internal ALB hostnames - preserve original subdomain from CloudFront headers
-  console.log(`Checking if host is internal ALB: ${host}`);
   if (host.includes(".elb.amazonaws.com") || host.includes(".internal")) {
-    console.log(`Host is internal ALB, processing...`);
     // For internal ALB requests, check if we have the original host from CloudFront
     const originalHost =
       request.headers.get("x-viewer-host") || request.headers.get("x-forwarded-host");
@@ -151,22 +146,8 @@ export function resolveHost(request: NextRequest): ResolvedHost {
         const cookieDomain = `.${apex}`;
 
         // Determine correct protocol for external URLs
-        const getExternalProtocol = () => {
-          const forwardedProto = request.headers.get("x-forwarded-proto");
-          if (forwardedProto) {
-            return forwardedProto.split(",")[0].trim() + ":";
-          }
-          const viewerProto = request.headers.get("cloudfront-viewer-protocol");
-          if (viewerProto) {
-            return viewerProto + ":";
-          }
-          if (apex.includes("getboost.tech")) {
-            return "https:";
-          }
-          return request.nextUrl.protocol;
-        };
-
-        const externalProtocol = getExternalProtocol();
+        const externalProtocol =
+          process.env.NODE_ENV === "production" ? "https:" : request.nextUrl.protocol;
 
         return {
           host: originalHostLower,
@@ -188,13 +169,8 @@ export function resolveHost(request: NextRequest): ResolvedHost {
     const stage = process.env.STAGE || "dev";
     const defaultApex = getApexForStage(stage);
 
-    console.log(
-      `Internal ALB request without valid original host: ${host} -> ${defaultApex} (stage: ${stage})`
-    );
-
-    // Use https for production domains, http for localhost development
-    const protocol =
-      defaultApex.includes("localhost") || defaultApex.includes("lvh.me") ? "http" : "https";
+    // Use https in production, http for localhost development
+    const protocol = process.env.NODE_ENV === "production" ? "https" : "http";
 
     return {
       host: defaultApex,
@@ -211,7 +187,6 @@ export function resolveHost(request: NextRequest): ResolvedHost {
     };
   }
 
-  console.log(`Host is NOT internal ALB, proceeding with normal processing`);
   // Find the longest apex that matches as a suffix (exact or ".apex")
   let matched: Apex | null = null;
   for (const candidate of APEX_HOSTS) {
@@ -236,46 +211,9 @@ export function resolveHost(request: NextRequest): ResolvedHost {
   const cookieDomain = `.${apex}`; // domain cookie to share across subdomains
 
   // Determine the correct protocol for external URLs
-  // In Fargate behind ALB, requests come in as http internally but should be https externally
-  const getExternalProtocol = () => {
-    // Check for forwarded protocol headers (ALB/CloudFront)
-    const forwardedProto = request.headers.get("x-forwarded-proto");
-    console.log(`getExternalProtocol - forwardedProto: ${forwardedProto}`);
-    if (forwardedProto) {
-      const protocol = forwardedProto.split(",")[0].trim() + ":";
-      console.log(`getExternalProtocol - using forwardedProto: ${protocol}`);
-      return protocol;
-    }
-
-    // Check for CloudFront viewer protocol
-    const viewerProto = request.headers.get("cloudfront-viewer-protocol");
-    console.log(`getExternalProtocol - viewerProto: ${viewerProto}`);
-    if (viewerProto) {
-      const protocol = viewerProto + ":";
-      console.log(`getExternalProtocol - using viewerProto: ${protocol}`);
-      return protocol;
-    }
-
-    // For production domains, always use https
-    console.log(
-      `getExternalProtocol - checking apex: ${apex}, includes getboost.tech: ${apex.includes(
-        "getboost.tech"
-      )}`
-    );
-    if (apex.includes("getboost.tech")) {
-      console.log(`getExternalProtocol - using https for production domain`);
-      return "https:";
-    }
-
-    // Fall back to request protocol for localhost
-    console.log(
-      `getExternalProtocol - falling back to request protocol: ${request.nextUrl.protocol}`
-    );
-    return request.nextUrl.protocol;
-  };
-
-  const externalProtocol = getExternalProtocol();
-  console.log(`Final external protocol: ${externalProtocol}`);
+  // In production, always use HTTPS regardless of internal protocol
+  const externalProtocol =
+    process.env.NODE_ENV === "production" ? "https:" : request.nextUrl.protocol;
 
   return {
     host,

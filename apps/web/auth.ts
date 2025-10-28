@@ -154,7 +154,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth((request: NextReques
       },
       async redirect({ url, baseUrl }) {
         const target = new URL(url, baseUrl);
-
+        console.log(JSON.stringify(request));
         // Prefer x-forwarded-host when present, fall back to host
         const host = request?.headers?.get("x-forwarded-host") || request?.headers?.get("host");
 
