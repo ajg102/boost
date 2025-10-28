@@ -32,6 +32,7 @@ export interface JourneySessionsFilters {
  *   - `startDate`: inclusive lower bound for `completed_at` (ISO 8601 string)
  *   - `endDate`: inclusive upper bound for `completed_at` (ISO 8601 string)
  * @returns An array of `CompletedJourneySession` objects ordered by `completed_at` descending.
+ */
 export async function getCompletedJourneySessions(
   filters: JourneySessionsFilters
 ): Promise<CompletedJourneySession[]> {

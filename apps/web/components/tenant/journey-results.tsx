@@ -94,7 +94,7 @@ export function ResultsDisplay({ recommendations, todos, milestones }: ResultsDi
     try {
       const response = await fetch(`/api/journeys/${journeyId}/pdf`, {
         headers: { Accept: "application/pdf" },
-        credentials: "include",
+        credentials: "same-origin",
       });
 
       if (response.status === 302) {

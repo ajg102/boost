@@ -10,11 +10,6 @@ type AnthropicMessage = {
   role: "user" | "assistant";
   content: Array<{ type: "text"; text: string }>;
 };
-export type StreamEvent =
-  | { type: "token"; text: string }
-  | { type: "log"; text: string }
-  | { type: "done" }
-  | { type: "error"; error: string };
 
 export class BedrockRouter {
   private client = new BedrockRuntimeClient({

@@ -39,7 +39,7 @@ export async function GET(
       expiresIn: 3600,
     });
     if (pdfUrlResult.success && pdfUrlResult.url) {
-      return NextResponse.json({ url: pdfUrlResult.url }, { status: 302 });
+      return NextResponse.redirect(pdfUrlResult.url, { status: 302 });
     }
 
     const pdfData = await getPdfData(journeySession.id, journeySession.tenant_id);

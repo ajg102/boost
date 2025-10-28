@@ -38,7 +38,6 @@ const invokeJourneyGeneration = async ({
   }
 
   const output = coerceOutput(json);
-
   return output;
 };
 

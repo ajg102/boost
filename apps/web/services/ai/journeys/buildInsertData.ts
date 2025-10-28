@@ -28,7 +28,7 @@ export const buildRecommendationInsertData = (
     score: r.score?.toString() ?? null,
     title: r.title,
     summary: r.summary,
-    reasons_json: r.reasons,
+    reasons_json: JSON.stringify(r.reasons),
   }));
   return recRows;
 };
@@ -60,7 +60,7 @@ export const buildTodoInsertData = (
     return {
       description: t.description ?? null,
       due_at: dueAt,
-      meta_json: t.meta ?? {},
+      meta_json: JSON.stringify(t.meta ?? {}),
       rank: t.rank,
       status: t.status ?? "pending",
       title: t.title,
@@ -96,7 +96,7 @@ export const buildMilestoneInsertData = (
         typeof effectiveTargetDays === "number"
           ? new Date(nowMs + 24 * 3600 * 1000 * effectiveTargetDays)
           : null,
-      payload_json: c.payload ?? {},
+      payload_json: JSON.stringify(c.payload ?? {}),
     };
   });
   return milestoneRows;
