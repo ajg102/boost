@@ -3,6 +3,7 @@ import { CfnOutput, Duration, Fn, RemovalPolicy, Stack, StackProps } from "aws-c
 import * as acm from "aws-cdk-lib/aws-certificatemanager";
 import * as cloudfront from "aws-cdk-lib/aws-cloudfront";
 import { FlowLogDestination, Port, SecurityGroup, SubnetType, Vpc } from "aws-cdk-lib/aws-ec2";
+import * as ecs from "aws-cdk-lib/aws-ecs";
 import * as iam from "aws-cdk-lib/aws-iam";
 import * as lambda from "aws-cdk-lib/aws-lambda";
 import * as lambdaEventSources from "aws-cdk-lib/aws-lambda-event-sources";
@@ -10,6 +11,7 @@ import * as lambdaNode from "aws-cdk-lib/aws-lambda-nodejs";
 import * as logs from "aws-cdk-lib/aws-logs";
 import * as s3 from "aws-cdk-lib/aws-s3";
 import { ObjectOwnership } from "aws-cdk-lib/aws-s3";
+import * as ssm from "aws-cdk-lib/aws-ssm";
 import * as sqs from "aws-cdk-lib/aws-sqs";
 import { NextjsGlobalContainers } from "cdk-nextjs";
 import { Construct } from "constructs";
@@ -223,6 +225,76 @@ function handler(event) {
     };
 
     process.env.NEXT_PUBLIC_APEX_DOMAIN = apexForEnv;
+    const stageLower = stage.toLowerCase();
+
+    const toOptionalNumber = (value?: string) => {
+      if (!value) {
+        return undefined;
+      }
+
+      const parsed = Number(value);
+
+      if (Number.isNaN(parsed)) {
+        throw new Error(`Invalid numeric value provided for secret version: ${value}`);
+      }
+
+      return parsed;
+    };
+
+    const requiredSecretParameters: Array<{ envName: string; defaultPath: string }> = [
+      { envName: "PG_PASSWORD", defaultPath: `/${PREFIX}/${stageLower}/database/pg-password` },
+      { envName: "JWT_SECRET", defaultPath: `/${PREFIX}/${stageLower}/web/jwt-secret` },
+    ];
+
+    const optionalSecretParameters: Array<{ envName: string }> = [
+      { envName: "GOOGLE_FONTS_API_KEY" },
+      { envName: "RESEND_API_KEY" },
+    ];
+
+    const secretConfigurations = [
+      ...requiredSecretParameters.map(({ envName, defaultPath }) => ({
+        envName,
+        parameterName: process.env[`${envName}_SSM_PARAMETER_NAME`] ?? defaultPath,
+        required: true,
+      })),
+      ...optionalSecretParameters.map(({ envName }) => ({
+        envName,
+        parameterName: process.env[`${envName}_SSM_PARAMETER_NAME`] ?? "",
+        required: false,
+      })),
+    ];
+
+    const webTaskSecrets: Record<string, ecs.Secret> = secretConfigurations
+      .filter(({ envName, parameterName, required }) => {
+        if (!parameterName) {
+          if (required) {
+            throw new Error(
+              `Missing secure parameter name for ECS secret ${envName}. Set ${envName}_SSM_PARAMETER_NAME to override the default.`
+            );
+          }
+
+          return false;
+        }
+
+        return true;
+      })
+      .reduce<Record<string, ecs.Secret>>((acc, { envName, parameterName }) => {
+        const versionEnvVar = process.env[`${envName}_SSM_PARAMETER_VERSION`];
+
+        acc[envName] = ecs.Secret.fromSsmParameter(
+          ssm.StringParameter.fromSecureStringParameterAttributes(
+            this,
+            `${envName}SecretParameter-${stage}`,
+            {
+              parameterName,
+              version: toOptionalNumber(versionEnvVar),
+            }
+          )
+        );
+
+        return acc;
+      }, {});
+
     const nextjs = new NextjsGlobalContainers(this, `Nextjs-${stage}`, {
       healthCheckPath: "/api/health",
       buildContext: path.join(__dirname, "../../../"),
@@ -283,20 +355,17 @@ function handler(event) {
               PG_HOST: process.env.PG_HOST ?? "",
               PG_PORT: process.env.PG_PORT ?? "5432",
               PG_USER: process.env.PG_USER ?? "",
-              PG_PASSWORD: process.env.PG_PASSWORD ?? "",
               PG_DATABASE: process.env.PG_DATABASE ?? "boost",
               EVENTS_QUEUE_URL: eventsQ.queueUrl,
-              JWT_SECRET: process.env.JWT_SECRET ?? "",
-              GOOGLE_FONTS_API_KEY: process.env.GOOGLE_FONTS_API_KEY ?? "",
-              RESEND_API_KEY: process.env.RESEND_API_KEY ?? "",
               NEXT_PUBLIC_APEX_DOMAIN: apexForEnv,
               ASSETS_BUCKET_NAME: assetsBucket.bucketName,
               RATE_LIMIT_TABLE_NAME: "boost-global-rate-limit",
               DISABLE_ENGAGEMENT_NOTIFICATIONS: "false",
               LOG_LEVEL: process.env.LOG_LEVEL ?? (stage === "prod" ? "info" : "debug"),
               SNS_ALERT_TOPIC_ARN: Fn.importValue(`AlertTopicArn-${stage}`),
-              PROGRAM_SCRAPER_QUEUE_URL: `https://sqs.us-east-1.amazonaws.com/643067045673/program-scraper-jobs-${stage.toLowerCase()}`,
+              PROGRAM_SCRAPER_QUEUE_URL: `https://sqs.us-east-1.amazonaws.com/643067045673/program-scraper-jobs-${stageLower}`,
             },
+            secrets: webTaskSecrets,
           },
         },
       },
