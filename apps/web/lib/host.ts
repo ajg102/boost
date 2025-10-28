@@ -106,6 +106,9 @@ export function resolveHost(request: NextRequest): ResolvedHost {
     request.headers.get("host") ||
     "";
   console.log(`Input host: ${inputHost}`);
+  console.log(`Request protocol: ${request.nextUrl.protocol}`);
+  console.log(`X-Forwarded-Proto: ${request.headers.get("x-forwarded-proto")}`);
+  console.log(`CloudFront-Viewer-Protocol: ${request.headers.get("cloudfront-viewer-protocol")}`);
   let host = inputHost.trim().toLowerCase();
   if (!host) throw new UnknownHostError(inputHost);
   if (host.endsWith(".")) host = host.slice(0, -1);
@@ -145,6 +148,24 @@ export function resolveHost(request: NextRequest): ResolvedHost {
         const tenantSlug = !subdomain || firstLabel === "www" ? null : firstLabel;
         const cookieDomain = `.${apex}`;
 
+        // Determine correct protocol for external URLs
+        const getExternalProtocol = () => {
+          const forwardedProto = request.headers.get("x-forwarded-proto");
+          if (forwardedProto) {
+            return forwardedProto.split(",")[0].trim() + ":";
+          }
+          const viewerProto = request.headers.get("cloudfront-viewer-protocol");
+          if (viewerProto) {
+            return viewerProto + ":";
+          }
+          if (apex.includes("getboost.tech")) {
+            return "https:";
+          }
+          return request.nextUrl.protocol;
+        };
+
+        const externalProtocol = getExternalProtocol();
+
         return {
           host: originalHostLower,
           apex,
@@ -153,8 +174,8 @@ export function resolveHost(request: NextRequest): ResolvedHost {
           tenantSlug,
           cookieDomain,
           env: envForApex(apex),
-          href: `${request.nextUrl.protocol}//${originalHostLower}${request.nextUrl.pathname}${request.nextUrl.search}`,
-          origin: `${request.nextUrl.protocol}//${originalHostLower}`,
+          href: `${externalProtocol}//${originalHostLower}${request.nextUrl.pathname}${request.nextUrl.search}`,
+          origin: `${externalProtocol}//${originalHostLower}`,
           pathname: request.nextUrl.pathname,
           searchParams: request.nextUrl.searchParams,
         };
@@ -211,6 +232,32 @@ export function resolveHost(request: NextRequest): ResolvedHost {
 
   const cookieDomain = `.${apex}`; // domain cookie to share across subdomains
 
+  // Determine the correct protocol for external URLs
+  // In Fargate behind ALB, requests come in as http internally but should be https externally
+  const getExternalProtocol = () => {
+    // Check for forwarded protocol headers (ALB/CloudFront)
+    const forwardedProto = request.headers.get("x-forwarded-proto");
+    if (forwardedProto) {
+      return forwardedProto.split(",")[0].trim() + ":";
+    }
+
+    // Check for CloudFront viewer protocol
+    const viewerProto = request.headers.get("cloudfront-viewer-protocol");
+    if (viewerProto) {
+      return viewerProto + ":";
+    }
+
+    // For production domains, always use https
+    if (apex.includes("getboost.tech")) {
+      return "https:";
+    }
+
+    // Fall back to request protocol for localhost
+    return request.nextUrl.protocol;
+  };
+
+  const externalProtocol = getExternalProtocol();
+
   return {
     host,
     apex,
@@ -219,8 +266,8 @@ export function resolveHost(request: NextRequest): ResolvedHost {
     tenantSlug,
     cookieDomain,
     env: envForApex(apex),
-    href: `${request.nextUrl.protocol}//${host}${request.nextUrl.pathname}${request.nextUrl.search}`,
-    origin: `${request.nextUrl.protocol}//${host}`,
+    href: `${externalProtocol}//${host}${request.nextUrl.pathname}${request.nextUrl.search}`,
+    origin: `${externalProtocol}//${host}`,
     pathname: request.nextUrl.pathname,
     searchParams: request.nextUrl.searchParams,
   };
