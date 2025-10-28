@@ -128,7 +128,6 @@ export class AppStack extends Stack {
 
     const eventsConsumer = new lambdaNode.NodejsFunction(this, `EventsConsumer-${stage}`, {
       entry: path.join(__dirname, "..", "..", "..", "apps", "metrics-worker", "index.ts"),
-      depsLockFilePath: path.join(__dirname, "..", "..", "..", "pnpm-lock.yaml"),
       runtime: lambda.Runtime.NODEJS_20_X,
       functionName: `${PREFIX}-events-consumer-${stage.toLowerCase()}`,
       memorySize: 512,
@@ -136,7 +135,24 @@ export class AppStack extends Stack {
       vpc,
       securityGroups: [appSg],
       bundling: {
-        externalModules: [],
+        // Only bundle what's actually imported by the worker
+        externalModules: [
+          // Database drivers that aren't needed for PostgreSQL-only Lambda
+          "mysql2",
+          "better-sqlite3",
+          "pg-query-stream",
+          "oracledb",
+          "mysql",
+          "tedious",
+          "sqlite3",
+          // Exclude web app dependencies
+          "@boost/web",
+          "@boost/infra",
+          "next",
+          "react",
+          "react-dom",
+          "turbo",
+        ],
         minify: false,
         target: "node20",
         tsconfig: path.join(__dirname, "..", "..", "..", "apps", "metrics-worker", "tsconfig.json"),
