@@ -86,6 +86,9 @@ jobs:
           -a "node dist/bin/infra.js"
           --require-approval never
           --cloudformation-execution-role-arn arn:aws:iam::643067045673:role/CfnExecRole-dev
+          --parameters DbPasswordValue-dev="${{ secrets.PG_PASSWORD }}"
+          --parameters JwtSecretValue-dev="${{ secrets.JWT_SECRET }}"
+          --parameters AuthSecretValue-dev="${{ secrets.AUTH_SECRET }}"
           -c stage=${{ env.STAGE }}
 
       - name: Outputs → file
