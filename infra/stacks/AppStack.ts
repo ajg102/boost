@@ -319,6 +319,7 @@ function handler(event) {
               PG_PASSWORD: ecs.Secret.fromSsmParameter(params.pgPasswordParam),
               JWT_SECRET: ecs.Secret.fromSsmParameter(params.jwtSecretParam),
               AUTH_SECRET: ecs.Secret.fromSsmParameter(params.authSecretParam),
+              RESEND_API_KEY: ecs.Secret.fromSsmParameter(params.resendApiKeyParam),
             },
             logDriver: logDriver,
           },
@@ -343,10 +344,11 @@ function handler(event) {
     params.pgPasswordParam.grantRead(execRole);
     params.jwtSecretParam.grantRead(execRole);
     params.authSecretParam.grantRead(execRole);
+    params.resendApiKeyParam.grantRead(execRole);
     params.pgPasswordParam.grantRead(serviceTaskRole);
     params.jwtSecretParam.grantRead(serviceTaskRole);
     params.authSecretParam.grantRead(serviceTaskRole);
-
+    params.resendApiKeyParam.grantRead(serviceTaskRole);
     // Allow server to send to eventsQ and Bedrock (your earlier perms)
     eventsQ.grantSendMessages(serviceTaskRole);
     serviceTaskRole.addToPrincipalPolicy(

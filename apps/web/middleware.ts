@@ -21,7 +21,6 @@ export default async function middleware(req: NextRequest) {
   let resolved: ResolvedHost;
   try {
     resolved = resolveHost(req);
-    console.log(JSON.stringify(resolved, null, 2));
   } catch (error) {
     // If host resolution fails, log the error and handle gracefully
     console.error("Middleware host resolution failed:", error);

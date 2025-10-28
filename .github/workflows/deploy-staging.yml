@@ -86,6 +86,7 @@ jobs:
           --parameters PgPasswordValueSTG="${{ secrets.PG_PASSWORD }}"
           --parameters JwtSecretValueSTG="${{ secrets.JWT_SECRET }}"
           --parameters AuthSecretValueSTG="${{ secrets.AUTH_SECRET }}"
+          --parameters ResendApiKeyValueSTG="${{ secrets.RESEND_API_KEY }}"
           --cloudformation-execution-role-arn arn:aws:iam::643067045673:role/CfnExecRole-stg
           -c stage=${{ env.STAGE }}
 

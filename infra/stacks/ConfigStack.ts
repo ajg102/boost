@@ -12,6 +12,7 @@ export class ConfigParams extends Construct {
   readonly pgPasswordParam: ssm.IStringParameter;
   readonly jwtSecretParam: ssm.IStringParameter;
   readonly authSecretParam: ssm.IStringParameter;
+  readonly resendApiKeyParam: ssm.IStringParameter;
 
   constructor(scope: Construct, id: string, stage: "dev" | "stg" | "prod") {
     super(scope, id);
@@ -35,6 +36,12 @@ export class ConfigParams extends Construct {
       description: `NextAuth secret (${stage})`,
     });
     authSecret.overrideLogicalId(`AuthSecretValue${stage.toUpperCase()}`);
+    const resendApiKey = new cdk.CfnParameter(this, `ResendApiKeyValue${stage.toUpperCase()}`, {
+      type: "String",
+      noEcho: true,
+      description: `Resend API key (${stage})`,
+    });
+    resendApiKey.overrideLogicalId(`ResendApiKeyValue${stage.toUpperCase()}`);
     this.pgPasswordParam = new ssm.StringParameter(this, `PgPasswordParam${stage.toUpperCase()}`, {
       parameterName: ssmPath(stage, "database/pg-password"),
       stringValue: pgPassword.valueAsString,
@@ -49,5 +56,14 @@ export class ConfigParams extends Construct {
       parameterName: ssmPath(stage, "web/auth-secret"),
       stringValue: authSecret.valueAsString,
     });
+
+    this.resendApiKeyParam = new ssm.StringParameter(
+      this,
+      `ResendApiKeyParam${stage.toUpperCase()}`,
+      {
+        parameterName: ssmPath(stage, "web/resend-api-key"),
+        stringValue: resendApiKey.valueAsString,
+      }
+    );
   }
 }

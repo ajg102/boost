@@ -97,6 +97,7 @@ jobs:
           --parameters PgPasswordValueDEV="${{ secrets.PG_PASSWORD }}"
           --parameters JwtSecretValueDEV="${{ secrets.JWT_SECRET }}"
           --parameters AuthSecretValueDEV="${{ secrets.AUTH_SECRET }}"
+          --parameters ResendApiKeyValueDEV="${{ secrets.RESEND_API_KEY }}"
           -c stage=${{ env.STAGE }}
 
       - name: Outputs → file
