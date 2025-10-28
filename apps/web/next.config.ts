@@ -10,7 +10,15 @@ const nextConfig: NextConfig = {
   ],
   poweredByHeader: false,
   output: "standalone",
-  serverExternalPackages: ["knex", "pg", "bcryptjs", "jsonwebtoken", "@aws-sdk/client-sqs", "fs"],
+  serverExternalPackages: [
+    "knex",
+    "pg",
+    "bcryptjs",
+    "jsonwebtoken",
+    "@aws-sdk/client-sqs",
+    "fs",
+    "pg-query-stream",
+  ],
 };
 
 export default nextConfig;
