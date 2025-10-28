@@ -21,6 +21,12 @@ interface JourneyFiltersProps {
   currentFilters: JourneySessionsFilters;
 }
 
+/**
+ * Renders a collapsible filter panel for journey sessions with controls for tenant, start date, end date, and result limit, and syncs selections to URL query parameters.
+ *
+ * @param currentFilters - Current filter values used to initialize the controls (`tenantId`, `startDate`, `endDate`, and `limit`)
+ * @returns The rendered filter UI as a React element
+ */
 export function JourneyFilters({ currentFilters }: JourneyFiltersProps) {
   const router = useRouter();
   const searchParams = useSearchParams();

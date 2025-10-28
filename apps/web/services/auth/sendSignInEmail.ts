@@ -3,6 +3,15 @@ import MagicLinkEmail from "emails/magic-link-signin";
 import { EmailProviderSendVerificationRequestParams } from "next-auth/providers/email";
 import { Resend } from "resend";
 
+/**
+ * Sends a sign-in (magic link) email to the given identifier.
+ *
+ * @param params - Parameters for sending the verification email.
+ * @param params.identifier - Recipient email address.
+ * @param params.url - The sign-in link included in the email.
+ * @param params.expires - Expiration time used to compute a human-readable expiry message.
+ * @throws Error when sending the email fails.
+ */
 export async function sendVerificationRequest(params: EmailProviderSendVerificationRequestParams) {
   const { identifier, url, provider, theme, expires, token } = params;
   const { host } = new URL(url);

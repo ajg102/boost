@@ -57,12 +57,12 @@ interface ResultsDisplayProps {
 }
 
 /**
- * Render the full results view for a completed assessment, including prioritized recommendations, action items, milestones, and a final call-to-action or engagement status.
+ * Display the completed assessment results, including prioritized recommendations, action items, milestones, and a PDF download control.
  *
- * @param recommendations - Array of recommendation objects; each item includes rank, title, summary, reasons_json, and optional program fields (program_id, program_name, program_summary, program_metadata).
- * @param todos - Array of action-item objects to display under "Your Action Items".
- * @param milestones - Array of milestone objects to display under "Upcoming Milestones".
- * @returns A React element containing the complete results display.
+ * @param recommendations - Recommendations with priority (`rank`), title, summary, `reasons_json`, and optional related `program` data.
+ * @param todos - Action items to show under "Your Action Items", including `rank`, title, description, and optional `due_at`.
+ * @param milestones - Milestones to show under "Upcoming Milestones", including title, summary, and optional `target_at`.
+ * @returns A React element rendering the complete results view for the assessment.
  */
 export function ResultsDisplay({ recommendations, todos, milestones }: ResultsDisplayProps) {
   const pdfRef = useRef<HTMLDivElement>(null);

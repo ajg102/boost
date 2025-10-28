@@ -14,16 +14,18 @@ import {
 } from "./ui/dropdown-menu";
 
 /**
- * Clear the anonymous cookie to prevent automatic re-signin
+ * Prevents automatic re-sign-in by removing the anonymous session cookie.
+ *
+ * Clears the cookie identified by `ANONYMOUS_COOKIE_NAME` so the client will no longer attempt anonymous sign-in.
  */
 function clearAnonymousCookie() {
   document.cookie = `${ANONYMOUS_COOKIE_NAME}=; Path=/; SameSite=Lax; Max-Age=0;`;
 }
 
 /**
- * Render a profile action button that shows a Sign In link for anonymous or unauthenticated users and an avatar dropdown for authenticated users.
+ * Render a profile action control that shows a Sign In link for anonymous or unauthenticated users, or an avatar dropdown for authenticated users.
  *
- * The avatar dropdown displays the user's email (or "No email"), an "Account" label, a "My Account" link, and a "Sign out" action that triggers signOut({ redirectTo: "/" }).
+ * The avatar dropdown shows the user's email (or "No email"), a "My Account" link, and a "Sign out" action that clears the anonymous cookie and signs the user out.
  *
  * @returns A React element: a Sign In button when there is no session or the user is anonymous; otherwise an avatar button that opens the account dropdown described above.
  */

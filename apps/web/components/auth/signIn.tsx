@@ -22,11 +22,11 @@ const signInSchema = z.object({
 type SignInFormData = z.infer<typeof signInSchema>;
 
 /**
- * Render a validated, email-only sign-in form that sends a sign-in link and shows a post-submission confirmation.
+ * Render an email-only sign-in form that submits an address to request a sign-in link.
  *
- * Reads `sId`, `returnUrl`, and `kickoff` from the URL search params (defaults `returnUrl` to `/results/${sId}/engagement` when `sId` is present), submits the email along with `sessionId`, `returnUrl`, and a boolean `kickoff` flag, and displays a consistent success message regardless of whether the email exists to prevent enumeration.
+ * Reads `journeyId`, `returnUrl`, and `kickoff` from URL search params to determine the post-sign-in destination, validates the email, submits the address to request a sign-in link, and surfaces any server-side error message inline.
  *
- * @returns A JSX element containing the sign-in form UI or the post-submission confirmation view.
+ * @returns A JSX element containing the sign-in form UI
  */
 export function SignInForm() {
   const searchParams = useSearchParams();

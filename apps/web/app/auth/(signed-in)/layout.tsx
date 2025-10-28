@@ -1,13 +1,10 @@
 import NavBar from "components/marketing/NavBar";
 
 /**
- * Layout for signed-in pages that includes the main navigation header.
- * 
- * This layout provides a consistent header across all authenticated user pages
- * including the account dashboard and other signed-in user experiences.
- * 
- * @param children - The page content to render below the header
- * @returns A layout with navigation header and page content
+ * Provide a consistent signed-in page layout that renders the main navigation header above page content.
+ *
+ * @param children - Page content rendered below the navigation header
+ * @returns A React element that displays the navigation header above the provided `children`
  */
 export default function SignedInLayout({ children }: { children: React.ReactNode }) {
   return (

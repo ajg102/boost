@@ -3,17 +3,13 @@ import { JourneySessionId } from "@boost/types";
 import { checkS3ObjectExists, getS3PresignedUrl } from "services/aws/s3";
 
 /**
- * Generate a presigned S3 URL for a journey's results PDF.
+ * Produce a presigned S3 URL for a journey's results PDF.
  *
- * Uses the ASSETS_BUCKET_NAME environment variable and the key `journeys/{journeySessionId}/results.pdf`.
- * The function verifies the object exists in S3 before requesting a presigned URL.
+ * Verifies the PDF exists in the configured assets S3 bucket before requesting a presigned URL.
  *
- * @param journeySessionId - Journey session identifier used to build the S3 key
- * @param expiresIn - URL expiry time in seconds (default: 3600)
- * @returns An object with `success: true` and `url` when a presigned URL was generated;
- *          on failure returns `success: false` and an `error` message. Common error messages:
- *          - "S3 bucket not configured" (missing ASSETS_BUCKET_NAME)
- *          - "PDF not found in S3" (object does not exist)
+ * @param journeySessionId - Identifier for the journey session; used to locate the PDF at `journeys/{journeySessionId}/results.pdf`
+ * @param expiresIn - Expiry time in seconds for the presigned URL (default: 3600)
+ * @returns `{ success: true, url }` when a presigned URL was generated; `{ success: false, error }` otherwise
  */
 export async function getPDFPresignedUrl({
   journeySessionId,

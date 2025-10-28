@@ -7,14 +7,11 @@ import { getPDFPresignedUrl } from "services/pdf/getDownloadUrl";
 import getPdfData from "services/pdf/getPdfData";
 
 /**
- * Generate a personalized journey PDF for the specified session and return it or redirect to an existing presigned URL.
+ * Serve a journey session's PDF by redirecting to a presigned URL when available or generating and returning the PDF.
  *
- * Resolves the tenant, validates that the session belongs to that tenant, fetches all data required to render the journey,
- * attempts to redirect to a presigned S3 PDF URL if available, and otherwise renders the PDF on-the-fly using the tenant's theme.
- *
- * @param req - Incoming Next.js request used to resolve tenant and cookies
- * @param params - A Promise resolving to an object with `journeyId`
- * @returns A NextResponse that redirects to a presigned PDF URL if available, or contains the generated PDF with appropriate headers; on failure, a JSON NextResponse with an error payload
+ * @param req - The incoming Next.js request used to resolve authentication and tenant context
+ * @param params - A Promise resolving to an object containing `journeyId`, the ID of the journey session to serve
+ * @returns A NextResponse that redirects to a presigned PDF URL if available, or contains the generated PDF with appropriate headers; on failure returns a JSON error response describing the problem
  */
 export async function GET(
   req: NextRequest,
@@ -72,6 +69,11 @@ export async function GET(
   }
 }
 
+/**
+ * Responds to HEAD requests with HTTP 200 and disables caching.
+ *
+ * @returns A Response with status 200 and a `cache-control: no-store` header.
+ */
 export async function HEAD() {
   return new Response(null, { status: 200, headers: { "cache-control": "no-store" } });
 }

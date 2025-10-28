@@ -3,6 +3,14 @@ import { Button } from "components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "components/ui/card";
 import { useRouter } from "next/navigation";
 
+/**
+ * Renders a centered verification page that informs the user a sign-in link was emailed.
+ *
+ * Displays a success icon, title "Check Your Email", explanatory text, and a full-width
+ * "Try Again" button that navigates back to the sign-in page.
+ *
+ * @returns A React element representing the verify-request page layout.
+ */
 function VerifyRequestPage() {
   const router = useRouter();
   return (

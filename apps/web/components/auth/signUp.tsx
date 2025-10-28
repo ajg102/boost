@@ -82,13 +82,11 @@ const sampleCheckpoints = [
 ];
 
 /**
- * Render the account creation form, validate input, submit the form to create an account, and handle success/error outcomes.
+ * Render the account creation form and handle sign-up submission.
  *
- * Reads `journeyId`, `returnUrl`, and `kickoff` from the URL search parameters and computes a fallback `returnUrl` of `/results/{journeyId}/engagement` when `journeyId` is present or `/account` otherwise.
+ * Validates user input, calls `signUp` with the form data, displays a toast with the error message if sign-up fails, and on success navigates to the raw `returnUrl` query parameter when present or to `/`.
  *
- * Submission calls the `signUp` action with the form data; on error it displays a toast with the error message. Successful submissions currently do not perform client-side navigation.
- *
- * @returns The account creation form UI as a JSX element.
+ * @returns The account creation UI as a JSX element.
  */
 export function CreateAccountForm() {
   const router = useRouter();

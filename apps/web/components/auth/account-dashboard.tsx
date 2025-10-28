@@ -14,6 +14,17 @@ interface AccountDashboardProps {
   stats: UserSubmissionStats;
 }
 
+/**
+ * Renders the account dashboard showing submission statistics and a table of user submissions.
+ *
+ * The component displays summary cards (total submissions, completed, average completion time),
+ * a paginated-style submissions table with status icons and badges, and actions for completed
+ * submissions including viewing results and downloading a PDF. It manages per-journey PDF
+ * generation/download state and surfaces success/error feedback via toasts.
+ *
+ * @param stats - UserSubmissionStats used to populate the summary cards and submissions table
+ * @returns The dashboard UI with summary cards, a submissions table, and action buttons for each submission
+ */
 export function AccountDashboard({ stats }: AccountDashboardProps) {
   const [downloadingPdfs, setDownloadingPdfs] = useState<Set<string>>(new Set());
 

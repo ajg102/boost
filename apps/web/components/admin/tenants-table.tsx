@@ -35,6 +35,12 @@ interface TenantsTableProps {
   tenants: TenantWithMeta[];
 }
 
+/**
+ * Render an interactive, paginated table of tenants with sorting, filtering, column visibility, selection, and per-row actions.
+ *
+ * @param tenants - The list of tenants (including metadata) to display in the table.
+ * @returns The rendered tenants table component.
+ */
 export function TenantsTable({ tenants }: TenantsTableProps) {
   const router = useRouter();
   const [sorting, setSorting] = useState<SortingState>([]);

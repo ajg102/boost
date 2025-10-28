@@ -10,6 +10,11 @@ export async function GET(_request: Request) {
   return new Response("OK");
 }
 
+/**
+ * Responds to a health-check HEAD request with a 200 status and no body.
+ *
+ * @returns A `Response` with status `200` and header `cache-control: no-store`
+ */
 export async function HEAD() {
   return new Response(null, { status: 200, headers: { "cache-control": "no-store" } });
 }

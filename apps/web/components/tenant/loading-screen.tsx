@@ -5,12 +5,11 @@ import { Brain, Check, Lightbulb, Loader2, Rocket, Sparkles } from "lucide-react
 import { useEffect, useState } from "react";
 
 /**
- * Centered loading screen that visualizes a three-step progress sequence.
+ * Renders a centered loading screen that visualizes a three-step progress sequence: Processing, Identifying, and Generating.
  *
- * Displays progressive status for "Processing", "Identifying", and "Generating" with per-step loading and completion states.
- * The progress animation is simulated via timeouts and cleaned up on unmount.
+ * The component simulates step progression with staggered timeouts and updates per-step loading and completion states; scheduled timers are cleared on unmount.
  *
- * @returns A JSX element rendering the loading UI.
+ * @returns The loading UI as a JSX element.
  */
 export function LoadingScreen() {
   // Progressive loading states

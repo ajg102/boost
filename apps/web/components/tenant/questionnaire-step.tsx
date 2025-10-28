@@ -31,19 +31,18 @@ interface QuestionnaireStepProps {
 }
 
 /**
- * Render a single questionnaire step containing the configured form field and navigation controls.
+ * Renders a single questionnaire step or a summary review step with navigation controls.
  *
- * @param field - Field configuration to render (label, placeholder, required, etc.). Uses `field.question_key` for form binding when present, falling back to `field.id`.
- * @param onNext - Callback invoked after successful validation to advance to the next step.
- * @param onPrevious - Callback invoked when the Previous button is clicked.
- * @param onSave - Optional callback for persisting progress without navigation (accepted but not used internally by this component).
- * @param onComplete - Optional callback invoked after successful validation when this is the last step.
- * @param isSubmitting - When true, navigation controls are disabled and the primary action reflects a busy state.
- * @param canGoPrevious - Controls whether the Previous button is enabled.
- * @param isLastStep - When true, the primary action is labeled "Complete" and invokes `onComplete`; otherwise it advances via `onNext`.
- * @param error - Optional external error message supplied by the parent (this component does not render the error).
- * @param goToField - Callback invoked when a field is clicked in the summary step.
- * @returns The rendered questionnaire step element.
+ * @param field - Field configuration; prefers `field.question_key` for form binding and falls back to `field.id`.
+ * @param onNext - Called after the active field validates to advance to the next step.
+ * @param onPrevious - Called when the Previous action is invoked.
+ * @param onComplete - Called when the user submits the summary/review step.
+ * @param isSubmitting - When true, disables navigation controls and indicates a busy state.
+ * @param canGoPrevious - Controls whether the Previous action is enabled.
+ * @param isSummaryStep - When true, renders the summary/review UI using `allFields`.
+ * @param allFields - List of all form fields used to populate the summary view.
+ * @param goToField - Called with a field index when a summary item is clicked to navigate to that field.
+ * @returns A React element representing the configured questionnaire step or the summary review.
  */
 export function QuestionnaireStep({
   field,

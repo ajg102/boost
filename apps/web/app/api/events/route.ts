@@ -11,15 +11,11 @@ const sqs = new SQSClient({
 });
 
 /**
- * HTTP POST handler that enqueues one or more event objects to an AWS SQS queue.
+ * Enqueues one or more event objects to an AWS SQS queue.
  *
- * Accepts a JSON body (either a single event or an array of events), normalizes it to an array,
- * and sends the events in SQS batch requests (up to 10 entries per batch). Each SQS message
- * contains session_id, user_id, name (defaults to "event"), props_json, and ts (defaults to now).
+ * Normalizes the JSON request body (single event or array) into batches of up to 10 SQS entries and sends them with session and user metadata.
  *
- * Requires the EVENTS_QUEUE_URL environment variable to be set. Returns a JSON NextResponse with
- * { ok: true, enqueued } on success where `enqueued` is the number of messages successfully sent.
- * On failure it returns { ok: false, error } with an appropriate HTTP status (400 or 500).
+ * @returns A JSON object: `{ ok: true, enqueued }` where `enqueued` is the number of messages successfully sent; or `{ ok: false, error }` on failure.
  */
 export async function POST(req: NextRequest) {
   try {
@@ -76,6 +72,11 @@ export async function POST(req: NextRequest) {
   }
 }
 
+/**
+ * Responds to HEAD requests with a 200 status and prevents caching.
+ *
+ * @returns A Response with HTTP status 200 and a `cache-control: no-store` header.
+ */
 export async function HEAD() {
   return new Response(null, { status: 200, headers: { "cache-control": "no-store" } });
 }

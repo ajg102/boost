@@ -32,14 +32,11 @@ interface FloatingBugReportProps {
 }
 
 /**
- * Render a floating bug report button that opens a dialog for submitting bug reports.
+ * Renders a floating button that opens a dialog for submitting bug reports.
  *
- * The dialog validates input length, sends the report to /api/bug-report with the message,
- * user agent, and current URL, and shows a temporary success state on completion.
- *
- * Keyboard shortcuts:
- * - Open dialog: Ctrl/Cmd + Shift + B
- * - Submit from textarea: Ctrl/Cmd + Enter
+ * The dialog validates the message length, posts the trimmed message along with the user's
+ * userAgent and current URL to /api/bug-report, and shows a temporary success state on completion.
+ * Keyboard shortcuts: open with Ctrl/Cmd + Shift + B, submit from the textarea with Ctrl/Cmd + Enter.
  *
  * @param className - Optional additional CSS class names applied to the fixed container
  * @returns The floating bug report UI (button trigger and dialog content)

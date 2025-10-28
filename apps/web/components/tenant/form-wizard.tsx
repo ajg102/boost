@@ -16,6 +16,16 @@ type TenantFormWizardProps = {
   initialAnswers: Record<string, unknown>;
 };
 
+/**
+ * Render and manage a multi-step tenant intake form with per-field autosave, deep-linking, and a summary/completion flow.
+ *
+ * The component initializes form state from `intakeForm` and `initialAnswers`, keeps URL query `q` (and `summary`) in sync for deep-linking,
+ * auto-saves changed fields to the server when advancing, supports navigating between questions, and triggers a final generation/submit step.
+ *
+ * @param intakeForm - The form definition containing ordered `questions` and an `id` used for per-field saves
+ * @param initialAnswers - An object mapping question keys to existing answers; used to populate initial form values
+ * @returns The TenantFormWizard UI component as a React element
+ */
 function TenantFormWizard({ intakeForm, initialAnswers }: TenantFormWizardProps) {
   const total = intakeForm.questions.length;
   const searchParams = useSearchParams();

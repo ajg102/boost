@@ -17,6 +17,16 @@ interface PDFViewerProps {
   children: React.ReactNode;
 }
 
+/**
+ * Renders a clickable trigger that opens a modal dialog to fetch and display a journey PDF, with download and "open in new tab" actions.
+ *
+ * Fetches the PDF from /api/journeys/{journeyId}/pdf-url, shows loading and error states, displays the PDF in an iframe when available, and cleans up temporary blob URLs after use.
+ *
+ * @param journeyId - The ID of the journey whose PDF report will be fetched and displayed
+ * @param fileName - Optional filename to use when downloading the PDF; if omitted a default name derived from `journeyId` is used
+ * @param children - Clickable element(s) that act as the trigger to open the PDF viewer dialog
+ * @returns A React element containing the trigger and the modal PDF viewer with action buttons
+ */
 export function PDFViewer({ journeyId, fileName, children }: PDFViewerProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);

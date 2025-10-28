@@ -2,8 +2,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "compo
 import { ArrowRight, Loader2 } from "lucide-react";
 
 /**
- * Loading component that displays while the tenant page is being streamed.
- * Shows a clean loading state while redirecting to the intake page.
+ * Displays a centered loading card indicating redirection to the intake form.
+ *
+ * Renders a full-screen container with a centered Card showing a spinner, the
+ * title "Redirecting to Intake", a description "Taking you to the intake form...",
+ * and a pulsing arrow with "Please wait".
  */
 export default function Loading() {
   return (

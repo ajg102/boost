@@ -19,6 +19,14 @@ interface ROICalculation {
   complexity: number;
 }
 
+/**
+ * Render the ROI Calculator page UI for entering metrics and viewing calculated ROI.
+ *
+ * Initializes inputs from ROI_CONFIG defaults, computes ROI when the user clicks
+ * "Calculate ROI", and displays calculated metrics or a prompt when no results exist.
+ *
+ * @returns The ROI Calculator page as a JSX element
+ */
 export default function ROICalculatorPage() {
   const [entrepreneursPerMonth, setEntrepreneursPerMonth] = useState<number>(
     ROI_CONFIG.DEFAULT_VALUES.ENTREPRENEURS_PER_MONTH

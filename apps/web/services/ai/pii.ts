@@ -10,12 +10,25 @@ const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
 
 const URL_RE = /\b(?:(?:https?:\/\/|www\.)[^\s<>()"'`]+)\b/g;
 
+/**
+ * Redacts sequences in a string that resemble phone numbers.
+ *
+ * @param text - The input string to scrub for phone-like digit sequences.
+ * @returns The input string with phone-like digit sequences replaced by "[redacted-phone]".
+ */
 function scrubPhones(text: string): string {
   // Replace digit sequences that look like phone numbers (10+ digits total after stripping separators)
   // Avoids killing ordinary numbers <10 digits.
   return text.replace(/(?:(?:\+?\d{1,3}[\s().-]*)?(?:\d[\s().-]*){10,})/g, "[redacted-phone]");
 }
 
+/**
+ * Scrub personally identifiable information from a plain text string according to preferences.
+ *
+ * @param text - The input string to be scanned and redacted
+ * @param prefs - Preferences that enable which PII types to remove (emails, URLs, phones)
+ * @returns The input text with matched emails replaced by "[redacted-email]", URLs replaced by "[redacted-url]", and phone-like digit sequences replaced by "[redacted-phone]" as enabled in `prefs`
+ */
 export function scrubText(text: string, prefs: PiiPrefs): string {
   let t = text;
   if (prefs?.strip_emails) t = t.replace(EMAIL_RE, "[redacted-email]");
@@ -24,6 +37,13 @@ export function scrubText(text: string, prefs: PiiPrefs): string {
   return t;
 }
 
+/**
+ * Recursively redacts personally identifiable information from JSON-like values according to the given preferences.
+ *
+ * @param value - Any value to scrub. Strings are sanitized, arrays are mapped and plain objects are traversed recursively; Date, RegExp, non-plain objects, and primitive wrapper instances are returned unchanged.
+ * @param prefs - Preference flags controlling which types of PII to remove (`strip_emails`, `strip_urls`, `strip_phones`).
+ * @returns The input value with PII redacted per `prefs`. Arrays and plain objects are returned as new scrubbed copies; other values are returned unchanged.
+ */
 export function scrubJson<T>(value: T, prefs: PiiPrefs): T {
   if (value == null) return value;
   if (typeof value === "string") return scrubText(value, prefs) as unknown as T;
@@ -58,7 +78,16 @@ export function scrubJson<T>(value: T, prefs: PiiPrefs): T {
   return value;
 }
 
-// Specifically scrub `journeys_answer_v` rows (value_text and/or answer_json).
+/**
+ * Sanitize an array of journey answer rows by redacting configured PII and removing timestamps.
+ *
+ * Each row is shallow-cloned; if a row has `value_json`, it is recursively scrubbed according to `prefs`.
+ * The `created_at` and `updated_at` properties are removed from each returned row for deterministic hashing.
+ *
+ * @param answers - Array of journey answer rows (objects) to sanitize
+ * @param prefs - PII scrubber preferences that control which types of PII to remove
+ * @returns A new array containing sanitized shallow copies of the input rows
+ */
 export function scrubFormAnswers(answers: Array<Record<string, any>>, prefs: PiiPrefs) {
   return answers.map((row) => {
     const copy = { ...row };

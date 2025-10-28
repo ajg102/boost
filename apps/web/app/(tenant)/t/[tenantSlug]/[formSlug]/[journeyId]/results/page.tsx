@@ -19,12 +19,12 @@ interface ResultsPageProps {
 }
 
 /**
- * Render the results view for a journey.
+ * Render the journey results page for a completed session.
  *
- * Fetches the journey session and tenant, loads recommendations, todos, and checkpoints for that journey, and renders the ResultsDisplay component with the retrieved datasets. If no journey is found for the given `journeyId`, `notFound()` is invoked to trigger a 404 page.
+ * Loads tenant and completed journey session for the authenticated user; if the tenant or session is missing, calls `notFound()` to trigger a 404. Fetches recommendations, todos, milestones, and current program versions, enriches recommendations with their program data, and renders the ResultsDisplay component.
  *
- * @param params - A promise resolving to route params that include `tenant` and `journeyId`
- * @returns The ResultsDisplay React element populated with `recommendations`, `todos`, `checkpoints`, and `journeyId`
+ * @param params - A promise resolving to route params containing `tenantSlug` and `journeyId`
+ * @returns The ResultsDisplay React element populated with enriched `recommendations`, `todos`, and `milestones`
  */
 export default async function ResultsPage({ params }: ResultsPageProps) {
   const { journeyId, tenantSlug } = await params;

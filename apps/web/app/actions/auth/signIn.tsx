@@ -5,10 +5,14 @@ import { signIn } from "auth";
 import { safeAction } from "models/error";
 
 /**
- * Initiates an admin sign-in using the provided email and password.
+ * Starts a sign-in flow that sends an authentication email to the specified address and uses an absolute redirect URL.
  *
- * @param data - An object containing `email` and `password` credentials for the admin account
- * @returns The result value produced by the action wrapper
+ * Builds an absolute redirect URL from environment settings and the optional `redirectTo` path, then initiates sign-in via the configured email provider.
+ *
+ * @param data - Object containing sign-in inputs
+ * @param data.email - Recipient email address for the authentication message
+ * @param data.redirectTo - Optional path to redirect to after authentication; defaults to `/`
+ * @returns The value returned by the `safeAction` wrapper
  */
 export async function signInWithEmail(data: { email: string; redirectTo?: string }) {
   return safeAction(async () => {

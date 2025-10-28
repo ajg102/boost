@@ -74,15 +74,11 @@ export function FormField({ field }: FormFieldProps) {
 }
 
 /**
- * Render the appropriate form control JSX for a given field descriptor, wired to react-hook-form handlers.
+ * Renders the form control JSX for a field descriptor and binds it to react-hook-form handlers.
  *
- * Supports field types: FormFieldTypeValues (Input), Textarea (Textarea), Select (Select with options),
- * MultiSelect (stack of Checkbox options managing an array value), Integer (numeric Input converting to Number),
- * and Boolean (single Checkbox labeled "Yes"). Unknown types return null.
- *
- * @param field - Field descriptor (id, type, placeholder, options, required, etc.) that determines which control to render.
- * @param formField - react-hook-form render-prop bindings for this field (value, onChange, etc.); used to bind value and change handlers.
- * @returns The JSX element for the control or `null` if the field type is unrecognized.
+ * @param field - Descriptor for the form field (id, type, placeholder, options, required, etc.) that determines which control to render.
+ * @param formField - react-hook-form render-prop bindings for this field (e.g., `value`, `onChange`, etc.) used to bind control state and events.
+ * @returns The JSX element for the specified control, or `null` if the field type is unrecognized.
  */
 function renderFieldByType(field: DbFormField, formField: any) {
   switch (field.type) {
