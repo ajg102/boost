@@ -80,9 +80,10 @@ export function calculateComplexity(
 export function estimateEmployeeCount(complexity: number, config = ROI_CONFIG): number {
   const { BASE_EMPLOYEE_COUNT, MAX_EMPLOYEE_COUNT } = config;
 
-  // Logarithmic scaling: log(1 + complexity * (max - base)) + base
-  const logScale = Math.log(1 + complexity * (MAX_EMPLOYEE_COUNT - BASE_EMPLOYEE_COUNT));
-  const estimatedCount = BASE_EMPLOYEE_COUNT + logScale;
+  // Normalized logarithmic interpolation: complexity=0 maps to BASE, complexity=1 maps to MAX
+  const scale = MAX_EMPLOYEE_COUNT - BASE_EMPLOYEE_COUNT;
+  const normalizedLog = Math.log(1 + complexity * scale) / Math.log(1 + scale);
+  const estimatedCount = BASE_EMPLOYEE_COUNT + normalizedLog * scale;
 
   return Math.round(estimatedCount);
 }
@@ -99,9 +100,10 @@ export function estimateEmployeeCount(complexity: number, config = ROI_CONFIG): 
 export function calculateHourlyRate(complexity: number, config = ROI_CONFIG): number {
   const { BASE_STAFF_HOURLY_RATE, MAX_STAFF_HOURLY_RATE } = config;
 
-  // Logarithmic scaling: log(1 + complexity * (max - base)) + base
-  const logScale = Math.log(1 + complexity * (MAX_STAFF_HOURLY_RATE - BASE_STAFF_HOURLY_RATE));
-  const hourlyRate = BASE_STAFF_HOURLY_RATE + logScale;
+  // Normalized logarithmic interpolation: complexity=0 maps to BASE, complexity=1 maps to MAX
+  const scale = MAX_STAFF_HOURLY_RATE - BASE_STAFF_HOURLY_RATE;
+  const normalizedLog = Math.log(1 + complexity * scale) / Math.log(1 + scale);
+  const hourlyRate = BASE_STAFF_HOURLY_RATE + normalizedLog * scale;
 
   return Math.round(hourlyRate);
 }

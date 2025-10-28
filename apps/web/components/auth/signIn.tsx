@@ -1,7 +1,6 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 
@@ -23,13 +22,9 @@ type SignInFormData = z.infer<typeof signInSchema>;
 
 /**
  * Render an email-only sign-in form that submits an address to request a sign-in link.
- *
- * Reads `journeyId`, `returnUrl`, and `kickoff` from URL search params to determine the post-sign-in destination, validates the email, submits the address to request a sign-in link, and surfaces any server-side error message inline.
- *
  * @returns A JSX element containing the sign-in form UI
  */
 export function SignInForm() {
-  const searchParams = useSearchParams();
   const [serverError, setServerError] = useState<string | null>(null);
   const form = useForm<SignInFormData>({
     resolver: zodResolver(signInSchema),
@@ -37,11 +32,6 @@ export function SignInForm() {
       email: "",
     },
   });
-
-  const journeyId = searchParams.get("journeyId") ?? undefined;
-  const returnUrl =
-    searchParams.get("returnUrl") ?? (journeyId ? `/results/${journeyId}/engagement` : "/account");
-  const kickoff = searchParams.get("kickoff") ?? "";
 
   const onSubmit = async (data: SignInFormData) => {
     const result = await signInWithEmail(data);
@@ -97,7 +87,7 @@ export function SignInForm() {
                 <p className="text-sm text-muted-foreground">
                   Don't have an account?{" "}
                   <Link
-                    href={`/auth/create-account?${searchParams.toString()}`}
+                    href={`/auth/create-account`}
                     className="text-primary underline hover:no-underline"
                   >
                     Create one

@@ -2,7 +2,7 @@
  * Build a single Anthropic-style user message embedding context, schema, and a response template as JSON.
  *
  * Constructs a single-message payload (role: "user") whose text content concatenates serialized
- * sections: tenant preferences, available programs, form answers, session context, the authoritative
+ * sections: tenant preferences, available programs, form answers, the authoritative
  * response JSON schema, and a required response template example. The template shows the expected
  * top-level keys (recommendations, todos, checkpoints) and example item shapes; the model is asked
  * to "Return ONLY valid JSON matching the schema and the template."
@@ -13,8 +13,6 @@
  * @param tenantPrefs - Tenant-specific preferences included verbatim in the message.
  * @param programs - Array of available program objects included verbatim in the message.
  * @param formAnswers - Array of submitted form answers included verbatim in the message.
- * @param session - Session context; must include `id` and may include `started_at`.
- * @param jsonSchema - Authoritative JSON schema describing the required response structure.
  * @returns An array containing a single user message suitable for Anthropic-style models.
  */
 
