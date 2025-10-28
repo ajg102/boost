@@ -22,6 +22,14 @@ import { ProgramVersion } from "@boost/db";
 import { AiPreferences } from "models/ai-preferences.zod";
 import { RESPONSE_SCHEMA } from "./schemas";
 
+/**
+ * Constructs a single Anthropic-style user message embedding tenant preferences, available programs, form answers, an authoritative response schema, and a filled response template as JSON.
+ *
+ * @param tenantPrefs - The tenant AI preferences to include verbatim in the message payload.
+ * @param programs - The list of program versions to include verbatim in the message payload.
+ * @param formAnswers - An array of form answer records to include verbatim in the message payload.
+ * @returns An array containing one message object with role `"user"` and content holding the assembled text payload.
+ */
 export function buildAnthropicMessagesOneBlock({
   tenantPrefs,
   programs,

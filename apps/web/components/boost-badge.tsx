@@ -4,13 +4,11 @@ import { TrendingUp } from "lucide-react";
 import Link from "next/link";
 
 /**
- * A small fixed badge that links to the Boost website.
+ * Render a fixed bottom-right pill labeled "Powered by Boost" that links to Boost's website.
  *
- * Renders a bottom-right floating pill labeled "Powered by Boost" with an accompanying icon.
- * The badge opens https://getboost.tech in a new tab and includes an accessible `aria-label`
- * indicating it will open in a new tab.
+ * The link opens in a new browser tab and includes an accessible `aria-label` indicating it will open in a new tab.
  *
- * @returns A JSX element containing the floating badge.
+ * @returns A JSX element containing the floating badge
  */
 export function BoostBadge() {
   return (

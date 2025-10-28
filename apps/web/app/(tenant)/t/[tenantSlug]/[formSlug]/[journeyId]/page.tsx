@@ -5,6 +5,15 @@ import { notFound } from "next/navigation";
 import formatAnswer from "services/forms/format-answer";
 import getPublishedFormBySlug from "services/tenants/getPublishedFormBySlug";
 
+/**
+ * Render the tenant's form journey page with initial answers loaded from the user's journey session.
+ *
+ * If the user is unauthenticated, the tenant does not exist, or the requested form is not published,
+ * this function triggers a `notFound()` response.
+ *
+ * @param params - A promise that resolves to route parameters: `{ tenantSlug, formSlug, journeyId }`.
+ * @returns A JSX element that renders the TenantFormWizard for the tenant and form, with `initialAnswers` populated from the user's journey session.
+ */
 async function TenantJourneyPage({
   params,
 }: {

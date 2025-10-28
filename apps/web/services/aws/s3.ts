@@ -11,7 +11,7 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 let s3Client: S3Client | null = null;
 
 /**
- * Return the singleton AWS S3Client, creating it on first call.
+ * Retrieve the shared singleton S3 client, initializing it on first call.
  *
  * The client is configured with the region from `AWS_REGION` (defaults to `"us-east-1"`).
  * If `AWS_PROFILE` is set, credentials are loaded from that profile via `fromIni`.
@@ -117,13 +117,13 @@ export async function getS3PresignedUrl({
 }
 
 /**
- * Check whether an object exists in S3.
+ * Determine whether an object exists in an S3 bucket.
  *
- * Performs a HeadObject request for the given bucket and key.
+ * Returns `{ exists: true }` when the object is present. If the object is missing (HTTP 404 or known not-found error codes/names) returns `{ exists: false }` without an error. For other failures returns `{ exists: false }` and includes an `error` message describing the failure.
  *
- * @param bucketName - S3 bucket name.
- * @param key - Object key (path) within the bucket.
- * @returns An object with `exists: true` if the object is present. If the object is missing (HTTP 404 or known not-found codes/names) returns `exists: false`. For other failures returns `exists: false` and an `error` message describing the failure.
+ * @param bucketName - The name of the S3 bucket containing the object.
+ * @param key - The object key (path) within the bucket.
+ * @returns An object with `exists: true` if the object is present, or `exists: false` if it is missing or an error occurred; `error` is provided only for non-not-found failures.
  */
 export async function checkS3ObjectExists({
   bucketName,

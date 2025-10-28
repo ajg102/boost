@@ -8,6 +8,14 @@ interface JourneyActionsProps {
   journeyId: string;
 }
 
+/**
+ * Render action controls to view, open, and download a journey's PDF.
+ *
+ * Renders a PDF viewer trigger, a button that opens the PDF in a new tab, and a button that downloads the PDF.
+ *
+ * @param journeyId - The journey identifier used to request the PDF from the backend and to generate the downloaded filename
+ * @returns A React element containing the three action controls for the specified journey
+ */
 export function JourneyActions({ journeyId }: JourneyActionsProps) {
   const handleDownload = async () => {
     try {

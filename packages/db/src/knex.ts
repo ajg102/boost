@@ -10,6 +10,16 @@ declare global {
 let registered = false;
 let inflight: Promise<void> | null = null;
 
+/**
+ * Registers PostgreSQL type parsers for `citext` and `citext[]` so they are parsed as text.
+ *
+ * This operation is performed at most once and is safe to call concurrently; if the `citext`
+ * extension is not installed the function becomes a no-op. It configures the scalar `citext`
+ * to use the built-in TEXT parser and configures `citext[]` to parse arrays using the same
+ * element parser.
+ *
+ * @param runQuery - Function that executes the given SQL and returns an object with a `rows` array for the result set
+ */
 async function registerCitextParsers(runQuery: (sql: string) => Promise<{ rows: any[] }>) {
   if (registered) return;
   if (inflight) return inflight;

@@ -25,6 +25,12 @@ type GenerateAndUploadPDFParams = {
   journeySessionId: JourneySessionId;
 };
 
+/**
+ * Generate a PDF for a journey from the provided data and upload it to S3.
+ *
+ * @param params - Input payload containing `formAnswers`, `recommendations`, `todos`, `milestones`, `programs`, `tenant`, optional `tenantBrand`, and `journeySessionId` used to build the PDF content and S3 key/filename.
+ * @returns `success` is `true` and includes `s3Key` and `pdfBuffer` when the PDF was generated and uploaded successfully; otherwise `success` is `false` and `error` contains an error message. 
+ */
 export async function generateAndUploadPDF(
   params: GenerateAndUploadPDFParams
 ): Promise<{ success: boolean; s3Key?: string; error?: string; pdfBuffer?: Buffer }> {

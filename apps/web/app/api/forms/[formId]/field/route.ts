@@ -16,6 +16,13 @@ import normalizeAnswer from "services/forms/normalize-answer";
 
 export const runtime = "nodejs";
 
+/**
+ * Create or update a form answer for an active journey session.
+ *
+ * Validates the user session, form, field, and active journey session ownership, normalizes the provided value, and upserts the answer keyed by (journey_session_id, question_key).
+ *
+ * @returns A Response with HTTP 201 on successful create/update; returns AppError responses for error cases (400 when no session, 404 when form, field, or journey session are not found).
+ */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ formId: string }> }) {
   return safeApiRoute(
     req,
@@ -91,6 +98,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ for
   );
 }
 
+/**
+ * Indicate route readiness by returning an empty 200 response with caching disabled.
+ *
+ * @returns A Response with status 200 and a "cache-control: no-store" header.
+ */
 export async function HEAD() {
   return new Response(null, { status: 200, headers: { "cache-control": "no-store" } });
 }

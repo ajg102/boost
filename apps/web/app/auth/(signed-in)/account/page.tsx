@@ -5,12 +5,11 @@ import { isErr } from "models/error/utils";
 import { redirect } from "next/navigation";
 
 /**
- * Render the authenticated user's account page with stats and submission history.
+ * Display the authenticated user's account dashboard, redirecting unauthenticated users to the bootstrap flow and anonymous users to account creation.
  *
- * If there is no session, redirects to the bootstrap auth page with a return to /account.
- * If the session exists but the user is anonymous, redirects to the create-account page with a return to /account.
+ * If user statistics cannot be loaded, renders a minimal error UI instead of the dashboard.
  *
- * @returns A React element containing the user's account dashboard.
+ * @returns The account page React element, or a minimal error element when statistics fail to load.
  */
 async function AccountPage() {
   const session = await auth();

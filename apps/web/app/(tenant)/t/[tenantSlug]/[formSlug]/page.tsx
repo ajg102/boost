@@ -4,6 +4,14 @@ import TenantLandingPage from "components/tenant/landing-page";
 import { notFound } from "next/navigation";
 import getPublishedFormBySlug from "services/tenants/getPublishedFormBySlug";
 
+/**
+ * Renders the tenant-specific landing page for a published form using the current authenticated user and any existing journey.
+ *
+ * Invokes `notFound()` (resulting in a 404 response) if the user is unauthenticated, the tenant does not exist, or the published form does not exist.
+ *
+ * @param params - A promise that resolves to an object containing `tenantSlug` and `formSlug`
+ * @returns A TenantLandingPage React element configured for the resolved tenant and published form, including computed `journeyState`, `questionCount`, `entryFormId`, `tenantId`, and any `existingJourney`
+ */
 async function TenantFormPage({
   params,
 }: {

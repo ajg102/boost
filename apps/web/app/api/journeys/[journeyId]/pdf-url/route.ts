@@ -4,7 +4,19 @@ import { NextRequest, NextResponse } from "next/server";
 import { getS3Object } from "services/aws/s3";
 
 /**
- * Get a PDF file directly from S3 for admin users
+ * Serve a journey PDF from S3 to admin users.
+ *
+ * Validates an authenticated admin session, retrieves `journeys/{journeyId}/results.pdf`
+ * from the configured S3 bucket, and returns the PDF with appropriate headers.
+ *
+ * @param params - Promise resolving to an object with `journeyId`, used to locate the PDF in S3.
+ * @returns On success, an HTTP 200 response containing the PDF with `Content-Type: application/pdf`,
+ * `Content-Disposition: inline; filename="journey-<first-8-chars>.pdf"`, caching and nosniff headers.
+ * On error, a JSON response `{ success: false, error: string }` with one of:
+ * - 401 if authentication is missing
+ * - 403 if the user is not an admin
+ * - 404 if the PDF is not found
+ * - 500 for configuration or unexpected failures
  */
 export async function GET(
   req: NextRequest,

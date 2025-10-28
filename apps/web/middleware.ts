@@ -4,6 +4,17 @@ import { NextRequest, NextResponse } from "next/server";
 
 const isMaintenanceMode = process.env.GLOBAL_APP_DISABLED === "true";
 
+/**
+ * Controls routing, authentication, and maintenance behaviour by resolving host context and session state.
+ *
+ * Uses the resolved host (apex vs subdomain and tenant slug), the request pathname, and the current session
+ * to decide whether to allow the request, rewrite it to tenant or bootstrap routes, or redirect to
+ * maintenance or authentication pages.
+ *
+ * @returns A NextResponse that either allows the request (`NextResponse.next()`), redirects to maintenance or
+ * auth/bootstrap pages, or rewrites the request to tenant-scoped routes or the not-found page based on
+ * maintenance mode, public/bypass paths, host resolution, and session presence.
+ */
 export default async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const resolved = resolveHost(req);

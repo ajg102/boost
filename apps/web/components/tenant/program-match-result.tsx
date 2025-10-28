@@ -18,6 +18,15 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 
+/**
+ * Render a collapsible card that displays detailed attributes and action links for a program.
+ *
+ * Shows cost, duration, location, deadlines, eligibility, and tags when present, and includes
+ * optional external links for "Program Details" and "Apply Now".
+ *
+ * @param program - The program version data whose fields populate the card
+ * @returns A JSX element containing a collapsible card populated with the program's fields and optional action links
+ */
 function ProgramMatchResult({ program }: { program: ProgramVersion }) {
   const [isOpen, setIsOpen] = useState(false);
 

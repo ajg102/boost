@@ -22,6 +22,18 @@ export interface UserSubmissionStats {
   }>;
 }
 
+/**
+ * Compute submission statistics and recent session details for the authenticated user.
+ *
+ * Authenticates the current user, retrieves their journey sessions joined with tenant and form data,
+ * and produces totals, average completion time in minutes (or `null` if none), and an array of per-submission records.
+ *
+ * @returns A `UserSubmissionStats` object containing:
+ * - `totalSubmissions`: total number of sessions for the user
+ * - `completedSubmissions`: number of sessions with status `"completed"`
+ * - `averageCompletionTime`: average completion time in minutes for completed sessions, or `null` if there are none
+ * - `submissions`: an array of submission records with fields `id`, `tenantSlug`, `tenantDisplayName`, `formTitle`, `formSlug`, `status`, `startedAt`, `completedAt`, and `completionTimeMinutes`
+ */
 export async function getUserStats(input: z.infer<typeof schema>) {
   return safeAction(async () => {
     const session = await auth();

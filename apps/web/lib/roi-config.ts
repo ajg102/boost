@@ -43,7 +43,10 @@ export const ROI_CONFIG = {
 } as const;
 
 /**
- * Calculate organizational complexity based on input parameters
+ * Compute a normalized organizational complexity score from inputs.
+ *
+ * @param config - Optional configuration providing complexity weights and defaults; defaults to `ROI_CONFIG`.
+ * @returns A complexity score between 0 and 1, where higher values indicate greater organizational complexity.
  */
 export function calculateComplexity(
   entrepreneursPerMonth: number,
@@ -68,7 +71,11 @@ export function calculateComplexity(
 }
 
 /**
- * Estimate number of employees based on organizational complexity using logarithmic growth
+ * Estimate the required number of employees for an organization based on a normalized complexity score using logarithmic scaling.
+ *
+ * @param complexity - Normalized complexity between 0 and 1 (higher values indicate greater organizational complexity)
+ * @param config - Optional ROI configuration to use for base and maximum employee bounds; defaults to `ROI_CONFIG`
+ * @returns The estimated employee count, rounded to the nearest integer
  */
 export function estimateEmployeeCount(complexity: number, config = ROI_CONFIG): number {
   const { BASE_EMPLOYEE_COUNT, MAX_EMPLOYEE_COUNT } = config;
@@ -81,7 +88,13 @@ export function estimateEmployeeCount(complexity: number, config = ROI_CONFIG): 
 }
 
 /**
- * Calculate hourly rate based on organizational complexity using logarithmic growth
+ * Compute the staff hourly rate from an organizational complexity score.
+ *
+ * Uses logarithmic scaling to interpolate between the configured base and maximum hourly rates.
+ *
+ * @param complexity - Complexity score in the range 0 to 1
+ * @param config - Optional configuration object to override default rate bounds
+ * @returns The estimated hourly rate rounded to the nearest integer
  */
 export function calculateHourlyRate(complexity: number, config = ROI_CONFIG): number {
   const { BASE_STAFF_HOURLY_RATE, MAX_STAFF_HOURLY_RATE } = config;
@@ -94,7 +107,21 @@ export function calculateHourlyRate(complexity: number, config = ROI_CONFIG): nu
 }
 
 /**
- * Calculate ROI metrics based on input parameters and configuration
+ * Compute ROI and related organizational metrics from intake volume, intake time, and program count.
+ *
+ * @param entrepreneursPerMonth - Number of entrepreneurs processed per month
+ * @param avgIntakeTimeHours - Average intake time per entrepreneur in hours
+ * @param numberOfPrograms - Number of programs offered
+ * @param config - Optional configuration object overriding defaults
+ * @returns An object containing:
+ *  - staffHoursSaved: Yearly staff hours saved (rounded)
+ *  - yearlySavings: Yearly monetary savings based on estimated hourly rate (rounded)
+ *  - timeToPayback: Months required to pay back subscription cost (rounded to configured decimal places)
+ *  - engagementIncrease: Estimated monthly engagement increase (rounded)
+ *  - retentionIncrease: Estimated monthly retention increase (rounded)
+ *  - estimatedEmployees: Estimated number of employees (integer)
+ *  - hourlyRate: Estimated hourly staff rate (integer)
+ *  - complexity: Normalized complexity score (0–1, rounded to two decimals)
  */
 export function calculateROI(
   entrepreneursPerMonth: number,
@@ -148,14 +175,21 @@ export function calculateROI(
 }
 
 /**
- * Format currency values for display
+ * Format a numeric amount as a currency string using the configured symbol and locale grouping.
+ *
+ * @param config - Optional configuration whose `CURRENCY_SYMBOL` is prefixed to the formatted amount
+ * @returns The `amount` formatted with locale-based thousand separators and prefixed by `config.CURRENCY_SYMBOL`
  */
 export function formatCurrency(amount: number, config = ROI_CONFIG): string {
   return `${config.CURRENCY_SYMBOL}${amount.toLocaleString()}`;
 }
 
 /**
- * Format percentage values for display
+ * Convert a fractional value to a localized percentage string for display.
+ *
+ * @param value - The fractional value to format (e.g., `0.25` for 25%).
+ * @param decimalPlaces - Number of decimal places to include (defaults to `0`).
+ * @returns The formatted percentage string (e.g., `"25%"` or `"25.0%"`).
  */
 export function formatPercentage(value: number, decimalPlaces = 0): string {
   return `${(value * 100).toFixed(decimalPlaces)}%`;

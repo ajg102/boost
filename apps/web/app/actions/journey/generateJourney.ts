@@ -25,6 +25,12 @@ const attrsSchema = z.object({
   agent_input_hash: z.string().optional(),
 });
 
+/**
+ * Generate and persist a journey for a given journey session, then redirect to the session's results page.
+ *
+ * @param input - Object containing `journeySessionId` of the journey session to generate
+ * @returns An `AppError` when authorization, lookup, or AI generation fails; otherwise performs a redirect to the intake results page for the session (no value returned)
+ */
 export async function generateJourney(input: z.infer<typeof schema>) {
   return safeAction(async () => {
     const { journeySessionId } = schema.parse(input);

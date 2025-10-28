@@ -25,6 +25,14 @@ interface JourneysTableProps {
   journeys: CompletedJourneySession[];
 }
 
+/**
+ * Render an interactive table of completed journey sessions with sorting, filtering, row selection, pagination, and per-row actions.
+ *
+ * Renders columns for user name, email, tenant, status (with badge), completion date, duration, and actions. Includes a top filter for user name, page-level select-all and per-row selection checkboxes, sortable columns where applicable, and previous/next pagination controls.
+ *
+ * @param journeys - Array of CompletedJourneySession records to display in the table
+ * @returns The rendered table element
+ */
 export function JourneysTable({ journeys }: JourneysTableProps) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);

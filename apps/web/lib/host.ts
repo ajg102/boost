@@ -2,11 +2,9 @@ import { appEnvSchema } from "@boost/config/web";
 import { NextRequest } from "next/server";
 
 /**
- * Return the application's base URL for the current environment.
+ * Determine the application's base URL for the current environment.
  *
- * In development this is `http://localhost:3000`; otherwise it is `https://{NEXT_PUBLIC_APEX_DOMAIN}` taken from the runtime configuration.
- *
- * @returns The base URL string: `http://localhost:3000` when NODE_ENV is "development", `https://{NEXT_PUBLIC_APEX_DOMAIN}` otherwise.
+ * @returns `http://localhost:3000` when NODE_ENV is "development", otherwise `https://{NEXT_PUBLIC_APEX_DOMAIN}` where `{NEXT_PUBLIC_APEX_DOMAIN}` is taken from the runtime configuration.
  */
 export function getBaseUrl(): string {
   return process.env.NODE_ENV === "development"
@@ -58,10 +56,10 @@ export type Apex = (typeof APEX_HOSTS)[number];
 const APEX_SET = new Set<string>(APEX_HOSTS);
 
 /**
- * Map an apex hostname to its deployment environment.
+ * Determine the deployment environment for a given apex hostname.
  *
- * @param apex - The apex hostname to map (one of the recognized apex values)
- * @returns The environment corresponding to `apex`: `prod` for getboost.tech, `staging` for staging.getboost.tech, `dev` for dev.getboost.tech, `local` for lvh.me or localhost, and `unknown` for any other value
+ * @param apex - The apex hostname to map (one of the values from APEX_HOSTS)
+ * @returns `production` for `getboost.tech`, `staging` for `staging.getboost.tech`, `development` for `dev.getboost.tech`, `local` for `lvh.me:3000` or `localhost:3000`, and `unknown` for any other value
  */
 export function envForApex(apex: Apex): Env {
   switch (apex) {

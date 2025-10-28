@@ -16,8 +16,9 @@ const bugReportSchema = z.object({
 /**
  * Handle bug report submissions from users.
  *
- * Validates the bug report data, logs it, and sends an email alert to the admin.
- * Returns a success response to the user.
+ * Validates input, authenticates the requester, notifies administrators via the alert service, and logs the report.
+ *
+ * @returns An object with `success: true` and a submission message on success; on error, an error object with an HTTP status is returned to the client.
  */
 export async function POST(req: NextRequest) {
   const result = await safeAction(async () => {
@@ -59,6 +60,11 @@ export async function POST(req: NextRequest) {
   return NextResponse.json(result.data, { status: 200 });
 }
 
+/**
+ * Responds to HEAD requests with HTTP 200 and no body.
+ *
+ * @returns A NextResponse with status 200 and no body.
+ */
 export async function HEAD() {
   return new NextResponse(null, { status: 200 });
 }
