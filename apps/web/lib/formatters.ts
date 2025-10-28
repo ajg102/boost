@@ -4,14 +4,17 @@ export const renderString = (str: any, fallback: string = "Not specified"): stri
 };
 
 export const formatDate = (dateString: string | string[]): string => {
-  try {
-    if (Array.isArray(dateString)) {
-      return dateString.map((date) => new Date(date).toLocaleDateString()).join(", ");
-    }
-    return new Date(dateString).toLocaleDateString();
-  } catch {
-    return Array.isArray(dateString) ? dateString.join(", ") : String(dateString);
+  if (Array.isArray(dateString)) {
+    return dateString
+      .map((date) => {
+        const dateObj = new Date(date);
+        return Number.isNaN(dateObj.getTime()) ? date : dateObj.toLocaleDateString("en-US");
+      })
+      .join(", ");
   }
+
+  const dateObj = new Date(dateString);
+  return Number.isNaN(dateObj.getTime()) ? String(dateString) : dateObj.toLocaleDateString("en-US");
 };
 
 /**

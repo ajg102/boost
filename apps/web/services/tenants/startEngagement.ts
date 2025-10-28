@@ -17,7 +17,7 @@ type StartEngagementParams = {
 };
 
 const startEngagement = async (params: StartEngagementParams) => {
-  if (appEnvSchema.DISABLE_ENGAGEMENT_NOTIFICATIONS === "false") return;
+  if (appEnvSchema.DISABLE_ENGAGEMENT_NOTIFICATIONS === "true") return;
 
   const { tenant, journeyTodos, journeyMilestones, journeyRecommendations, user, pdfBuffer } =
     params;

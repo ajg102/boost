@@ -38,7 +38,7 @@ export class BedrockRouter {
     messages,
     task = "planner",
     temperature = 0.15,
-    maxTokens = 4000, // generous; you said quality > cost
+    maxTokens = 8000,
   }: {
     system: string;
     messages: AnthropicMessage[];

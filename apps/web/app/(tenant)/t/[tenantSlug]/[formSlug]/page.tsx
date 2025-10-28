@@ -10,6 +10,9 @@ async function TenantFormPage({
   params: Promise<{ tenantSlug: string; formSlug: string }>;
 }) {
   const session = await auth();
+  if (!session || !session.user.id) {
+    notFound();
+  }
   const { tenantSlug, formSlug } = await params;
 
   const db = knex();
@@ -28,7 +31,7 @@ async function TenantFormPage({
   const journeySession = await db<JourneySession>("journey_session")
     .where("tenant_id", tenant.id)
     .where("entry_form_id", publishedForm.id)
-    .where("user_id", session?.user.id)
+    .where("user_id", session.user.id)
     .first();
 
   const journeyState =

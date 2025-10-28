@@ -29,6 +29,26 @@ export function scrubJson<T>(value: T, prefs: PiiPrefs): T {
   if (typeof value === "string") return scrubText(value, prefs) as unknown as T;
   if (Array.isArray(value)) return value.map((v) => scrubJson(v, prefs)) as unknown as T;
   if (typeof value === "object") {
+    // Return unchanged for Date objects
+    if (value instanceof Date) return value;
+
+    // Return unchanged for RegExp objects
+    if (value instanceof RegExp) return value;
+
+    // Return unchanged for non-plain objects (e.g., class instances)
+    if (Object.getPrototypeOf(value) !== Object.prototype) return value;
+
+    // Return unchanged for primitive wrapper types
+    if (
+      value instanceof Number ||
+      value instanceof Boolean ||
+      value instanceof BigInt ||
+      value instanceof Symbol
+    ) {
+      return value;
+    }
+
+    // Only recursively scrub plain objects
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
       out[k] = scrubJson(v, prefs);

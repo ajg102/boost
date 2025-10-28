@@ -57,6 +57,11 @@ export const RESPONSE_SCHEMA = {
         },
       },
     },
+    decision_log: {
+      type: "array",
+      items: { type: "string" },
+      description: "High-level decision-making notes (3-5 bullets max)",
+    },
   },
-  required: ["recommendations", "todos", "checkpoints"],
+  required: ["recommendations", "todos", "checkpoints", "decision_log"],
 } as const;

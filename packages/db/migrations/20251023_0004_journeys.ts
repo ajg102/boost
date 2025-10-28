@@ -253,7 +253,7 @@ export async function up(knex: Knex) {
     t.uuid("form_id").notNullable().references("id").inTable("form").onDelete("CASCADE");
     t.uuid("field_id").notNullable().references("id").inTable("form_field").onDelete("CASCADE");
     t.specificType("question_key", "citext").notNullable();
-    t.enu("field_type", FORM_FIELD_TYPES, {
+    t.enu("field_type", null, {
       useNative: true,
       enumName: "form_field_type",
       existingType: true,

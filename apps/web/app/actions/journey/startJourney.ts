@@ -10,7 +10,7 @@ import * as z from "zod";
 const schema = z.object({
   entryFormId: z.uuid(),
   newJourney: z.boolean().optional(),
-  tenantId: z.string(),
+  tenantId: z.uuid(),
   tenantSlug: z.string(),
 });
 
@@ -28,7 +28,9 @@ export async function startJourney(input: {
       const port = appEnvSchema.APP_ENV === "local" ? ":3000" : "";
       const protocol = appEnvSchema.APP_ENV === "local" ? "http" : "https";
       const returnUrl = `${protocol}://${tenantSlug}.${baseUrl}${port}/intake`;
-      redirect(`${protocol}://${baseUrl}${port}/auth/create-account?returnUrl=${returnUrl}`);
+      const url = new URL(`${protocol}://${baseUrl}${port}/auth/create-account`);
+      url.searchParams.set("returnUrl", returnUrl);
+      redirect(url.toString());
     }
 
     const db = knex();
@@ -53,7 +55,7 @@ export async function startJourney(input: {
       const journey = await dao.journeySession.upsertActiveSession(
         {
           user_id: session.user.id as UserId,
-          tenant_id: tenantId as TenantId,
+          tenant_id: form.tenant_id as TenantId,
           entry_form_id: entryFormId as FormId,
         },
         trx

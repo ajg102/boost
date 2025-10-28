@@ -146,7 +146,6 @@ const CustomAdapter = (request: NextRequest | undefined, knex: Knex): Adapter =>
         })
         .returning("*");
 
-      console.log(row);
       return mapSessionRow(row);
     },
     async getSessionAndUser(sessionToken) {

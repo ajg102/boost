@@ -27,9 +27,9 @@ export function ProgressBar({ currentStep, totalSteps, className }: ProgressBarP
     <div className={cn("w-full", className)}>
       <div className="flex justify-between items-center mb-2">
         <span className="text-sm font-medium text-muted-foreground">
-          Step {currentStep} of {totalSteps}
+          Step {clampedStep} of {safeTotal}
         </span>
-        <span className="text-sm font-medium text-primary">{Math.round(percent)}% Complete</span>
+        <span className="text-sm font-medium text-primary">{percent}% Complete</span>
       </div>
       <div className="w-full bg-muted rounded-full h-2">
         <div

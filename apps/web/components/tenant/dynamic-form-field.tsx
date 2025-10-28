@@ -45,11 +45,16 @@ export function FormField({ field }: FormFieldProps) {
       name={fieldName}
       rules={{
         required: field.required ? `${field.label} is required` : false,
-        validate:
-          field.required && (field.type === "multiselect" || field.type === "checkbox")
-            ? (value: unknown) =>
-                (Array.isArray(value) && value.length > 0) || `${field.label} is required`
-            : undefined,
+        validate: (value: unknown) => {
+          if (!field.required) return true;
+          if (field.type === "multiselect" || field.type === "checkbox") {
+            return (Array.isArray(value) && value.length > 0) || `${field.label} is required`;
+          }
+          if (field.type === "boolean") {
+            return value === true || `${field.label} is required`;
+          }
+          return true;
+        },
       }}
       render={({ field: formField }) => (
         <FormItem>
@@ -114,7 +119,8 @@ function renderFieldByType(field: DbFormField, formField: any) {
                 checked={Array.isArray(formField.value) && formField.value.includes(option)}
                 onCheckedChange={(checked) => {
                   const currentValues = Array.isArray(formField.value) ? formField.value : [];
-                  if (checked) {
+                  // handle indeterminate state
+                  if (checked === true) {
                     formField.onChange([...currentValues, option]);
                   } else {
                     formField.onChange(currentValues.filter((v: string) => v !== option));
@@ -138,14 +144,20 @@ function renderFieldByType(field: DbFormField, formField: any) {
           type="number"
           placeholder={field.placeholder}
           {...formField}
-          onChange={(e) => formField.onChange(Number(e.target.value))}
+          onChange={(e) =>
+            formField.onChange(e.target.value === "" ? undefined : Number(e.target.value))
+          }
         />
       );
 
     case "boolean":
       return (
         <div className="flex items-center space-x-2">
-          <Checkbox {...formField} />
+          <Checkbox
+            id={field.id}
+            checked={Boolean(formField.value)}
+            onCheckedChange={(checked) => formField.onChange(checked)}
+          />
           <label htmlFor={field.id} className="text-sm font-normal cursor-pointer">
             Yes
           </label>

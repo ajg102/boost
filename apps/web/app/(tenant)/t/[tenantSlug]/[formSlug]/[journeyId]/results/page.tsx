@@ -32,6 +32,9 @@ export default async function ResultsPage({ params }: ResultsPageProps) {
   const db = knex();
   const dao = initDao(db);
   const session = await auth();
+  if (!session || !session.user.id) {
+    notFound();
+  }
 
   const tenant = await dao.tenant.getTenantBySlug(tenantSlug);
 
@@ -41,7 +44,7 @@ export default async function ResultsPage({ params }: ResultsPageProps) {
 
   const data = await db<JourneySession>("journey_session")
     .where("tenant_id", tenant.id)
-    .where("user_id", session?.user.id)
+    .where("user_id", session.user.id)
     .where("id", journeyId)
     .where("status", "completed")
     .first();

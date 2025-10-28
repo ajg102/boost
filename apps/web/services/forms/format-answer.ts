@@ -4,67 +4,97 @@ const formatAnswer = (
   answer: Pick<FormAnswer, "value_json" | "field_type" | "question_key" | "option_key">,
   answersMap: Record<string, unknown>
 ) => {
-  const valueJson = answer.value_json as Record<string, unknown> | null;
+  const valueJson = answer.value_json;
   const fieldType = answer.field_type as string;
 
   // Marshall data based on field type
   switch (fieldType) {
     case "text":
     case "textarea":
-    case "email":
+    case "email": {
       // Text fields store value in text property
-      answersMap[answer.question_key] = (valueJson?.text as string) || "";
+      const textValue =
+        valueJson && typeof valueJson === "object" && "text" in valueJson
+          ? (valueJson as { text: unknown }).text
+          : null;
+      answersMap[answer.question_key] = (textValue as string) || "";
       break;
+    }
 
     case "select":
-    case "radio":
+    case "radio": {
       // Single select - return single value, not array
-      if (valueJson?.selected && Array.isArray(valueJson.selected)) {
-        answersMap[answer.question_key] = (valueJson.selected[0] as string) || "";
+      if (valueJson && typeof valueJson === "object" && "selected" in valueJson) {
+        const selected = (valueJson as { selected: unknown }).selected;
+        if (Array.isArray(selected)) {
+          answersMap[answer.question_key] = (selected[0] as string) || "";
+        } else {
+          answersMap[answer.question_key] = "";
+        }
       } else if (answer.option_key) {
         answersMap[answer.question_key] = answer.option_key;
       } else {
         answersMap[answer.question_key] = "";
       }
       break;
+    }
 
     case "checkbox":
-    case "multiselect":
+    case "multiselect": {
       // Multi-select - return array
-      if (valueJson?.selected && Array.isArray(valueJson.selected)) {
-        answersMap[answer.question_key] = valueJson.selected as string[];
+      if (valueJson && typeof valueJson === "object" && "selected" in valueJson) {
+        const selected = (valueJson as { selected: unknown }).selected;
+        answersMap[answer.question_key] = Array.isArray(selected) ? (selected as string[]) : [];
       } else {
         answersMap[answer.question_key] = [];
       }
       break;
+    }
 
-    case "number":
-      // Number fields
-      const rawValue = valueJson?.raw;
-      const directValue = valueJson;
-      answersMap[answer.question_key] =
-        typeof rawValue === "number"
-          ? rawValue
-          : typeof directValue === "number"
-          ? directValue
-          : "";
+    case "number": {
+      // Number fields - handle both raw values and direct numbers
+      let numberValue: number | string = "";
+
+      if (valueJson && typeof valueJson === "object" && "raw" in valueJson) {
+        const rawValue = (valueJson as { raw: unknown }).raw;
+        if (typeof rawValue === "number") {
+          numberValue = rawValue;
+        }
+      } else if (typeof valueJson === "number") {
+        numberValue = valueJson;
+      }
+
+      answersMap[answer.question_key] = numberValue;
       break;
+    }
 
-    case "boolean":
-      // Boolean fields
-      const boolValue = valueJson?.raw;
-      answersMap[answer.question_key] = typeof boolValue === "boolean" ? boolValue : false;
+    case "boolean": {
+      // Boolean fields - handle both raw values and direct booleans
+      let boolValue = false;
+
+      if (valueJson && typeof valueJson === "object" && "raw" in valueJson) {
+        const rawValue = (valueJson as { raw: unknown }).raw;
+        if (typeof rawValue === "boolean") {
+          boolValue = rawValue;
+        }
+      } else if (typeof valueJson === "boolean") {
+        boolValue = valueJson;
+      }
+
+      answersMap[answer.question_key] = boolValue;
       break;
+    }
 
-    default:
+    default: {
       // Fallback for unknown types or direct values
       if (valueJson && typeof valueJson === "object") {
         if ("text" in valueJson) {
-          answersMap[answer.question_key] = (valueJson.text as string) || "";
+          answersMap[answer.question_key] = ((valueJson as { text: unknown }).text as string) || "";
         } else if ("selected" in valueJson) {
-          answersMap[answer.question_key] = (valueJson.selected as string | string[]) || "";
+          answersMap[answer.question_key] =
+            ((valueJson as { selected: unknown }).selected as string | string[]) || "";
         } else if ("raw" in valueJson) {
-          answersMap[answer.question_key] = (valueJson.raw as unknown) || "";
+          answersMap[answer.question_key] = ((valueJson as { raw: unknown }).raw as unknown) || "";
         } else {
           answersMap[answer.question_key] = valueJson;
         }
@@ -72,6 +102,7 @@ const formatAnswer = (
         answersMap[answer.question_key] = (valueJson as string | null) ?? "";
       }
       break;
+    }
   }
 };
 

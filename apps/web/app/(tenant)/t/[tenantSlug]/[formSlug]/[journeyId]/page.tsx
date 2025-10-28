@@ -14,6 +14,9 @@ async function TenantJourneyPage({
   const db = knex();
   const dao = initDao(db);
   const session = await auth();
+  if (!session || !session.user.id) {
+    notFound();
+  }
 
   const tenant = await dao.tenant.getTenantBySlug(tenantSlug);
   if (!tenant) {
@@ -28,7 +31,7 @@ async function TenantJourneyPage({
   const journeySession = await db<JourneySession>("journey_session")
     .where("tenant_id", tenant.id)
     .where("entry_form_id", publishedForm.id)
-    .where("user_id", session?.user.id)
+    .where("user_id", session.user.id)
     .where("id", journeyId)
     .first();
   const answers: Record<string, unknown> = {};

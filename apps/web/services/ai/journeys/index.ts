@@ -1,4 +1,4 @@
-import { ProgramVersion } from "@boost/db";
+import type { ProgramVersion } from "@boost/db";
 import { AiPreferences } from "models/ai-preferences.zod";
 import { AppError } from "models/error";
 import { BedrockRouter } from "services/aws/bedrock";

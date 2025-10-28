@@ -1,4 +1,5 @@
 import { SQSClient, SendMessageBatchCommand } from "@aws-sdk/client-sqs";
+import { auth } from "auth";
 import { NextRequest, NextResponse } from "next/server";
 
 const isLocal = process.env.USE_LOCALSTACK === "1";
@@ -22,6 +23,10 @@ const sqs = new SQSClient({
  */
 export async function POST(req: NextRequest) {
   try {
+    const session = await auth();
+    if (!session || !session.user.id) {
+      return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+    }
     const body = await req.json();
     const items = Array.isArray(body) ? body : [body];
 
@@ -36,8 +41,8 @@ export async function POST(req: NextRequest) {
     const toEntry = (e: any, i: number) => ({
       Id: `${Date.now()}-${i}`,
       MessageBody: JSON.stringify({
-        session_id: e.session_id ?? null,
-        user_id: e.user_id ?? null,
+        session_id: session.id,
+        user_id: session.user.id,
         name: String(e.name || "event"),
         props_json: e.props ?? e.props_json ?? {},
         ts: e.ts ?? new Date().toISOString(),

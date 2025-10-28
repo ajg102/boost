@@ -110,7 +110,7 @@ export function PDFViewer({ journeyId, fileName, children }: PDFViewerProps) {
 
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogContent className="max-w-4xl max-h-[90vh] p-0 flex flex-col overflow-hidden">
-          <DialogHeader className="px-6 py-4 border-b ">
+          <DialogHeader className="px-6 py-4 border-b">
             <DialogTitle>Journey Report</DialogTitle>
             <DialogDescription>PDF report for journey {journeyId}</DialogDescription>
             <div className="flex gap-2 mt-4">
@@ -149,7 +149,7 @@ export function PDFViewer({ journeyId, fileName, children }: PDFViewerProps) {
             {pdfUrl && !error && (
               <iframe
                 src={`${pdfUrl}#toolbar=0&navpanes=0&scrollbar=1`}
-                className="w-full h-full border-0 outline-non"
+                className="w-full h-full border-0 outline-none"
                 onLoad={() => setIsLoading(false)}
                 onError={() => {
                   setIsLoading(false);

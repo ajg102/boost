@@ -49,6 +49,10 @@ export async function GET(
 
     const pdf = await generateAndUploadPDF(pdfData);
 
+    if (!pdf.success || !pdf.pdfBuffer) {
+      return AppError.internal("error generating PDF").toResponse();
+    }
+
     return new NextResponse(pdf.pdfBuffer as any, {
       status: 200,
       headers: {

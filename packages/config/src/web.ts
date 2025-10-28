@@ -33,8 +33,8 @@ export const appEnv = z.object({
   GLOBAL_APP_DISABLED: z.string().default("false"),
   RESEND_API_KEY: z.string().default(""),
   DISABLE_ENGAGEMENT_NOTIFICATIONS: z.string().default("false"),
-  ASSETS_BUCKET_NAME: z.string().default("643067045673-getboost-assets-dev"),
-  SNS_ALERT_TOPIC_ARN: z.string().default(""),
+  ASSETS_BUCKET_NAME: z.string(),
+  SNS_ALERT_TOPIC_ARN: z.string(),
 });
 
 export type AppEnv = z.infer<typeof appEnv>;

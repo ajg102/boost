@@ -2,7 +2,8 @@ import { FormField } from "@boost/types";
 
 const normalizeAnswer = (field: FormField, value: any, optionKey?: string | null) => {
   const type = field.type;
-  const toArray = (v: any) => (Array.isArray(v) ? v : v == null ? [] : [v]).map(String);
+  const toArray = (v: any) =>
+    (Array.isArray(v) ? v : v == null ? [] : [v]).filter((v) => v != null && v !== "").map(String);
 
   switch (type) {
     case "text":
@@ -34,11 +35,13 @@ const normalizeAnswer = (field: FormField, value: any, optionKey?: string | null
           valueJson: { selected: [], other },
         };
       }
-      const key = Array.isArray(value) ? String(value[0] ?? "") : String(value ?? "");
+      const key = Array.isArray(value)
+        ? String((value[0] ?? "").trim())
+        : String((value ?? "").trim());
       return {
-        optionKey: key || null,
+        optionKey: optionKey ?? (key || null),
         optionLabel: optionKey ?? (key || null),
-        valueJson: { selected: key ? [key] : [] },
+        valueJson: { selected: optionKey ? [optionKey] : key ? [key] : [] },
       };
     }
 

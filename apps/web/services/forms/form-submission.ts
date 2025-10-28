@@ -4,7 +4,6 @@ import type {
   FormAnswer,
   FormAnswerInitializer,
   FormField,
-  FormId,
   JourneySession,
   JourneySessionId,
   TenantId,
@@ -125,41 +124,6 @@ export class FormSubmissionService {
   }
 
   /**
-   * Ensure session exists and update entry form if needed
-   */
-  private async ensureSession(
-    trx: Knex.Transaction,
-    sessionId: string,
-    tenantId: string,
-    formId: string,
-    userId?: string
-  ): Promise<void> {
-    // Check if session exists and belongs to tenant via user_session
-    const journeySession = await trx<JourneySession>("journey_session")
-      .select("journey_session.id", "journey_session.entry_form_id", "journey_session.user_id")
-      .where("journey_session.id", sessionId)
-      .where("journey_session.tenant_id", tenantId)
-      .where("journey_session.user_id", userId)
-      .first();
-
-    if (!journeySession) {
-      throw AppError.notFound("Session not found");
-    }
-
-    // Additional security: validate that the journey session belongs to the authenticated user
-    if (userId && journeySession.user_id !== userId) {
-      throw AppError.forbidden("Session access denied");
-    }
-
-    // Update entry form if not set
-    if (!journeySession.entry_form_id) {
-      await trx<JourneySession>("journey_session")
-        .where("id", journeySession.id)
-        .update({ entry_form_id: formId as FormId });
-    }
-  }
-
-  /**
    * Get navigation context for current step
    */
   private getNavigationContext(
@@ -270,11 +234,13 @@ export class FormSubmissionService {
             valueJson: { selected: [], other },
           };
         }
-        const key = Array.isArray(value) ? String(value[0] ?? "") : String(value ?? "");
+        const key = Array.isArray(value)
+          ? String((value[0] ?? "").trim())
+          : String((value ?? "").trim());
         return {
-          optionKey: key || null,
+          optionKey: optionKey ?? (key || null),
           optionLabel: optionKey ?? (key || null),
-          valueJson: { selected: key ? [key] : [] },
+          valueJson: { selected: optionKey ? [optionKey] : key ? [key] : [] },
         };
       }
 
