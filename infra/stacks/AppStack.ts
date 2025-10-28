@@ -2,7 +2,7 @@
 import { CfnOutput, Duration, Fn, RemovalPolicy, Stack, StackProps } from "aws-cdk-lib";
 import * as acm from "aws-cdk-lib/aws-certificatemanager";
 import * as cloudfront from "aws-cdk-lib/aws-cloudfront";
-import { FlowLogDestination, Port, SecurityGroup, Vpc } from "aws-cdk-lib/aws-ec2";
+import { FlowLogDestination, Port, SecurityGroup, SubnetType, Vpc } from "aws-cdk-lib/aws-ec2";
 import * as iam from "aws-cdk-lib/aws-iam";
 import * as lambda from "aws-cdk-lib/aws-lambda";
 import * as lambdaEventSources from "aws-cdk-lib/aws-lambda-event-sources";
@@ -11,7 +11,7 @@ import * as logs from "aws-cdk-lib/aws-logs";
 import * as s3 from "aws-cdk-lib/aws-s3";
 import { ObjectOwnership } from "aws-cdk-lib/aws-s3";
 import * as sqs from "aws-cdk-lib/aws-sqs";
-import { NextjsGlobalFunctions } from "cdk-nextjs";
+import { NextjsGlobalContainers } from "cdk-nextjs";
 import { Construct } from "constructs";
 import * as path from "node:path";
 
@@ -125,14 +125,28 @@ export class AppStack extends Stack {
     });
 
     const eventsConsumer = new lambdaNode.NodejsFunction(this, `EventsConsumer-${stage}`, {
-      entry: path.join(__dirname, "..", "..", "..", "worker", "index.ts"),
-      depsLockFilePath: path.join(__dirname, "..", "..", "..", "package-lock.json"),
+      entry: path.join(__dirname, "..", "..", "..", "apps", "metrics-worker", "index.ts"),
+      depsLockFilePath: path.join(__dirname, "..", "..", "..", "pnpm-lock.yaml"),
       runtime: lambda.Runtime.NODEJS_20_X,
       functionName: `${PREFIX}-events-consumer-${stage.toLowerCase()}`,
       memorySize: 512,
       timeout: Duration.seconds(30),
       vpc,
       securityGroups: [appSg],
+      bundling: {
+        externalModules: [],
+        minify: false,
+        target: "node20",
+        tsconfig: path.join(
+          __dirname,
+          "..",
+          "..",
+          "..",
+          "apps",
+          "metrics-worker",
+          "tsconfig.json"
+        ),
+      },
       environment: {
         STAGE: stage,
         PG_HOST: process.env.PG_HOST ?? "",
@@ -159,7 +173,7 @@ export class AppStack extends Stack {
     });
 
     // ───────────────────────────────────────────────────────────────────────────
-    // Next.js Global Functions (Lambda Function URL + CloudFront)
+    // Next.js Global Containers (ECS Fargate + CloudFront)
     // ───────────────────────────────────────────────────────────────────────────
     const aliasesByStage: Record<AppProps["stage"], string[]> = {
       prod: ["getboost.tech", "www.getboost.tech", "*.getboost.tech"],
@@ -202,10 +216,18 @@ function handler(event) {
     );
 
     const apexForEnv = apexByStage[stage];
+    const desiredCountByStage: Record<AppProps["stage"], number> = {
+      dev: 1,
+      stg: 2,
+      prod: 3,
+    };
+
     process.env.NEXT_PUBLIC_APEX_DOMAIN = apexForEnv;
-    const nextjs = new NextjsGlobalFunctions(this, `Nextjs-${stage}`, {
+    const nextjs = new NextjsGlobalContainers(this, `Nextjs-${stage}`, {
       healthCheckPath: "/api/health",
       buildContext: path.join(__dirname, "../../../"),
+      relativePathToPackage: "apps/web",
+      buildCommand: "pnpm run build",
       overrides: {
         nextjsDistribution: {
           distributionProps: {
@@ -227,36 +249,35 @@ function handler(event) {
             },
           },
         },
-        nextjsGlobalFunctions: {
+        nextjsGlobalContainers: {
           nextjsBuildProps: {
             builderImageProps: {
               exclude: [
                 ".git",
+                ".github",
                 "infra",
-                "worker",
-                "scripts",
                 "cdk.out",
                 "node_modules",
+                "apps/metrics-worker/dist",
+                "apps/metrics-worker/node_modules",
                 "**/*.test.*",
                 "**/__tests__/**",
                 "automation",
-                "react-email-starter",
-                "scraper",
-                "program-scraper",
+                "scripts",
               ],
               envVarNames: ["NEXT_PUBLIC_APEX_DOMAIN"],
             },
           },
           nextjsVpcProps: { vpc },
         },
-        nextjsFunctions: {
-          // Main server Lambda (container image)
-          dockerImageFunctionProps: {
-            vpc,
+        nextjsContainers: {
+          albFargateServiceProps: {
+            desiredCount: desiredCountByStage[stage],
             securityGroups: [appSg],
-            functionName: `${PREFIX}-nextjs-${stage.toLowerCase()}`,
-            memorySize: 2048,
-            timeout: Duration.seconds(90),
+            taskSubnets: { subnetType: SubnetType.PRIVATE_WITH_EGRESS },
+            assignPublicIp: false,
+          },
+          taskImageOptions: {
             environment: {
               STAGE: stage,
               PG_HOST: process.env.PG_HOST ?? "",
@@ -275,40 +296,33 @@ function handler(event) {
               LOG_LEVEL: process.env.LOG_LEVEL ?? (stage === "prod" ? "info" : "debug"),
               SNS_ALERT_TOPIC_ARN: Fn.importValue(`AlertTopicArn-${stage}`),
               PROGRAM_SCRAPER_QUEUE_URL: `https://sqs.us-east-1.amazonaws.com/643067045673/program-scraper-jobs-${stage.toLowerCase()}`,
-              // For SSE: OpenNext uses AWS_LWA_RESPONSE_STREAM under the hood already
             },
-          },
-          // **REQUIRED** so CloudFront OAC can SigV4 the origin request
-          functionUrlProps: {
-            authType: lambda.FunctionUrlAuthType.AWS_IAM,
-            cors: { allowedOrigins: ["*"] }, // adjust later if you want
           },
         },
       },
     });
 
-    const version = nextjs.nextjsFunctions.function.currentVersion;
+    const albSecurityGroups = nextjs.nextjsContainers.albFargateService.loadBalancer.connections.securityGroups;
+    if (albSecurityGroups.length > 0) {
+      appSg.addIngressRule(
+        albSecurityGroups[0],
+        Port.tcp(3000),
+        `Allow ALB access to Next.js containers (${stage})`
+      );
+    }
 
-    const liveAlias = new lambda.Alias(this, `NextjsAlias-${stage}`, {
-      aliasName: "live",
-      version,
-    });
-
-    const aliasFnUrl = liveAlias.addFunctionUrl({
-      authType: lambda.FunctionUrlAuthType.AWS_IAM,
-      cors: { allowedOrigins: ["*"] },
-    });
+    const serviceTaskRole = nextjs.nextjsContainers.albFargateService.taskDefinition.taskRole;
 
     // Allow server to send to eventsQ and Bedrock (your earlier perms)
-    eventsQ.grantSendMessages(nextjs.nextjsFunctions.function);
-    nextjs.nextjsFunctions.function.addToRolePolicy(
+    eventsQ.grantSendMessages(serviceTaskRole);
+    serviceTaskRole.addToPrincipalPolicy(
       new iam.PolicyStatement({
         actions: ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"],
         resources: ["*"],
       })
     );
 
-    nextjs.nextjsFunctions.function.addToRolePolicy(
+    serviceTaskRole.addToPrincipalPolicy(
       new iam.PolicyStatement({
         actions: ["sqs:SendMessage"],
         resources: [
@@ -317,12 +331,12 @@ function handler(event) {
       })
     );
 
-    // Grant Lambda permissions to access the assets bucket
-    assetsBucket.grantReadWrite(nextjs.nextjsFunctions.function);
-    assetsBucket.grantPutAcl(nextjs.nextjsFunctions.function);
+    // Grant containers permissions to access the assets bucket
+    assetsBucket.grantReadWrite(serviceTaskRole);
+    assetsBucket.grantPutAcl(serviceTaskRole);
 
-    // Grant Lambda permissions to access the rate limit table
-    nextjs.nextjsFunctions.function.addToRolePolicy(
+    // Grant containers permissions to access the rate limit table
+    serviceTaskRole.addToPrincipalPolicy(
       new iam.PolicyStatement({
         actions: [
           "dynamodb:GetItem",
@@ -336,8 +350,8 @@ function handler(event) {
       })
     );
 
-    // Grant Lambda permissions to publish to SNS for alerts
-    nextjs.nextjsFunctions.function.addToRolePolicy(
+    // Grant containers permissions to publish to SNS for alerts
+    serviceTaskRole.addToPrincipalPolicy(
       new iam.PolicyStatement({
         actions: ["sns:Publish"],
         resources: [Fn.importValue(`AlertTopicArn-${stage}`)],
@@ -383,15 +397,6 @@ function handler(event) {
     cfnDist.addPropertyDeletionOverride(
       "DistributionConfig.ResponseHeadersPolicyConfig.SecurityHeadersConfig.FrameOptions"
     );
-
-    // Let CloudFront call the Function URL (SigV4 auth = AWS_IAM)
-    new lambda.CfnPermission(this, `AllowCfInvokeAliasFnUrl-${stage}`, {
-      action: "lambda:InvokeFunctionUrl",
-      functionName: aliasFnUrl.functionArn,
-      principal: "cloudfront.amazonaws.com",
-      functionUrlAuthType: "AWS_IAM",
-      sourceArn: dist.distributionArn,
-    });
 
     // ───────────────────────────────────────────────────────────────────────────
     // Outputs

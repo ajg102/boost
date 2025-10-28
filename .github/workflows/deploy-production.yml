@@ -1,0 +1,84 @@
+name: deploy-production
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+
+    environment: production
+    env:
+      AWS_REGION: us-east-1
+      STACK_ID: AppStack-PROD
+      ALERTING_STACK_ID: AlertingStack-PROD
+      STAGE: prod
+      NEXT_PUBLIC_APEX_DOMAIN: getboost.tech
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.19.0
+          run_install: false
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Configure AWS creds (production deployer)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::643067045673:role/cdk-deploy-prod
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Build infra package
+        run: pnpm --filter @boost/infra run build
+
+      - name: Create .env.production for client build
+        run: |
+          echo "NEXT_PUBLIC_APEX_DOMAIN=${NEXT_PUBLIC_APEX_DOMAIN}" >> .env.production
+
+      - name: Deploy AlertingStack (production)
+        run: >
+          pnpm --filter @boost/infra exec -- cdk deploy $ALERTING_STACK_ID
+          -a "node dist/bin/infra.js"
+          --require-approval never
+          --cloudformation-execution-role-arn arn:aws:iam::643067045673:role/CfnExecRole-prod
+          -c stage=${{ env.STAGE }}
+
+      - name: Deploy AppStack (production)
+        env:
+          PG_HOST: ${{ secrets.PG_HOST }}
+          PG_PORT: ${{ secrets.PG_PORT }}
+          PG_USER: ${{ secrets.PG_USER }}
+          PG_PASSWORD: ${{ secrets.PG_PASSWORD }}
+          PG_DATABASE: ${{ secrets.PG_DATABASE }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          GOOGLE_FONTS_API_KEY: ${{ secrets.GOOGLE_FONTS_API_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+        run: >
+          pnpm --filter @boost/infra exec -- cdk deploy $STACK_ID
+          -a "node dist/bin/infra.js"
+          --require-approval never
+          --cloudformation-execution-role-arn arn:aws:iam::643067045673:role/CfnExecRole-prod
+          -c stage=${{ env.STAGE }}
+
+      - name: Record CloudFormation outputs
+        run: >
+          pnpm --filter @boost/infra exec -- cdk synth $STACK_ID
+          -c stage=${{ env.STAGE }} > /dev/null

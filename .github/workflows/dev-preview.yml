@@ -1,0 +1,116 @@
+name: dev-preview
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, closed]
+    branches: [staging]
+
+jobs:
+  deploy-preview:
+    if: github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+      issues: write
+      pull-requests: write
+    concurrency:
+      group: dev-preview
+      cancel-in-progress: true
+
+    environment: dev
+    env:
+      GH_TOKEN: ${{ github.token }}
+      AWS_REGION: us-east-1
+      STACK_ID: AppStack-DEV
+      ALERTING_STACK_ID: AlertingStack-DEV
+      STAGE: dev
+      NEXT_PUBLIC_APEX_DOMAIN: dev.getboost.tech
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.19.0
+          run_install: false
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Configure AWS creds (deployer role)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::643067045673:role/cdk-deploy-dev
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Build infra package
+        run: pnpm --filter @boost/infra run build
+
+      - name: Verify CDK app path
+        working-directory: infra
+        run: |
+          ls -la dist/bin || true
+          test -f dist/bin/infra.js || (echo 'infra.js missing' && exit 1)
+
+      - name: Create .env.production for client build
+        run: |
+          echo "NEXT_PUBLIC_APEX_DOMAIN=${NEXT_PUBLIC_APEX_DOMAIN}" >> .env.production
+
+      - name: Deploy AlertingStack (dev preview)
+        run: >
+          pnpm --filter @boost/infra exec -- cdk deploy $ALERTING_STACK_ID
+          -a "node dist/bin/infra.js"
+          --require-approval never
+          --cloudformation-execution-role-arn arn:aws:iam::643067045673:role/CfnExecRole-dev
+          -c stage=${{ env.STAGE }}
+
+      - name: Deploy AppStack (dev preview)
+        env:
+          PG_HOST: ${{ secrets.PG_HOST }}
+          PG_PORT: ${{ secrets.PG_PORT }}
+          PG_USER: ${{ secrets.PG_USER }}
+          PG_PASSWORD: ${{ secrets.PG_PASSWORD }}
+          PG_DATABASE: ${{ secrets.PG_DATABASE }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          GOOGLE_FONTS_API_KEY: ${{ secrets.GOOGLE_FONTS_API_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+        run: >
+          pnpm --filter @boost/infra exec -- cdk deploy $STACK_ID
+          -a "node dist/bin/infra.js"
+          --require-approval never
+          --cloudformation-execution-role-arn arn:aws:iam::643067045673:role/CfnExecRole-dev
+          -c stage=${{ env.STAGE }}
+
+      - name: Outputs → file
+        run: >
+          pnpm --filter @boost/infra exec -- cdk synth $STACK_ID
+          -c stage=${{ env.STAGE }} > /dev/null
+
+      - name: Comment PR with URL
+        if: ${{ always() }}
+        env:
+          STACK_NAME: ${{ env.STACK_ID }}
+        run: |
+          URL=$(aws cloudformation describe-stacks \
+            --stack-name "$STACK_NAME" \
+            --query "Stacks[0].Outputs[?OutputKey=='NextUrl-${{ env.STAGE }}' || contains(OutputKey, 'NextUrl')].OutputValue | [0]" \
+            --output text)
+          if [ -z "$URL" ] || [ "$URL" = "None" ]; then
+            URL=$(aws cloudformation describe-stacks --stack-name "$STACK_NAME" \
+              --query "Stacks[0].Outputs[0].OutputValue" --output text || echo "")
+          fi
+          body="🚀 Preview deployed"
+          if [ -n "$URL" ] && [ "$URL" != "None" ]; then
+            body="$body **$URL**"
+          else
+            body="$body (Check CloudFormation outputs for the distribution URL.)"
+          fi
+          gh api repos/${{ github.repository }}/issues/${{ github.event.number }}/comments \
+            -f body="$body"

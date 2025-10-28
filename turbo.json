@@ -18,7 +18,7 @@
     "deploy": {
       "dependsOn": ["build"],
       "outputs": [],
-      "inputs": ["apps/infra/**", "packages/**", "turbo.json", "pnpm-lock.yaml"]
+      "inputs": ["infra/**", "packages/**", "turbo.json", "pnpm-lock.yaml"]
     }
   }
 }

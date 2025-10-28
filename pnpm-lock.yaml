@@ -296,6 +296,30 @@ importers:
         specifier: ^3.2.4
         version: 3.2.4(@types/node@20.19.23)(jiti@2.6.1)(lightningcss@1.30.2)(terser@5.44.0)(tsx@4.20.6)(yaml@2.8.1)
 
+  infra:
+    devDependencies:
+      aws-cdk-lib:
+        specifier: ^2.214.0
+        version: 2.220.0
+      cdk-nextjs:
+        specifier: ^0.4.11
+        version: 0.4.11
+      constructs:
+        specifier: ^10.4.2
+        version: 10.4.2
+      dotenv-cli:
+        specifier: ^10.0.0
+        version: 10.0.0
+      source-map-support:
+        specifier: ^0.5.21
+        version: 0.5.21
+      ts-node:
+        specifier: ^10.9.2
+        version: 10.9.2(@types/node@20.19.23)(typescript@5.9.3)
+      typescript:
+        specifier: ^5.6.3
+        version: 5.9.3
+
   packages/config:
     dependencies:
       zod:
@@ -3091,6 +3115,12 @@ packages:
       - yaml
       - mime-types
 
+  cdk-nextjs@0.4.11:
+    resolution: {integrity: sha512-Qs4sFa32VySp69GXEqR/9xyyFylgDFKE3H4UYiaD7Tf9pZEsvvaKQQxcovU5ChBXXQO5mUUZKHqDmWpRTR+81w==}
+    peerDependencies:
+      aws-cdk-lib: ^2.196.0
+      constructs: ^10.0.5
+
   axe-core@4.11.0:
     resolution: {integrity: sha512-ilYanEU8vxxBexpJd8cWM4ElSQq4QctCLKih0TSfjIfCQTeyH/6zVrmIJfLPrKTKJRbiG+cfnZbQIjAlJmF1jQ==}
     engines: {node: '>=4'}
@@ -3468,6 +3498,18 @@ packages:
 
   dom-serializer@2.0.0:
     resolution: {integrity: sha512-wIkAryiqt/nV5EQKqQpo3SToSOV9J0DnbJqwK7Wv/Trc92zIAYZ4FlMu+JPFW1DfGFt81ZTCGgDEabffXeLyJg==}
+
+  dotenv-cli@10.0.0:
+    resolution: {integrity: sha512-lnOnttzfrzkRx2echxJHQRB6vOAMSCzzZg79IxpC00tU42wZPuZkQxNNrrwVAxaQZIIh001l4PxVlCrBxngBzA==}
+    hasBin: true
+    dependencies:
+      cross-spawn: 7.0.6
+      dotenv: 17.2.3
+      dotenv-expand: 11.0.7
+      minimist: 1.2.8
+
+  dotenv-expand@11.0.7:
+    resolution: {integrity: sha512-zIHwmZPRshsCdpMDyVsqGmgyP0yT8GAgXUnkdAoJisxvf33k7yO6OuoKmcTGuXPWSsm8Oh88nZicRLA9Y0rUeA==}
 
   domelementtype@2.3.0:
     resolution: {integrity: sha512-OLETBj6w0OsagBwdXnPdN0cnMfF9opN69co+7ZrbfPGrdpPVNBUj02spi6B1N7wChLQiPn4CSH/zJvXw56gmHw==}
