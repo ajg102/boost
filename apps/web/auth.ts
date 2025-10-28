@@ -1,5 +1,6 @@
 import { appEnvSchema } from "@boost/config/web";
 import { knex } from "@boost/db";
+import { logger } from "@boost/logger";
 import bcrypt from "bcryptjs";
 import NextAuth, { CredentialsSignin } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
@@ -154,7 +155,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth((request: NextReques
       },
       async redirect({ url, baseUrl }) {
         const target = new URL(url, baseUrl);
-        console.log(JSON.stringify(request));
+        logger.info({ where: "redirect", target, baseUrl, url });
         // Prefer x-forwarded-host when present, fall back to host
         const host = request?.headers?.get("x-forwarded-host") || request?.headers?.get("host");
 

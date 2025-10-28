@@ -1,4 +1,5 @@
 import { appEnvSchema } from "@boost/config/web";
+import { logger } from "@boost/logger";
 import { NextRequest } from "next/server";
 
 /**
@@ -105,11 +106,11 @@ export function resolveHost(request: NextRequest): ResolvedHost {
     request.headers.get("x-forwarded-host") ||
     request.headers.get("host") ||
     "";
-  console.log(`Input host: ${inputHost}`);
+
   let host = inputHost.trim().toLowerCase();
   if (!host) throw new UnknownHostError(inputHost);
   if (host.endsWith(".")) host = host.slice(0, -1);
-
+  logger.info({ where: "resolveHost", host, inputHost });
   // Handle internal ALB hostnames - preserve original subdomain from CloudFront headers
   if (host.includes(".elb.amazonaws.com") || host.includes(".internal")) {
     // For internal ALB requests, check if we have the original host from CloudFront

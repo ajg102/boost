@@ -1,3 +1,4 @@
+import { logger } from "@boost/logger";
 import { auth } from "auth";
 import { ResolvedHost, resolveHost } from "lib/host";
 import { NextRequest, NextResponse } from "next/server";
@@ -17,6 +18,7 @@ const isMaintenanceMode = process.env.GLOBAL_APP_DISABLED === "true";
  */
 export default async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
+  logger.info({ where: "middleware", req });
 
   let resolved: ResolvedHost;
   try {
@@ -34,6 +36,7 @@ export default async function middleware(req: NextRequest) {
     // For other unknown hosts, redirect to a safe default
     return NextResponse.redirect(new URL("/not-found", req.url));
   }
+  logger.info({ where: "middleware", resolved });
 
   // --- Maintenance handling ---
   if (pathname.startsWith("/maintenance")) {
@@ -58,7 +61,6 @@ export default async function middleware(req: NextRequest) {
   // --- Get session once ---
   const session = await auth();
   const hasSession = Boolean(session);
-  console.log(JSON.stringify(req));
   // --- SUBDOMAIN branch ---
   if (!resolved.isApex && resolved.tenantSlug) {
     // 1) If unauthenticated on subdomain, show bootstrap via REWRITE (URL stays on the subdomain)
