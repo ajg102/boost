@@ -14,6 +14,7 @@
   },
   "devDependencies": {
     "@types/node": "^24.9.1",
+    "aws-cdk": "^2.214.0",
     "aws-cdk-lib": "^2.214.0",
     "cdk-nextjs": "^0.4.11",
     "constructs": "^10.4.2",
