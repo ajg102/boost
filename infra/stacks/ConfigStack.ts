@@ -22,19 +22,19 @@ export class ConfigParams extends Construct {
       noEcho: true,
       description: `Postgres password (${stage})`,
     });
-    pgPassword.overrideLogicalId(`PgPasswordValue-${stage}`);
+    pgPassword.overrideLogicalId(`PgPasswordValue${stage.toUpperCase()}`);
     const jwtSecret = new cdk.CfnParameter(this, `JwtSecretValue${stage.toUpperCase()}`, {
       type: "String",
       noEcho: true,
       description: `JWT secret (${stage})`,
     });
-    jwtSecret.overrideLogicalId(`JwtSecretValue-${stage}`);
+    jwtSecret.overrideLogicalId(`JwtSecretValue${stage.toUpperCase()}`);
     const authSecret = new cdk.CfnParameter(this, `AuthSecretValue${stage.toUpperCase()}`, {
       type: "String",
       noEcho: true,
       description: `NextAuth secret (${stage})`,
     });
-    authSecret.overrideLogicalId(`AuthSecretValue-${stage}`);
+    authSecret.overrideLogicalId(`AuthSecretValue${stage.toUpperCase()}`);
     this.pgPasswordParam = new ssm.StringParameter(this, `PgPasswordParam${stage.toUpperCase()}`, {
       parameterName: ssmPath(stage, "database/pg-password"),
       stringValue: pgPassword.valueAsString,
