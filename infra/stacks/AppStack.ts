@@ -11,8 +11,8 @@ import * as lambdaNode from "aws-cdk-lib/aws-lambda-nodejs";
 import * as logs from "aws-cdk-lib/aws-logs";
 import * as s3 from "aws-cdk-lib/aws-s3";
 import { ObjectOwnership } from "aws-cdk-lib/aws-s3";
-import * as ssm from "aws-cdk-lib/aws-ssm";
 import * as sqs from "aws-cdk-lib/aws-sqs";
+import * as ssm from "aws-cdk-lib/aws-ssm";
 import { NextjsGlobalContainers } from "cdk-nextjs";
 import { Construct } from "constructs";
 import * as path from "node:path";
@@ -139,15 +139,7 @@ export class AppStack extends Stack {
         externalModules: [],
         minify: false,
         target: "node20",
-        tsconfig: path.join(
-          __dirname,
-          "..",
-          "..",
-          "..",
-          "apps",
-          "metrics-worker",
-          "tsconfig.json"
-        ),
+        tsconfig: path.join(__dirname, "..", "..", "..", "apps", "metrics-worker", "tsconfig.json"),
       },
       environment: {
         STAGE: stage,
@@ -220,8 +212,8 @@ function handler(event) {
     const apexForEnv = apexByStage[stage];
     const desiredCountByStage: Record<AppProps["stage"], number> = {
       dev: 1,
-      stg: 2,
-      prod: 3,
+      stg: 1,
+      prod: 1,
     };
 
     process.env.NEXT_PUBLIC_APEX_DOMAIN = apexForEnv;
@@ -244,6 +236,7 @@ function handler(event) {
     const requiredSecretParameters: Array<{ envName: string; defaultPath: string }> = [
       { envName: "PG_PASSWORD", defaultPath: `/${PREFIX}/${stageLower}/database/pg-password` },
       { envName: "JWT_SECRET", defaultPath: `/${PREFIX}/${stageLower}/web/jwt-secret` },
+      { envName: "AUTH_SECRET", defaultPath: `/${PREFIX}/${stageLower}/web/auth-secret` },
     ];
 
     const optionalSecretParameters: Array<{ envName: string }> = [
@@ -363,7 +356,6 @@ function handler(event) {
               DISABLE_ENGAGEMENT_NOTIFICATIONS: "false",
               LOG_LEVEL: process.env.LOG_LEVEL ?? (stage === "prod" ? "info" : "debug"),
               SNS_ALERT_TOPIC_ARN: Fn.importValue(`AlertTopicArn-${stage}`),
-              PROGRAM_SCRAPER_QUEUE_URL: `https://sqs.us-east-1.amazonaws.com/643067045673/program-scraper-jobs-${stageLower}`,
             },
             secrets: webTaskSecrets,
           },
@@ -371,7 +363,8 @@ function handler(event) {
       },
     });
 
-    const albSecurityGroups = nextjs.nextjsContainers.albFargateService.loadBalancer.connections.securityGroups;
+    const albSecurityGroups =
+      nextjs.nextjsContainers.albFargateService.loadBalancer.connections.securityGroups;
     if (albSecurityGroups.length > 0) {
       appSg.addIngressRule(
         albSecurityGroups[0],
@@ -388,15 +381,6 @@ function handler(event) {
       new iam.PolicyStatement({
         actions: ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"],
         resources: ["*"],
-      })
-    );
-
-    serviceTaskRole.addToPrincipalPolicy(
-      new iam.PolicyStatement({
-        actions: ["sqs:SendMessage"],
-        resources: [
-          `arn:aws:sqs:us-east-1:643067045673:program-scraper-jobs-${stage.toLowerCase()}`,
-        ],
       })
     );
 
