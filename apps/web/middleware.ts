@@ -1,5 +1,5 @@
 import { auth } from "auth";
-import { resolveHost } from "lib/host";
+import { ResolvedHost, resolveHost } from "lib/host";
 import { NextRequest, NextResponse } from "next/server";
 
 const isMaintenanceMode = process.env.GLOBAL_APP_DISABLED === "true";
@@ -17,7 +17,23 @@ const isMaintenanceMode = process.env.GLOBAL_APP_DISABLED === "true";
  */
 export default async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
-  const resolved = resolveHost(req);
+
+  let resolved: ResolvedHost;
+  try {
+    resolved = resolveHost(req);
+  } catch (error) {
+    // If host resolution fails, log the error and handle gracefully
+    console.error("Middleware host resolution failed:", error);
+
+    // For internal ALB requests or other unknown hosts, just pass through
+    const host = req.headers.get("host") || "";
+    if (host.includes(".elb.amazonaws.com") || host.includes(".internal")) {
+      return NextResponse.next();
+    }
+
+    // For other unknown hosts, redirect to a safe default
+    return NextResponse.redirect(new URL("/not-found", req.url));
+  }
 
   // --- Maintenance handling ---
   if (pathname.startsWith("/maintenance")) {

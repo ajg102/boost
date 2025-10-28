@@ -77,6 +77,22 @@ export function envForApex(apex: Apex): Env {
   }
 }
 
+function getApexForStage(stage: string): Apex {
+  if (process.env.NODE_ENV === "development") {
+    return "lvh.me:3000";
+  }
+  switch (stage) {
+    case "prod":
+      return "getboost.tech";
+    case "dev":
+      return "dev.getboost.tech";
+    case "staging":
+      return "staging.getboost.tech";
+    default:
+      return "getboost.tech";
+  }
+}
+
 /**
  * Resolve and normalize a request host into its apex, subdomain, tenant, cookie domain, and environment.
  *
@@ -92,6 +108,30 @@ export function resolveHost(request: NextRequest): ResolvedHost {
   let host = inputHost.trim().toLowerCase();
   if (!host) throw new UnknownHostError(inputHost);
   if (host.endsWith(".")) host = host.slice(0, -1);
+
+  // Handle internal ALB hostnames - treat them as apex requests
+  if (host.includes(".elb.amazonaws.com") || host.includes(".internal")) {
+    // For internal ALB requests, use a default apex based on STAGE environment variable
+    const stage = process.env.STAGE || "dev";
+    const defaultApex = getApexForStage(stage);
+
+    // Log internal ALB request for debugging
+    console.log(`Internal ALB request detected: ${host} -> ${defaultApex} (stage: ${stage})`);
+
+    return {
+      host: defaultApex,
+      apex: defaultApex as Apex,
+      subdomain: "",
+      isApex: true,
+      tenantSlug: null,
+      cookieDomain: `.${defaultApex}`,
+      env: envForApex(defaultApex),
+      href: `${request.nextUrl.protocol}//${defaultApex}${request.nextUrl.pathname}${request.nextUrl.search}`,
+      origin: `${request.nextUrl.protocol}//${defaultApex}`,
+      pathname: request.nextUrl.pathname,
+      searchParams: request.nextUrl.searchParams,
+    };
+  }
 
   // Find the longest apex that matches as a suffix (exact or ".apex")
   let matched: Apex | null = null;
