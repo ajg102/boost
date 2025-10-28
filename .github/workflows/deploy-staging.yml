@@ -75,7 +75,7 @@ jobs:
           pnpm --filter @boost/infra exec -- cdk deploy $STACK_ID
           -a "node dist/bin/infra.js"
           --require-approval never
-          --parameters DbPasswordValue-stg="${{ secrets.PG_PASSWORD }}"
+          --parameters PgPasswordValue-stg="${{ secrets.PG_PASSWORD }}"
           --parameters JwtSecretValue-stg="${{ secrets.JWT_SECRET }}"
           --parameters AuthSecretValue-stg="${{ secrets.AUTH_SECRET }}"
           --cloudformation-execution-role-arn arn:aws:iam::643067045673:role/CfnExecRole-stg
