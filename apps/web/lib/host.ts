@@ -105,18 +105,73 @@ export function resolveHost(request: NextRequest): ResolvedHost {
     request.headers.get("x-forwarded-host") ||
     request.headers.get("host") ||
     "";
+  console.log(`Input host: ${inputHost}`);
   let host = inputHost.trim().toLowerCase();
   if (!host) throw new UnknownHostError(inputHost);
   if (host.endsWith(".")) host = host.slice(0, -1);
 
-  // Handle internal ALB hostnames - treat them as apex requests
+  // Handle internal ALB hostnames - preserve original subdomain from CloudFront headers
   if (host.includes(".elb.amazonaws.com") || host.includes(".internal")) {
-    // For internal ALB requests, use a default apex based on STAGE environment variable
+    // For internal ALB requests, check if we have the original host from CloudFront
+    const originalHost =
+      request.headers.get("x-viewer-host") || request.headers.get("x-forwarded-host");
+
+    if (originalHost) {
+      // Use the original host from CloudFront, which preserves subdomains
+      console.log(`Internal ALB request with original host: ${host} -> ${originalHost}`);
+
+      // Process the original host instead of the ELB hostname
+      let originalHostLower = originalHost.trim().toLowerCase();
+      if (originalHostLower.endsWith(".")) originalHostLower = originalHostLower.slice(0, -1);
+
+      // Find the longest apex that matches as a suffix (exact or ".apex")
+      let matched: Apex | null = null;
+      for (const candidate of APEX_HOSTS) {
+        if (originalHostLower === candidate || originalHostLower.endsWith("." + candidate)) {
+          if (!matched || candidate.length > matched.length) {
+            matched = candidate as Apex;
+          }
+        }
+      }
+
+      if (matched && APEX_SET.has(matched)) {
+        // We found a valid apex, process normally
+        const apex = matched;
+        const isApex = originalHostLower === apex;
+        const subdomain = isApex
+          ? ""
+          : originalHostLower.slice(0, originalHostLower.length - apex.length - 1);
+        const firstLabel = subdomain.split(".")[0] || "";
+        const tenantSlug = !subdomain || firstLabel === "www" ? null : firstLabel;
+        const cookieDomain = `.${apex}`;
+
+        return {
+          host: originalHostLower,
+          apex,
+          subdomain,
+          isApex,
+          tenantSlug,
+          cookieDomain,
+          env: envForApex(apex),
+          href: `${request.nextUrl.protocol}//${originalHostLower}${request.nextUrl.pathname}${request.nextUrl.search}`,
+          origin: `${request.nextUrl.protocol}//${originalHostLower}`,
+          pathname: request.nextUrl.pathname,
+          searchParams: request.nextUrl.searchParams,
+        };
+      }
+    }
+
+    // Fallback: if no original host or invalid host, treat as apex request
     const stage = process.env.STAGE || "dev";
     const defaultApex = getApexForStage(stage);
 
-    // Log internal ALB request for debugging
-    console.log(`Internal ALB request detected: ${host} -> ${defaultApex} (stage: ${stage})`);
+    console.log(
+      `Internal ALB request without valid original host: ${host} -> ${defaultApex} (stage: ${stage})`
+    );
+
+    // Use https for production domains, http for localhost development
+    const protocol =
+      defaultApex.includes("localhost") || defaultApex.includes("lvh.me") ? "http" : "https";
 
     return {
       host: defaultApex,
@@ -126,8 +181,8 @@ export function resolveHost(request: NextRequest): ResolvedHost {
       tenantSlug: null,
       cookieDomain: `.${defaultApex}`,
       env: envForApex(defaultApex),
-      href: `${request.nextUrl.protocol}//${defaultApex}${request.nextUrl.pathname}${request.nextUrl.search}`,
-      origin: `${request.nextUrl.protocol}//${defaultApex}`,
+      href: `${protocol}://${defaultApex}${request.nextUrl.pathname}${request.nextUrl.search}`,
+      origin: `${protocol}://${defaultApex}`,
       pathname: request.nextUrl.pathname,
       searchParams: request.nextUrl.searchParams,
     };
