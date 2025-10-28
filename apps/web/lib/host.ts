@@ -114,7 +114,9 @@ export function resolveHost(request: NextRequest): ResolvedHost {
   if (host.endsWith(".")) host = host.slice(0, -1);
 
   // Handle internal ALB hostnames - preserve original subdomain from CloudFront headers
+  console.log(`Checking if host is internal ALB: ${host}`);
   if (host.includes(".elb.amazonaws.com") || host.includes(".internal")) {
+    console.log(`Host is internal ALB, processing...`);
     // For internal ALB requests, check if we have the original host from CloudFront
     const originalHost =
       request.headers.get("x-viewer-host") || request.headers.get("x-forwarded-host");
@@ -209,6 +211,7 @@ export function resolveHost(request: NextRequest): ResolvedHost {
     };
   }
 
+  console.log(`Host is NOT internal ALB, proceeding with normal processing`);
   // Find the longest apex that matches as a suffix (exact or ".apex")
   let matched: Apex | null = null;
   for (const candidate of APEX_HOSTS) {
@@ -237,26 +240,42 @@ export function resolveHost(request: NextRequest): ResolvedHost {
   const getExternalProtocol = () => {
     // Check for forwarded protocol headers (ALB/CloudFront)
     const forwardedProto = request.headers.get("x-forwarded-proto");
+    console.log(`getExternalProtocol - forwardedProto: ${forwardedProto}`);
     if (forwardedProto) {
-      return forwardedProto.split(",")[0].trim() + ":";
+      const protocol = forwardedProto.split(",")[0].trim() + ":";
+      console.log(`getExternalProtocol - using forwardedProto: ${protocol}`);
+      return protocol;
     }
 
     // Check for CloudFront viewer protocol
     const viewerProto = request.headers.get("cloudfront-viewer-protocol");
+    console.log(`getExternalProtocol - viewerProto: ${viewerProto}`);
     if (viewerProto) {
-      return viewerProto + ":";
+      const protocol = viewerProto + ":";
+      console.log(`getExternalProtocol - using viewerProto: ${protocol}`);
+      return protocol;
     }
 
     // For production domains, always use https
+    console.log(
+      `getExternalProtocol - checking apex: ${apex}, includes getboost.tech: ${apex.includes(
+        "getboost.tech"
+      )}`
+    );
     if (apex.includes("getboost.tech")) {
+      console.log(`getExternalProtocol - using https for production domain`);
       return "https:";
     }
 
     // Fall back to request protocol for localhost
+    console.log(
+      `getExternalProtocol - falling back to request protocol: ${request.nextUrl.protocol}`
+    );
     return request.nextUrl.protocol;
   };
 
   const externalProtocol = getExternalProtocol();
+  console.log(`Final external protocol: ${externalProtocol}`);
 
   return {
     host,
