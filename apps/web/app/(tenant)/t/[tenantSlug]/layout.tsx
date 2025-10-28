@@ -24,8 +24,10 @@ const Layout = async ({ children, params }: LayoutProps) => {
 
   return (
     <ThemeProvider initialTheme={theme} tenant={tenant}>
-      <TenantHeader />
-      {children}
+      <main className="flex-1 min-h-screen flex flex-col">
+        <TenantHeader />
+        {children}
+      </main>
       <BoostBadge />
     </ThemeProvider>
   );

@@ -6,6 +6,7 @@ import Credentials from "next-auth/providers/credentials";
 import Resend from "next-auth/providers/resend";
 import { NextRequest } from "next/server";
 import CustomAdapter from "services/auth/adapter";
+import { sendVerificationRequest } from "services/auth/sendSignInEmail";
 import { z } from "zod";
 
 const MAX_AGE = 60 * 60 * 24 * 365; // 1 year
@@ -33,6 +34,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth((request: NextReques
         name: "Resend",
         from: "noreply@getboost.tech",
         apiKey: appEnvSchema.RESEND_API_KEY,
+        sendVerificationRequest: sendVerificationRequest,
       }),
       Credentials({
         id: "anonymous",
@@ -172,18 +174,30 @@ export const { handlers, signIn, signOut, auth } = NextAuth((request: NextReques
     events: {
       async linkAccount({ user, account }) {
         if (account.provider !== "anonymous" && user.isAnonymous) {
-          await db("user")
-            .where("id", user.id)
-            .update({ is_anonymous: false, updated_at: new Date() });
+          // When linking a non-anonymous account, we need to ensure the user has an email
+          // The account linking should provide the email from the OAuth provider
+          const currentUser = await db("user").where("id", user.id).first();
+          if (currentUser && currentUser.email) {
+            await db("user")
+              .where("id", user.id)
+              .update({ is_anonymous: false, updated_at: new Date() });
+          } else {
+            // This shouldn't happen in normal flow, but log it for debugging
+            console.warn(
+              "Attempting to link non-anonymous account to user without email:",
+              user.id
+            );
+          }
         }
       },
-      async signIn({ user }) {
-        await db("user").where({ id: user.id }).update({ last_login_at: db.fn.now() });
-      },
+      // async signIn({ user }) {
+      //   await db("user").where({ id: user.id }).update({ last_login_at: db.fn.now() });
+      // },
     },
     pages: {
       signIn: "/auth/bootstrap",
       error: "/auth/error",
+      verifyRequest: "/auth/verify-request",
     },
   };
 });

@@ -15,6 +15,7 @@ export { type ProgramVersionId, type default as ProgramVersion, type ProgramVers
 export { type FormFieldId, type default as FormField, type FormFieldInitializer, type FormFieldMutator, formFieldId, formField, formFieldInitializer, formFieldMutator } from './FormField';
 export { type AdminUserId, type default as AdminUser, type AdminUserInitializer, type AdminUserMutator, adminUserId, adminUser, adminUserInitializer, adminUserMutator } from './AdminUser';
 export { type JourneyTodoId, type default as JourneyTodo, type JourneyTodoInitializer, type JourneyTodoMutator, journeyTodoId, journeyTodo, journeyTodoInitializer, journeyTodoMutator } from './JourneyTodo';
+export { type JourneyRecommendationId, type default as JourneyRecommendation, type JourneyRecommendationInitializer, type JourneyRecommendationMutator, journeyRecommendationId, journeyRecommendation, journeyRecommendationInitializer, journeyRecommendationMutator } from './JourneyRecommendation';
 export { type JourneySessionId, type default as JourneySession, type JourneySessionInitializer, type JourneySessionMutator, journeySessionId, journeySession, journeySessionInitializer, journeySessionMutator } from './JourneySession';
 export { type AccountId, type default as Account, type AccountInitializer, type AccountMutator, accountId, account, accountInitializer, accountMutator } from './Account';
 export { type default as JourneyAnswerV, journeyAnswerV } from './JourneyAnswerV';

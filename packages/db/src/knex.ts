@@ -1,8 +1,49 @@
 import knex, { Knex } from "knex";
+import { types as pgTypes } from "pg";
+import postgresArray from "postgres-array";
 import config from "../knexfile";
 
 declare global {
   var __db__: Knex | undefined;
+}
+
+let registered = false;
+let inflight: Promise<void> | null = null;
+
+async function registerCitextParsers(runQuery: (sql: string) => Promise<{ rows: any[] }>) {
+  if (registered) return;
+  if (inflight) return inflight;
+  inflight = (async () => {
+    // Get citext and its array type OIDs (works regardless of schema)
+    const { rows } = await runQuery(`
+      SELECT
+        t.oid::int4          AS citext_oid,
+        t.typarray::int4     AS citext_array_oid
+      FROM pg_type t
+      WHERE t.typname = 'citext'
+      LIMIT 1;
+    `);
+
+    if (!rows.length) {
+      // citext extension not installed; nothing to register
+      registered = true;
+      return;
+    }
+
+    const { citext_oid, citext_array_oid } = rows[0];
+
+    // Reuse the built-in TEXT parser (OID 25) for citext scalars
+    const textParser = pgTypes.getTypeParser(25, "text"); // TEXT
+    pgTypes.setTypeParser(citext_oid, "text", textParser);
+
+    // Parse arrays using the same element parser
+    pgTypes.setTypeParser(citext_array_oid, "text", (val: string) =>
+      postgresArray.parse(val, textParser as (s: string) => string)
+    );
+
+    registered = true;
+  })();
+  await inflight;
 }
 
 /**
@@ -15,7 +56,17 @@ declare global {
 export default function getDb() {
   if (global.__db__) return global.__db__;
 
-  global.__db__ = knex(config);
+  global.__db__ = knex({
+    ...config,
+    pool: {
+      ...config.pool,
+      afterCreate: (conn: any, done: (err?: Error, conn?: any) => void) => {
+        registerCitextParsers((sql) => conn.query(sql))
+          .then(() => done(undefined, conn))
+          .catch((e) => done(e, conn));
+      },
+    },
+  });
 
   return global.__db__;
 }

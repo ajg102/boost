@@ -3,7 +3,7 @@ import type { Knex } from "knex";
 import type { IFormDao } from "./form/types";
 // import type { IFormAnswerDao } from "./form_answer/types";
 import type { IFormFieldsDao } from "./form_fields/types";
-// import type { IJourneySessionDao } from "./journey_session/types";
+import type { IJourneySessionDao } from "./journey_session/types";
 // import type { IJourneysCheckpointDao } from "./journeys_checkpoint/types";
 // import type { IJourneysRecommendationDao } from "./journeys_recommendation/types";
 // import type { IJourneysTodoDao } from "./journeys_todo/types";
@@ -29,6 +29,8 @@ export interface IDao {
   form: IFormDao;
   /** Form field data access operations */
   formFields: IFormFieldsDao;
+  /** Journey session data access operations */
+  journeySession: IJourneySessionDao;
   /** Program data access operations */
   program: IProgramDao;
   /** Tenant data access operations */

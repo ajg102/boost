@@ -1,4 +1,5 @@
 "use client";
+import { ANONYMOUS_COOKIE_NAME } from "lib/auth/session";
 import { LogOut, User } from "lucide-react";
 import { signOut, useSession } from "next-auth/react";
 import Link from "next/link";
@@ -11,6 +12,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "./ui/dropdown-menu";
+
+/**
+ * Clear the anonymous cookie to prevent automatic re-signin
+ */
+function clearAnonymousCookie() {
+  document.cookie = `${ANONYMOUS_COOKIE_NAME}=; Path=/; SameSite=Lax; Max-Age=0;`;
+}
 
 /**
  * Render a profile action button that shows a Sign In link for anonymous or unauthenticated users and an avatar dropdown for authenticated users.
@@ -64,7 +72,10 @@ function ProfileButton() {
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem
-          onClick={() => signOut({ redirectTo: "/" })}
+          onClick={() => {
+            clearAnonymousCookie();
+            signOut({ redirectTo: "/" });
+          }}
           className="text-red-600 cursor-pointer"
         >
           <LogOut className="mr-2 h-4 w-4" />

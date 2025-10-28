@@ -1,11 +1,7 @@
+import { redirect } from "next/navigation";
+
 async function TenantPage({ params }: { params: Promise<{ tenantSlug: string }> }) {
-  const { tenantSlug } = await params;
-  return (
-    <div>
-      <h1>Tenant Page</h1>
-      <p>Tenant Slug: {tenantSlug}</p>
-    </div>
-  );
+  redirect("/intake");
 }
 
 export default TenantPage;

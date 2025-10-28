@@ -1,4 +1,5 @@
 import { appEnvSchema } from "@boost/config/web";
+import { knex, Tenant } from "@boost/db";
 import { auth } from "auth";
 import { notFound } from "next/navigation";
 
@@ -12,7 +13,9 @@ import { notFound } from "next/navigation";
 async function SandboxPage() {
   if (appEnvSchema.APP_ENV !== "local") notFound();
   const session = await auth();
-  return <div>{JSON.stringify(session, null, 2)}</div>;
+  const db = knex();
+  const tenants = await db<Tenant>("tenant").select("*");
+  return <div>{JSON.stringify(tenants, null, 2)}</div>;
 }
 
 export default SandboxPage;

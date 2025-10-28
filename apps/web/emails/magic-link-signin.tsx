@@ -14,10 +14,9 @@ import {
 
 interface MagicLinkSignInProps {
   signInUrl: string;
-  expiresInMinutes: number;
 }
 
-export const MagicLinkSignIn = ({ signInUrl, expiresInMinutes }: MagicLinkSignInProps) => {
+export const MagicLinkSignIn = ({ signInUrl }: MagicLinkSignInProps) => {
   return (
     <Html>
       <Tailwind
@@ -136,7 +135,7 @@ export const MagicLinkSignIn = ({ signInUrl, expiresInMinutes }: MagicLinkSignIn
             <Section className="bg-boost-gold/20 rounded-lg p-6 mb-8">
               <Heading className="text-lg text-primary mb-4">Security Information</Heading>
               <ul className="text-base text-foreground space-y-2">
-                <li>This link will expire in {expiresInMinutes} minutes</li>
+                <li>This link will expire in 1 day</li>
                 <li>The link can only be used once</li>
                 <li>If you didn't request this sign-in link, you can safely ignore this email</li>
                 <li>For your security, never share this link with anyone</li>
@@ -175,7 +174,6 @@ export const MagicLinkSignIn = ({ signInUrl, expiresInMinutes }: MagicLinkSignIn
 
 MagicLinkSignIn.PreviewProps = {
   signInUrl: "https://getboost.tech/sign-in/verify?token=abc123&email=user@example.com",
-  expiresInMinutes: 15,
 } satisfies MagicLinkSignInProps;
 
 export default MagicLinkSignIn;

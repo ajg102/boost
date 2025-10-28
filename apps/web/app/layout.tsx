@@ -69,12 +69,10 @@ export default function RootLayout({
       <body className={`antialiased`}>
         <SessionProvider refetchOnWindowFocus={true}>
           <TrackingProvider>
-            <ThemeProvider>
-              {children}
-              <FloatingBugReport />
-            </ThemeProvider>
+            <ThemeProvider>{children}</ThemeProvider>
           </TrackingProvider>
         </SessionProvider>
+        <FloatingBugReport />
         <Toaster closeButton />
       </body>
     </html>

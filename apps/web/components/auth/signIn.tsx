@@ -5,14 +5,14 @@ import { useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 
+import { signInWithEmail } from "app/actions/auth/signIn";
 import { Button } from "components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "components/ui/form";
 import { Input } from "components/ui/input";
-// import { isErr } from "models/error/utils";
+import { isErr } from "models/error/utils";
 import Link from "next/link";
 import { useState } from "react";
-import { toast } from "sonner";
 
 // Form validation schema
 const signInSchema = z.object({
@@ -30,8 +30,7 @@ type SignInFormData = z.infer<typeof signInSchema>;
  */
 export function SignInForm() {
   const searchParams = useSearchParams();
-  const [isEmailSent, setIsEmailSent] = useState(false);
-
+  const [serverError, setServerError] = useState<string | null>(null);
   const form = useForm<SignInFormData>({
     resolver: zodResolver(signInSchema),
     defaultValues: {
@@ -45,60 +44,11 @@ export function SignInForm() {
   const kickoff = searchParams.get("kickoff") ?? "";
 
   const onSubmit = async (data: SignInFormData) => {
-    // const res = await signIn({
-    //   ...data,
-    //   journeyId,
-    //   returnUrl,
-    //   kickoff: kickoff === "yes",
-    // });
-
-    // if (isErr(res)) {
-    //   toast.error(res.error.message);
-    //   return;
-    // }
-
-    setIsEmailSent(true);
-    toast.success("Sign-in link sent to your email!");
+    const result = await signInWithEmail(data);
+    if (isErr(result)) {
+      setServerError(result.error.message);
+    }
   };
-
-  if (isEmailSent) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-background px-4 py-8">
-        <Card className="w-full max-w-md">
-          <CardHeader className="text-center">
-            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-green-100">
-              <svg
-                className="h-6 w-6 text-green-600"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M5 13l4 4L19 7"
-                />
-              </svg>
-            </div>
-            <CardTitle className="text-2xl font-bold">Check Your Email</CardTitle>
-            <CardDescription>
-              We've sent a sign-in link to your email address. Click the link to sign in to your
-              account.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="text-center">
-            <p className="text-sm text-muted-foreground mb-4">
-              Didn't receive the email? Check your spam folder or try again.
-            </p>
-            <Button variant="outline" onClick={() => setIsEmailSent(false)} className="w-full">
-              Try Again
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-background px-4 py-8">
@@ -156,6 +106,7 @@ export function SignInForm() {
               </div>
             </form>
           </Form>
+          {serverError && <div className="text-red-500">{serverError}</div>}
         </CardContent>
       </Card>
       <div className="w-full max-w-md mt-4">

@@ -105,19 +105,16 @@ export function CreateAccountForm() {
 
   const journeyId = searchParams.get("journeyId") ?? undefined;
   const rawReturnUrl = searchParams.get("returnUrl");
-  const returnUrl = rawReturnUrl ?? (journeyId ? `/results/${journeyId}/engagement` : "/account");
-  const kickoff = searchParams.get("kickoff") ?? undefined;
 
   const onSubmit = async (data: CreateAccountFormData) => {
     const res = await signUp(data);
-    console.log(res);
+
     if (isErr(res)) {
       toast.error(res.error.message);
       return;
     }
-    // Prefer server-provided absolute URL if available, fall back to local returnUrl or safe default
-    // const destination = res.data.redirectUrl || returnUrl || "/";
-    // router.replace(destination);
+
+    router.replace(rawReturnUrl ?? "/");
   };
 
   return (

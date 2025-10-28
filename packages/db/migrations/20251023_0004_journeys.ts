@@ -256,6 +256,8 @@ export async function up(knex: Knex) {
     t.enu("field_type", FORM_FIELD_TYPES, {
       useNative: true,
       enumName: "form_field_type",
+      existingType: true,
+      schemaName: "public",
     }).notNullable();
     t.text("field_label_snapshot").notNullable();
     t.text("option_key");

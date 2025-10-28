@@ -1,0 +1,165 @@
+"use server";
+
+import { initDao, JourneyMilestone, JourneyRecommendation, JourneyTodo, knex } from "@boost/db";
+import { auth } from "auth";
+import { AppError, safeAction } from "models/error";
+import { redirect } from "next/navigation";
+import { generateJourneyContext } from "services/ai/generateJourneyContext";
+import { hashInput } from "services/ai/hashInput";
+import invokeJourneyGeneration from "services/ai/journeys";
+import {
+  buildMilestoneInsertData,
+  buildRecommendationInsertData,
+  buildTodoInsertData,
+} from "services/ai/journeys/buildInsertData";
+import { scrubFormAnswers } from "services/ai/pii";
+import { generateAndUploadPDF } from "services/pdf/generatePdf";
+import startEngagement from "services/tenants/startEngagement";
+import { z } from "zod";
+
+const schema = z.object({
+  journeySessionId: z.string(),
+});
+
+const attrsSchema = z.object({
+  agent_input_hash: z.string().optional(),
+});
+
+export async function generateJourney(input: z.infer<typeof schema>) {
+  return safeAction(async () => {
+    const { journeySessionId } = schema.parse(input);
+    const session = await auth();
+    if (!session || session.user.isAnonymous || !session.user) {
+      return AppError.unauthorized("Unauthorized");
+    }
+    const db = knex();
+    const dao = initDao(db);
+    const journeySession = await dao.journeySession.getById(journeySessionId);
+    if (!journeySession) {
+      return AppError.notFound("Journey session not found");
+    }
+    const tenant = await dao.tenant.getTenantById(journeySession.tenant_id);
+    if (!tenant) {
+      return AppError.notFound("Tenant not found");
+    }
+
+    const { prefs, formAnswers, programs } = await generateJourneyContext(
+      db,
+      tenant,
+      journeySession.id
+    );
+
+    const piiPrefs = {
+      strip_urls: !!prefs?.pii?.strip_urls,
+      strip_emails: !!prefs?.pii?.strip_emails,
+      strip_phones: !!prefs?.pii?.strip_phones,
+    };
+    const scrubbedAnswers = scrubFormAnswers(formAnswers, piiPrefs);
+
+    const inputSnapshot = { prefs, programs, answers: scrubbedAnswers };
+    const hash = hashInput(inputSnapshot);
+
+    const attrs = attrsSchema.safeParse(journeySession.attrs_json);
+    if (attrs.success && attrs.data.agent_input_hash === hash) {
+      console.log("cached journey generated, redirecting to results");
+      // cached journey generated, return the cached journey
+      redirect(`/intake/${journeySession.id}/results`);
+    }
+
+    const output = await invokeJourneyGeneration({
+      tenantPrefs: prefs,
+      programs,
+      formAnswers: scrubbedAnswers,
+    });
+
+    if (output instanceof AppError) {
+      return output;
+    }
+
+    const result = await knex().transaction(async (trx) => {
+      await trx("journey_todo").delete().where("journey_session_id", journeySession.id);
+      await trx("journey_recommendation").delete().where("journey_session_id", journeySession.id);
+      await trx("journey_milestone").delete().where("journey_session_id", journeySession.id);
+
+      let journeyRecommendations: JourneyRecommendation[] = [];
+      let journeyTodos: JourneyTodo[] = [];
+      let journeyMilestones: JourneyMilestone[] = [];
+
+      const helperData = {
+        journeySessionId: journeySession.id,
+        tenantId: tenant.id,
+        programs,
+        tenantPrefs: prefs,
+      };
+      const recRows = buildRecommendationInsertData(output.recommendations, helperData);
+      if (recRows.length) {
+        journeyRecommendations = await trx("journey_recommendation").insert(recRows).returning("*");
+      }
+
+      const todoRows = buildTodoInsertData(output.todos, helperData);
+      if (todoRows.length) {
+        journeyTodos = await trx("journey_todo").insert(todoRows).returning("*");
+      }
+
+      const milestoneRows = buildMilestoneInsertData(output.checkpoints, helperData);
+      if (milestoneRows.length) {
+        journeyMilestones = await trx("journey_milestone").insert(milestoneRows).returning("*");
+      }
+
+      const newAttrs = {
+        ...((journeySession.attrs_json as any) ?? {}),
+        agent_input_hash: hash,
+      };
+      await trx("journey_session")
+        .update({ attrs_json: newAttrs, status: "completed", completed_at: db.fn.now() })
+        .where({ id: journeySession.id });
+
+      // TODO: log artifacts inserted
+
+      return {
+        journeyRecommendations,
+        journeyTodos,
+        journeyMilestones,
+      };
+    });
+
+    try {
+      const tenantBrand = await dao.tenantBrand.getByTenantId(tenant.id);
+      const pdfResult = await generateAndUploadPDF({
+        formAnswers,
+        recommendations: result.journeyRecommendations,
+        todos: result.journeyTodos,
+        milestones: result.journeyMilestones,
+        programs,
+        tenant,
+        tenantBrand,
+        journeySessionId: journeySession.id,
+      });
+
+      if (pdfResult.success && pdfResult.pdfBuffer) {
+        await startEngagement({
+          tenant,
+          journeyTodos: result.journeyTodos,
+          journeyMilestones: result.journeyMilestones,
+          journeyRecommendations: result.journeyRecommendations.map((recommendation) => ({
+            ...recommendation,
+            program_name:
+              programs.find((program) => program.program_id === recommendation.program_id)?.name ??
+              "",
+            program_summary:
+              programs.find((program) => program.program_id === recommendation.program_id)
+                ?.summary ?? "",
+          })),
+          user: session.user,
+          pdfBuffer: pdfResult.pdfBuffer,
+        });
+      }
+    } catch (error) {
+      console.error("Error starting engagement:", error);
+      // don't have engagement block response
+      // TODO: queue up a job to send the engagement notification
+    }
+
+    redirect(`/intake/${journeySession.id}/results`);
+  });
+}

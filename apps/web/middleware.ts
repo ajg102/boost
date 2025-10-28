@@ -18,7 +18,10 @@ export default async function middleware(req: NextRequest) {
   }
 
   // --- Public / bypass paths ---
-  if (pathname.startsWith("/api/auth") || pathname.startsWith("/auth/bootstrap")) {
+  if (
+    (pathname.startsWith("/api/auth") || pathname.startsWith("/auth")) &&
+    !pathname.startsWith("/auth/account")
+  ) {
     return NextResponse.next();
   }
   if (pathname.startsWith("/admin")) {
@@ -40,6 +43,12 @@ export default async function middleware(req: NextRequest) {
 
     // 2) If authenticated (or already on /auth), map to /t/[tenant]/... via REWRITE
     if (!resolved.pathname.startsWith("/t/")) {
+      if (pathname.startsWith("/auth")) {
+        // Redirect auth routes from tenant subdomains to apex domain
+        const apexUrl = new URL(pathname, `${req.nextUrl.protocol}//${resolved.apex}`);
+        apexUrl.search = req.nextUrl.search;
+        return NextResponse.redirect(apexUrl);
+      }
       const url = new URL(
         `/t/${resolved.tenantSlug}${resolved.pathname === "/" ? "" : resolved.pathname}`,
         resolved.origin

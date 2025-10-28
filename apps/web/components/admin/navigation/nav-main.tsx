@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  BarChart3,
   Bot,
   Building2,
   ChevronRight,
@@ -72,6 +73,20 @@ export function NavMain({ forms }: { forms: Form[] }) {
           url: `/admin/onboard`,
           icon: Users,
           isActive: pathname === `/admin/onboard`,
+        },
+        {
+          title: "Reports",
+          url: "/admin/reports",
+          icon: BarChart3,
+          isActive: pathname.startsWith(`/admin/reports`),
+          items: [
+            {
+              title: "Journeys",
+              url: `/admin/reports/journeys`,
+              isActive: pathname === `/admin/reports/journeys`,
+              id: "journeys",
+            },
+          ],
         },
 
         // {

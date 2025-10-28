@@ -1,14 +1,13 @@
-import MarketingPage from "components/marketing/MarketingPage";
+import UpdatedHero from "components/marketing/UpdatedHero";
 
 /**
- * Client-side marketing landing page that composes and renders the top-level marketing sections.
+ * Client-side marketing landing page that renders the hero section.
  *
- * Renders a full-height container with the following components in order: Navbar, UpdatedHero,
- * MarketingFooter. This component accepts no props and serves as the default page entry for the
- * marketing route.
+ * The navbar and footer are provided by the marketing layout, so this page
+ * only needs to render the main hero content.
  *
- * @returns The page's JSX element tree.
+ * @returns The hero section JSX element.
  */
 export default function Page() {
-  return <MarketingPage />;
+  return <UpdatedHero />;
 }

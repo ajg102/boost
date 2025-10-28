@@ -1,4 +1,5 @@
 import { appEnvSchema } from "@boost/config/web";
+import { UserMutator } from "@boost/types";
 import type { Knex } from "knex";
 import { cleanCloudFrontData, extractCloudFrontHeaders } from "lib/cloudfront-headers";
 import type { Adapter, AdapterAccount, AdapterSession, AdapterUser } from "next-auth/adapters";
@@ -24,15 +25,16 @@ const mapSessionRow = (row: any): AdapterSession => ({
   lastSeenAt: row.last_seen_at ?? new Date(),
 });
 
-const toUserInsert = (u: Partial<AdapterUser>) => ({
-  name: u.name ?? null,
-  email: u.email ?? null,
-  email_verified: u.emailVerified ?? null,
-  image: u.image ?? null,
-  // optional extras:
-  // first_name: (u as any).first_name ?? null,
-  // last_name: (u as any).last_name ?? null,
-});
+const toUserInsert = (u: Partial<AdapterUser>) => {
+  const result: any = {};
+
+  // Only include fields that are actually provided (not undefined)
+  if (u.name) result.name = u.name ?? null;
+  if (u.email) result.email = u.email ?? null;
+  if (u.emailVerified) result.email_verified = u.emailVerified ?? null;
+  if (u.image) result.image = u.image ?? null;
+  return result;
+};
 
 const toAccountInsert = (a: AdapterAccount) => ({
   user_id: a.userId,
@@ -93,10 +95,12 @@ const CustomAdapter = (request: NextRequest | undefined, knex: Knex): Adapter =>
     },
     async updateUser(data) {
       const { id, ...rest } = data;
-      const [row] = await knex("user")
-        .where({ id })
-        .update(toUserInsert(rest as any))
-        .returning("*");
+      const updateData: UserMutator = toUserInsert(rest);
+      if (data.emailVerified) {
+        updateData.is_anonymous = false;
+      }
+
+      const [row] = await knex("user").where({ id }).update(updateData).returning("*");
       return mapUserRow(row);
     },
     async deleteUser(id) {
@@ -141,6 +145,8 @@ const CustomAdapter = (request: NextRequest | undefined, knex: Knex): Adapter =>
           attrs_json: requestData.attrs_json,
         })
         .returning("*");
+
+      console.log(row);
       return mapSessionRow(row);
     },
     async getSessionAndUser(sessionToken) {
