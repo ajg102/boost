@@ -4,6 +4,7 @@
 import { tenantId, type TenantId } from './Tenant';
 import { formId, type FormId } from './Form';
 import { formFieldId, type FormFieldId } from './FormField';
+import { formFieldType, type default as public_FormFieldType } from './FormFieldType';
 import { journeySessionId, type JourneySessionId } from './JourneySession';
 import { z } from 'zod';
 
@@ -22,6 +23,8 @@ export default interface FormAnswer {
 
   question_key: string;
 
+  field_type: public_FormFieldType;
+
   field_label_snapshot: string;
 
   option_key: string | null;
@@ -30,7 +33,7 @@ export default interface FormAnswer {
 
   value_json: unknown;
 
-  journey_session_id: JourneySessionId;
+  journey_session_id: JourneySessionId | null;
 
   created_at: Date;
 }
@@ -48,6 +51,8 @@ export interface FormAnswerInitializer {
 
   question_key: string;
 
+  field_type: public_FormFieldType;
+
   field_label_snapshot: string;
 
   option_key?: string | null;
@@ -57,7 +62,7 @@ export interface FormAnswerInitializer {
   /** Default value: '{}'::jsonb */
   value_json?: unknown;
 
-  journey_session_id: JourneySessionId;
+  journey_session_id?: JourneySessionId | null;
 
   /** Default value: CURRENT_TIMESTAMP */
   created_at?: Date;
@@ -75,6 +80,8 @@ export interface FormAnswerMutator {
 
   question_key?: string;
 
+  field_type?: public_FormFieldType;
+
   field_label_snapshot?: string;
 
   option_key?: string | null;
@@ -83,7 +90,7 @@ export interface FormAnswerMutator {
 
   value_json?: unknown;
 
-  journey_session_id?: JourneySessionId;
+  journey_session_id?: JourneySessionId | null;
 
   created_at?: Date;
 }
@@ -96,11 +103,12 @@ export const formAnswer = z.object({
   form_id: formId,
   field_id: formFieldId,
   question_key: z.string(),
+  field_type: formFieldType,
   field_label_snapshot: z.string(),
   option_key: z.string().nullable(),
   option_label_snapshot: z.string().nullable(),
   value_json: z.unknown(),
-  journey_session_id: journeySessionId,
+  journey_session_id: journeySessionId.nullable(),
   created_at: z.date(),
 }) as unknown as z.Schema<FormAnswer>;
 
@@ -110,11 +118,12 @@ export const formAnswerInitializer = z.object({
   form_id: formId,
   field_id: formFieldId,
   question_key: z.string(),
+  field_type: formFieldType,
   field_label_snapshot: z.string(),
   option_key: z.string().optional().nullable(),
   option_label_snapshot: z.string().optional().nullable(),
   value_json: z.unknown().optional(),
-  journey_session_id: journeySessionId,
+  journey_session_id: journeySessionId.optional().nullable(),
   created_at: z.date().optional(),
 }) as unknown as z.Schema<FormAnswerInitializer>;
 
@@ -124,10 +133,11 @@ export const formAnswerMutator = z.object({
   form_id: formId.optional(),
   field_id: formFieldId.optional(),
   question_key: z.string().optional(),
+  field_type: formFieldType.optional(),
   field_label_snapshot: z.string().optional(),
   option_key: z.string().optional().nullable(),
   option_label_snapshot: z.string().optional().nullable(),
   value_json: z.unknown().optional(),
-  journey_session_id: journeySessionId.optional(),
+  journey_session_id: journeySessionId.optional().nullable(),
   created_at: z.date().optional(),
 }) as unknown as z.Schema<FormAnswerMutator>;

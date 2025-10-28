@@ -14,11 +14,11 @@ export default interface ProgramCurrent {
 
   tenant_id: TenantId;
 
+  name: string;
+
+  summary: string | null;
+
   slug: string;
-
-  name: string | null;
-
-  summary: string;
 
   cost: string;
 
@@ -35,23 +35,15 @@ export default interface ProgramCurrent {
   program_url: string | null;
 
   application_url: string | null;
-
-  valid_from: Date;
-
-  valid_to: Date | null;
-
-  version: number;
-
-  is_current: boolean | null;
 }
 
 export const programCurrent = z.object({
   id: programVersionId,
   program_id: programId,
   tenant_id: tenantId,
+  name: z.string(),
+  summary: z.string().nullable(),
   slug: z.string(),
-  name: z.string().nullable(),
-  summary: z.string(),
   cost: z.string(),
   tags: z.string(),
   duration: z.string(),
@@ -60,8 +52,4 @@ export const programCurrent = z.object({
   eligibility: z.string(),
   program_url: z.string().nullable(),
   application_url: z.string().nullable(),
-  valid_from: z.date(),
-  valid_to: z.date().nullable(),
-  version: z.number(),
-  is_current: z.boolean().nullable(),
 }) as unknown as z.Schema<ProgramCurrent>;

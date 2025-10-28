@@ -1,0 +1,209 @@
+import {
+  GetObjectCommand,
+  HeadObjectCommand,
+  PutObjectCommand,
+  S3Client,
+} from "@aws-sdk/client-s3";
+import { fromIni } from "@aws-sdk/credential-provider-ini";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+
+// Create a singleton S3 client instance
+let s3Client: S3Client | null = null;
+
+/**
+ * Retrieve the shared singleton S3 client, initializing it on first call.
+ *
+ * The client is configured with the region from `AWS_REGION` (defaults to `"us-east-1"`).
+ * If `AWS_PROFILE` is set, credentials are loaded from that profile via `fromIni`.
+ *
+ * @returns The shared `S3Client` instance.
+ */
+export function getS3Client(): S3Client {
+  if (!s3Client) {
+    s3Client = new S3Client({
+      region: process.env.AWS_REGION || "us-east-1",
+      maxAttempts: 4,
+      ...(process.env.AWS_PROFILE
+        ? { credentials: fromIni({ profile: process.env.AWS_PROFILE }) }
+        : {}),
+    });
+  }
+  return s3Client;
+}
+
+/**
+ * Uploads an object to an S3 bucket.
+ *
+ * Uploads the provided `body` to the specified `bucketName` and `key`, and sets optional
+ * `Content-Type` and `Content-Disposition` metadata on the object.
+ *
+ * @param bucketName - Target S3 bucket name.
+ * @param key - Object key (path) within the bucket.
+ * @param body - Payload to upload (Buffer, Uint8Array, or string).
+ * @param contentType - Optional Content-Type header for the object.
+ * @param contentDisposition - Optional Content-Disposition header for the object.
+ * @returns An object with `success: true` on success; on failure `success: false` and `error` contains the error message.
+ */
+export async function uploadToS3({
+  bucketName,
+  key,
+  body,
+  contentType,
+  contentDisposition,
+}: {
+  bucketName: string;
+  key: string;
+  body: Buffer | Uint8Array | string;
+  contentType?: string;
+  contentDisposition?: string;
+}): Promise<{ success: boolean; error?: string }> {
+  try {
+    const client = getS3Client();
+    const command = new PutObjectCommand({
+      Bucket: bucketName,
+      Key: key,
+      Body: body,
+      ContentType: contentType,
+      ContentDisposition: contentDisposition,
+    });
+
+    await client.send(command);
+    return { success: true };
+  } catch (error) {
+    console.error("S3 upload error:", error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Unknown error",
+    };
+  }
+}
+
+/**
+ * Generate a presigned GET URL for accessing an S3 object.
+ *
+ * @param bucketName - Name of the S3 bucket containing the object.
+ * @param key - Object key (path) in the bucket.
+ * @param expiresIn - Time in seconds before the presigned URL expires (default: 3600).
+ * @returns An object with `success: true` and `url` when generation succeeds, or `success: false` and `error` with a human-readable message on failure.
+ */
+export async function getS3PresignedUrl({
+  bucketName,
+  key,
+  expiresIn = 3600,
+}: {
+  bucketName: string;
+  key: string;
+  expiresIn?: number;
+}): Promise<{ success: boolean; url?: string; error?: string }> {
+  try {
+    const client = getS3Client();
+    const command = new GetObjectCommand({
+      Bucket: bucketName,
+      Key: key,
+    });
+
+    const presignedUrl = await getSignedUrl(client, command, {
+      expiresIn,
+    });
+
+    return { success: true, url: presignedUrl };
+  } catch (error) {
+    console.error("S3 presigned URL generation error:", error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Unknown error",
+    };
+  }
+}
+
+/**
+ * Determine whether an object exists in an S3 bucket.
+ *
+ * Returns `{ exists: true }` when the object is present. If the object is missing (HTTP 404 or known not-found error codes/names) returns `{ exists: false }` without an error. For other failures returns `{ exists: false }` and includes an `error` message describing the failure.
+ *
+ * @param bucketName - The name of the S3 bucket containing the object.
+ * @param key - The object key (path) within the bucket.
+ * @returns An object with `exists: true` if the object is present, or `exists: false` if it is missing or an error occurred; `error` is provided only for non-not-found failures.
+ */
+export async function checkS3ObjectExists({
+  bucketName,
+  key,
+}: {
+  bucketName: string;
+  key: string;
+}): Promise<{ exists: boolean; error?: string }> {
+  try {
+    const client = getS3Client();
+    const command = new HeadObjectCommand({
+      Bucket: bucketName,
+      Key: key,
+    });
+
+    await client.send(command);
+    return { exists: true };
+  } catch (error: any) {
+    // If the error is "NoSuchKey", the object doesn't exist
+    if (
+      error?.$metadata?.httpStatusCode === 404 ||
+      error?.name === "NotFound" ||
+      error?.name === "NoSuchKey" ||
+      error?.Code === "NotFound"
+    ) {
+      return { exists: false };
+    }
+
+    // For other errors, return the error
+    console.error("S3 object check error:", error);
+    return {
+      exists: false,
+      error: error instanceof Error ? error.message : "Unknown error",
+    };
+  }
+}
+
+/**
+ * Download an object from S3.
+ *
+ * @param bucketName - Name of the S3 bucket containing the object.
+ * @param key - Object key (path) in the bucket.
+ * @returns An object with `success: true` and `body` (Buffer) when download succeeds, or `success: false` and `error` with a human-readable message on failure.
+ */
+export async function getS3Object({
+  bucketName,
+  key,
+}: {
+  bucketName: string;
+  key: string;
+}): Promise<{ success: boolean; body?: Buffer; error?: string }> {
+  try {
+    const client = getS3Client();
+    const command = new GetObjectCommand({
+      Bucket: bucketName,
+      Key: key,
+    });
+
+    const response = await client.send(command);
+
+    if (!response.Body) {
+      return { success: false, error: "No body in S3 response" };
+    }
+
+    // Convert the stream to a Buffer
+    const chunks: Uint8Array[] = [];
+    const stream = response.Body as any;
+
+    for await (const chunk of stream) {
+      chunks.push(chunk);
+    }
+
+    const body = Buffer.concat(chunks);
+
+    return { success: true, body };
+  } catch (error) {
+    console.error("S3 object download error:", error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Unknown error",
+    };
+  }
+}

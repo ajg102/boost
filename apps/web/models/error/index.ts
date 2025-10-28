@@ -450,6 +450,22 @@ export class AppError {
   }): Err {
     return finalizeErr(this.internal, options);
   }
+
+  /** Convert to a Next.js Response with proper error handling */
+  toResponse(): Response {
+    const internal = this.toInternal();
+    const err = finalizeErr(internal, {
+      includeCorrelationId: true,
+    });
+
+    return new Response(JSON.stringify(err), {
+      status: internal.status ?? 400,
+      headers: {
+        "Content-Type": "application/json",
+        ...(internal.correlationId && { "x-request-id": internal.correlationId }),
+      },
+    });
+  }
 }
 
 /**

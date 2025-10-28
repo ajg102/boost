@@ -32,14 +32,11 @@ interface FloatingBugReportProps {
 }
 
 /**
- * Render a floating bug report button that opens a dialog for submitting bug reports.
+ * Renders a floating button that opens a dialog for submitting bug reports.
  *
- * The dialog validates input length, sends the report to /api/bug-report with the message,
- * user agent, and current URL, and shows a temporary success state on completion.
- *
- * Keyboard shortcuts:
- * - Open dialog: Ctrl/Cmd + Shift + B
- * - Submit from textarea: Ctrl/Cmd + Enter
+ * The dialog validates the message length, posts the trimmed message along with the user's
+ * userAgent and current URL to /api/bug-report, and shows a temporary success state on completion.
+ * Keyboard shortcuts: open with Ctrl/Cmd + Shift + B, submit from the textarea with Ctrl/Cmd + Enter.
  *
  * @param className - Optional additional CSS class names applied to the fixed container
  * @returns The floating bug report UI (button trigger and dialog content)
@@ -121,16 +118,16 @@ export function FloatingBugReport({ className }: FloatingBugReportProps) {
         <DialogTrigger asChild>
           <Button
             size="lg"
-            className="h-10 w-10 sm:h-12 sm:w-12 rounded-full shadow-lg hover:shadow-xl transition-all duration-200 group touch-manipulation cursor-pointer"
+            className="h-10 w-10 sm:h-12 sm:w-12 rounded-full shadow-lg hover:shadow-xl transition-all duration-200 group touch-manipulation cursor-pointer bg-boost-blue text-white hover:bg-boost-blue/80"
             aria-keyshortcuts="Control+Shift+B Meta+Shift+B"
             aria-label="Report a bug (Ctrl/Cmd+Shift+B)"
             title="Report a bug (Ctrl+Shift+B)"
           >
-            <Bug className="h-5 w-5 sm:h-6 sm:w-6 group-hover:scale-110 transition-transform" />
+            <Bug className="h-5 w-5 sm:h-6 sm:w-6 group-hover:scale-110 transition-transform stroke-white" />
           </Button>
         </DialogTrigger>
 
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-md bg-white">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Bug className="h-5 w-5" />
@@ -195,7 +192,7 @@ export function FloatingBugReport({ className }: FloatingBugReportProps) {
                   >
                     Cancel
                   </Button>
-                  <Button type="submit" disabled={isSubmitting} className="flex-1">
+                  <Button type="submit" disabled={isSubmitting} className="flex-1 cursor-pointer">
                     {isSubmitting ? (
                       <>
                         <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />

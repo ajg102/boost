@@ -1,18 +1,21 @@
 import { appEnvSchema } from "@boost/config/web";
+import { knex, Tenant } from "@boost/db";
 import { auth } from "auth";
 import { notFound } from "next/navigation";
 
 /**
- * Renders a sandbox page that displays the current server session as formatted JSON and is restricted to the local environment.
+ * Renders a sandbox page restricted to the local environment that displays all tenants as formatted JSON.
  *
- * If the application environment is not "local", this page triggers a 404 response.
+ * If the application environment is not "local", the page responds with a 404.
  *
- * @returns A JSX element containing the JSON-formatted session object.
+ * @returns A JSX element containing the JSON-formatted array of tenants.
  */
 async function SandboxPage() {
   if (appEnvSchema.APP_ENV !== "local") notFound();
   const session = await auth();
-  return <div>{JSON.stringify(session, null, 2)}</div>;
+  const db = knex();
+  const tenants = await db<Tenant>("tenant").select("*");
+  return <div>{JSON.stringify(tenants, null, 2)}</div>;
 }
 
 export default SandboxPage;

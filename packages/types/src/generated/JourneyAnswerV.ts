@@ -12,7 +12,7 @@ import { z } from 'zod';
 export default interface JourneyAnswerV {
   id: FormAnswerId;
 
-  session_id: JourneySessionId;
+  session_id: JourneySessionId | null;
 
   tenant_id: TenantId;
 
@@ -31,7 +31,7 @@ export default interface JourneyAnswerV {
 
 export const journeyAnswerV = z.object({
   id: formAnswerId,
-  session_id: journeySessionId,
+  session_id: journeySessionId.nullable(),
   tenant_id: tenantId,
   form_id: formId,
   field_id: formFieldId,

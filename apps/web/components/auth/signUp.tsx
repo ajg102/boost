@@ -82,13 +82,11 @@ const sampleCheckpoints = [
 ];
 
 /**
- * Render the account creation form, validate input, submit the form to create an account, and handle success/error outcomes.
+ * Render the account creation form and handle sign-up submission.
  *
- * Reads `journeyId`, `returnUrl`, and `kickoff` from the URL search parameters and computes a fallback `returnUrl` of `/results/{journeyId}/engagement` when `journeyId` is present or `/account` otherwise.
+ * Validates user input, calls `signUp` with the form data, displays a toast with the error message if sign-up fails, and on success navigates to the raw `returnUrl` query parameter when present or to `/`.
  *
- * Submission calls the `signUp` action with the form data; on error it displays a toast with the error message. Successful submissions currently do not perform client-side navigation.
- *
- * @returns The account creation form UI as a JSX element.
+ * @returns The account creation UI as a JSX element.
  */
 export function CreateAccountForm() {
   const router = useRouter();
@@ -105,19 +103,16 @@ export function CreateAccountForm() {
 
   const journeyId = searchParams.get("journeyId") ?? undefined;
   const rawReturnUrl = searchParams.get("returnUrl");
-  const returnUrl = rawReturnUrl ?? (journeyId ? `/results/${journeyId}/engagement` : "/account");
-  const kickoff = searchParams.get("kickoff") ?? undefined;
 
   const onSubmit = async (data: CreateAccountFormData) => {
     const res = await signUp(data);
-    console.log(res);
+
     if (isErr(res)) {
       toast.error(res.error.message);
       return;
     }
-    // Prefer server-provided absolute URL if available, fall back to local returnUrl or safe default
-    // const destination = res.data.redirectUrl || returnUrl || "/";
-    // router.replace(destination);
+
+    router.replace(rawReturnUrl ?? "/");
   };
 
   return (

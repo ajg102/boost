@@ -12,7 +12,15 @@ import {
   DropdownMenuTrigger,
 } from "components/ui/dropdown-menu";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "components/ui/sidebar";
+import { ANONYMOUS_COOKIE_NAME } from "lib/auth/session";
 import { signOut, useSession } from "next-auth/react";
+
+/**
+ * Clear the anonymous cookie to prevent automatic re-signin
+ */
+function clearAnonymousCookie() {
+  document.cookie = `${ANONYMOUS_COOKIE_NAME}=; Path=/; SameSite=Lax; Max-Age=0;`;
+}
 
 /**
  * Render a navigation item showing the current user's avatar, name, and email with a dropdown of account actions.
@@ -75,7 +83,12 @@ export function NavUser() {
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => signOut()}>
+            <DropdownMenuItem
+              onClick={() => {
+                clearAnonymousCookie();
+                signOut();
+              }}
+            >
               <LogOut />
               Log out
             </DropdownMenuItem>

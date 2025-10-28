@@ -10,7 +10,7 @@ import type {
 
 /**
  * Data Access Object for journey session operations.
- * Provides methods to interact with the journeys_session table in the database.
+ * Provides methods to interact with the journey_session table in the database.
  */
 export class JourneySessionDao implements IJourneySessionDao {
   constructor(private readonly k: Knex) {}
@@ -28,7 +28,7 @@ export class JourneySessionDao implements IJourneySessionDao {
    */
   async getById(id: string, trx?: Knex.Transaction): Promise<JourneySession | undefined> {
     const db = this.db(trx);
-    return db<JourneySession>("journeys_session").where("id", id).first();
+    return db<JourneySession>("journey_session").where("id", id).first();
   }
 
   /**
@@ -44,11 +44,11 @@ export class JourneySessionDao implements IJourneySessionDao {
     trx?: Knex.Transaction
   ): Promise<JourneySessionWithUserSessionAndTenant | undefined> {
     const db = this.db(trx);
-    const result = await db("journeys_session")
-      .join("tenant", "journeys_session.tenant_id", "tenant.id")
-      .where("journeys_session.id", id)
+    const result = await db("journey_session")
+      .join("tenant", "journey_session.tenant_id", "tenant.id")
+      .where("journey_session.id", id)
       .select(
-        "journeys_session.*",
+        "journey_session.*",
         "tenant.id as tenant_id",
         "tenant.slug as tenant_slug",
         "tenant.display_name as tenant_display_name",
@@ -128,7 +128,7 @@ export class JourneySessionDao implements IJourneySessionDao {
     trx?: Knex.Transaction
   ): Promise<JourneySession | undefined> {
     const db = this.db(trx);
-    const query = db<JourneySession>("journeys_session")
+    const query = db<JourneySession>("journey_session")
       .where("user_id", params.user_id)
       .where("tenant_id", params.tenant_id)
       .where("entry_form_id", params.entry_form_id);
@@ -153,13 +153,13 @@ export class JourneySessionDao implements IJourneySessionDao {
     trx?: Knex.Transaction
   ): Promise<JourneySession | undefined> {
     const db = this.db(trx);
-    return db<JourneySession>("journeys_session")
+    return db<JourneySession>("journey_session")
       .where("id", params.journeyId)
       .where("status", "completed")
       .where("user_id", params.user_id)
       .where("tenant_id", params.tenant_id)
       .orderBy("completed_at", "desc")
-      .select("journeys_session.*")
+      .select("journey_session.*")
       .first();
   }
 
@@ -176,7 +176,7 @@ export class JourneySessionDao implements IJourneySessionDao {
     trx?: Knex.Transaction
   ): Promise<{ id: string; attrs_json: any } | undefined> {
     const db = this.db(trx);
-    return db("journeys_session").select("id", "attrs_json").where({ id }).first();
+    return db("journey_session").select("id", "attrs_json").where({ id }).first();
   }
 
   /**
@@ -191,7 +191,7 @@ export class JourneySessionDao implements IJourneySessionDao {
     trx?: Knex.Transaction
   ): Promise<JourneySession> {
     const db = this.db(trx);
-    const [journey] = await db<JourneySession>("journeys_session")
+    const [journey] = await db<JourneySession>("journey_session")
       .insert({
         user_id: params.user_id as UserId,
         tenant_id: params.tenant_id as TenantId,
@@ -236,9 +236,9 @@ export class JourneySessionDao implements IJourneySessionDao {
     // will prevent duplicate active sessions
     const insertResult = await db.raw(
       `
-      INSERT INTO journeys_session (user_id, tenant_id, entry_form_id, attrs_json, status, started_at)
+      INSERT INTO journey_session (user_id, tenant_id, entry_form_id, attrs_json, status, started_at)
       VALUES (?, ?, ?, ?, 'active', NOW())
-      ON CONFLICT (user_id, tenant_id, entry_form_id) WHERE status = 'active' DO NOTHING
+      ON CONFLICT (user_id, entry_form_id) WHERE status = 'active' DO NOTHING
       RETURNING *
     `,
       [
@@ -256,7 +256,7 @@ export class JourneySessionDao implements IJourneySessionDao {
 
     // If no row was returned, another request created the session first
     // Select the existing active session with FOR UPDATE to ensure consistency
-    const existingSession = await db<JourneySession>("journeys_session")
+    const existingSession = await db<JourneySession>("journey_session")
       .where("user_id", params.user_id)
       .where("tenant_id", params.tenant_id)
       .where("entry_form_id", params.entry_form_id)
@@ -294,7 +294,7 @@ export class JourneySessionDao implements IJourneySessionDao {
       updatePayload.completed_at = new Date();
     }
 
-    const [updated] = await db<JourneySession>("journeys_session")
+    const [updated] = await db<JourneySession>("journey_session")
       .where("id", id)
       .update(updatePayload)
       .returning("*");
@@ -315,7 +315,7 @@ export class JourneySessionDao implements IJourneySessionDao {
     trx?: Knex.Transaction
   ): Promise<JourneySession | undefined> {
     const db = this.db(trx);
-    const [updated] = await db<JourneySession>("journeys_session")
+    const [updated] = await db<JourneySession>("journey_session")
       .where("id", id)
       .update({ attrs_json })
       .returning("*");

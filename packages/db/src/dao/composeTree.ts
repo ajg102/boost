@@ -3,7 +3,7 @@ import type { Knex } from "knex";
 import { FormDao } from "./form";
 // import { FormAnswerDao } from "./form_answer";
 import { FormFieldsDao } from "./form_fields";
-// import { JourneySessionDao } from "./journey_session";
+import { JourneySessionDao } from "./journey_session";
 // import { JourneysCheckpointDao } from "./journeys_checkpoint";
 // import { JourneysRecommendationDao } from "./journeys_recommendation";
 // import { JourneysTodoDao } from "./journeys_todo";
@@ -33,7 +33,7 @@ const composeTree = (db: Knex) => {
     form: new FormDao(db),
     formFields: new FormFieldsDao(db),
     // formAnswer: new FormAnswerDao(db),
-    // journeySession: new JourneySessionDao(db),
+    journeySession: new JourneySessionDao(db),
     // journeysCheckpoint: new JourneysCheckpointDao(db),
     // journeysRecommendation: new JourneysRecommendationDao(db),
     // journeysTodo: new JourneysTodoDao(db),
