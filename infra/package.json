@@ -13,6 +13,7 @@
     "destroy:local": "cdklocal destroy -a \"node dist/bin/infra.js\" -c stage=${STAGE:-dev}"
   },
   "devDependencies": {
+    "@types/node": "^24.9.1",
     "aws-cdk-lib": "^2.214.0",
     "cdk-nextjs": "^0.4.11",
     "constructs": "^10.4.2",
