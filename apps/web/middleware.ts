@@ -33,11 +33,11 @@ export default async function middleware(req: NextRequest) {
     }
     throw e;
   }
-  logger.info({ where: "middleware:start", host: resolved.host, path: pathname, requestId });
+  logger.debug({ where: "middleware:start", host: resolved.host, path: pathname, requestId });
 
   // --- Maintenance handling ---
   if (pathname.startsWith("/maintenance")) {
-    logger.info({ where: "middleware:maintenance", requestId });
+    logger.debug({ where: "middleware:maintenance", requestId });
     if (isMaintenanceMode) return NextResponse.next();
     return NextResponse.rewrite(new URL("/not-found", resolved.origin));
   }
@@ -59,18 +59,18 @@ export default async function middleware(req: NextRequest) {
     (pathname.startsWith("/api/auth") || pathname.startsWith("/auth")) &&
     !pathname.startsWith("/auth/account")
   ) {
-    logger.info({ where: "middleware:api-auth", requestId });
+    logger.debug({ where: "middleware:api-auth", requestId });
     return NextResponse.next();
   }
   if (pathname.startsWith("/admin")) {
-    logger.info({ where: "middleware:admin", requestId });
+    logger.debug({ where: "middleware:admin", requestId });
     return NextResponse.next();
   }
 
   // --- Get session once ---
   const session = await auth();
   const hasSession = Boolean(session);
-  logger.info({ where: "middleware:session", requestId, hasSession });
+  logger.debug({ where: "middleware:session", requestId, hasSession });
 
   // SUBDOMAIN
   if (!resolved.isApex && resolved.tenantSlug) {
@@ -79,14 +79,14 @@ export default async function middleware(req: NextRequest) {
       const apexUrl = `${resolved.protocol}//${resolved.apex}`;
       const u = new URL("/auth/bootstrap", apexUrl);
       u.searchParams.set("redirectTo", resolved.href);
-      logger.info({ where: "subdomain:redirect->bootstrap", to: u.toString(), requestId });
+      logger.debug({ where: "subdomain:redirect->bootstrap", to: u.toString(), requestId });
       return NextResponse.redirect(u);
     }
 
     if (hasSession && pathname.startsWith("/auth")) {
       const apexUrl = new URL(pathname, `${req.nextUrl.protocol}//${resolved.apex}`);
       apexUrl.search = req.nextUrl.search;
-      logger.info({
+      logger.debug({
         where: "subdomain:authed:redirect-auth->apex",
         to: apexUrl.toString(),
         requestId,
@@ -101,7 +101,7 @@ export default async function middleware(req: NextRequest) {
         resolved.origin
       );
       resolved.searchParams.forEach((v, k) => u.searchParams.set(k, v));
-      logger.info({ where: "subdomain:rewrite->tenant", to: u.toString(), requestId });
+      logger.debug({ where: "subdomain:rewrite->tenant", to: u.toString(), requestId });
       return NextResponse.rewrite(u);
     }
     return NextResponse.next();
@@ -111,7 +111,7 @@ export default async function middleware(req: NextRequest) {
   if (resolved.isApex && !hasSession && !pathname.startsWith("/auth/bootstrap")) {
     const u = new URL("/auth/bootstrap", resolved.origin);
     u.searchParams.set("redirectTo", resolved.href);
-    logger.info({ where: "apex:redirect->bootstrap", to: u.toString(), requestId });
+    logger.debug({ where: "apex:redirect->bootstrap", to: u.toString(), requestId });
     return NextResponse.redirect(u);
   }
 

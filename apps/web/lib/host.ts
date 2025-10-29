@@ -1,5 +1,4 @@
 import { appEnvSchema } from "@boost/config/web";
-import { logger } from "@boost/logger";
 import { NextRequest } from "next/server";
 
 /**
@@ -115,7 +114,7 @@ export function resolveHost(request: NextRequest): ResolvedHost {
 
   const cookieDomain = `.${apex}`; // domain cookie to share across subdomains
   const protocol = appEnvSchema.APP_ENV !== "local" ? "https:" : request.nextUrl.protocol;
-  logger.info({ ...request.nextUrl });
+
   return {
     host,
     protocol,
