@@ -315,6 +315,7 @@ function handler(event) {
               LOG_LEVEL: process.env.LOG_LEVEL ?? (stage === "prod" ? "info" : "debug"),
               SNS_ALERT_TOPIC_ARN: Fn.importValue(`AlertTopicArn-${stage}`),
               AUTH_TRUST_HOST: "1",
+              AUTH_URL: `https://${apexForEnv}`,
             },
             secrets: {
               PG_PASSWORD: ecs.Secret.fromSsmParameter(params.pgPasswordParam),

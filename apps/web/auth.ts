@@ -13,6 +13,7 @@ const MAX_AGE = 60 * 60 * 24 * 365; // 1 year
 const TOUCH_THROTTLE_SECONDS = 600;
 const DEV_COOKIE_DOMAIN = ".lvh.me";
 const PROD_COOKIE_DOMAIN = `.${appEnvSchema.NEXT_PUBLIC_APEX_DOMAIN}`;
+const isLocal = appEnvSchema.APP_ENV === "local";
 
 const loginSchema = z.object({
   email: z.email("Please enter a valid email address"),
@@ -28,7 +29,6 @@ export const { handlers, signIn, signOut, auth } = NextAuth((request: NextReques
   return {
     adapter,
     trustHost: true,
-    debug: true,
     providers: [
       Resend({
         id: "resend",
@@ -124,12 +124,20 @@ export const { handlers, signIn, signOut, auth } = NextAuth((request: NextReques
         name: "auth_session",
         options: {
           domain,
+          path: "/",
+          sameSite: "lax",
+          httpOnly: true,
+          secure: !isLocal,
         },
       },
       callbackUrl: {
         name: "auth_callback",
         options: {
           domain,
+          path: "/",
+          sameSite: "lax",
+          httpOnly: true,
+          secure: !isLocal,
         },
       },
     },
@@ -154,9 +162,32 @@ export const { handlers, signIn, signOut, auth } = NextAuth((request: NextReques
         return true;
       },
       async redirect({ url, baseUrl }) {
-        const target = new URL(url, baseUrl);
-        const proto = appEnvSchema.APP_ENV === "local" ? "http" : "https";
-        return `${proto}://${appEnvSchema.NEXT_PUBLIC_APEX_DOMAIN}${target.pathname}${target.search}`;
+        const requestHost =
+          request?.headers.get("x-forwarded-host") ||
+          request?.headers.get("host") ||
+          appEnvSchema.NEXT_PUBLIC_APEX_DOMAIN;
+        const requestProto =
+          request?.headers.get("x-forwarded-proto") || (isLocal ? "http" : "https");
+        const currentOrigin = `${requestProto}://${requestHost}`;
+        console.log("currentOrigin", currentOrigin);
+        try {
+          // Normalize to a URL against the *current* request origin
+          const target = new URL(url, currentOrigin);
+
+          // Allow relative or same-origin returns (subdomain or apex)
+          if (target.origin === currentOrigin) return target.toString();
+
+          // Allow explicit apex as a fallback
+          const apexOrigin = `${isLocal ? "http" : "https"}://${
+            appEnvSchema.NEXT_PUBLIC_APEX_DOMAIN
+          }`;
+          if (target.origin === apexOrigin) return target.toString();
+
+          // Otherwise, keep it safe: go home on the current origin
+          return currentOrigin;
+        } catch {
+          return currentOrigin;
+        }
       },
     },
     events: {

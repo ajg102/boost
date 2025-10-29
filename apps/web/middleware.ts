@@ -1,6 +1,6 @@
 import { logger } from "@boost/logger";
 import { auth } from "auth";
-import { resolveHost } from "lib/host";
+import { resolveHost, UnknownHostError } from "lib/host";
 import { NextRequest, NextResponse } from "next/server";
 import { v4 } from "uuid";
 
@@ -18,10 +18,22 @@ const isMaintenanceMode = process.env.GLOBAL_APP_DISABLED === "true";
  * maintenance mode, public/bypass paths, host resolution, and session presence.
  */
 export default async function middleware(req: NextRequest) {
+  if (req.method === "OPTIONS") return NextResponse.next();
   const requestId = v4();
   const { pathname } = req.nextUrl;
-  const resolved = resolveHost(req);
-  logger.info({ where: "middleware", resolved, requestId });
+
+  let resolved: ReturnType<typeof resolveHost>;
+  try {
+    resolved = resolveHost(req);
+  } catch (e) {
+    if (e instanceof UnknownHostError) {
+      // Gracefully fall back: pass through (or 308 to your apex if you prefer)
+      logger.warn({ where: "middleware:unknown-host", host: e.host, requestId });
+      return NextResponse.next();
+    }
+    throw e;
+  }
+  logger.info({ where: "middleware:start", host: resolved.host, path: pathname, requestId });
 
   // --- Maintenance handling ---
   if (pathname.startsWith("/maintenance")) {
@@ -31,6 +43,15 @@ export default async function middleware(req: NextRequest) {
   }
   if (isMaintenanceMode) {
     return NextResponse.redirect(new URL("/maintenance", resolved.origin));
+  }
+
+  // canonicalize www.* → apex
+  if (!resolved.isApex && resolved.subdomain.split(".")[0] === "www") {
+    const u = new URL(
+      `${resolved.pathname}${req.nextUrl.search}`,
+      `${req.nextUrl.protocol}//${resolved.apex}`
+    );
+    return NextResponse.redirect(u, 308);
   }
 
   // --- Public / bypass paths ---
@@ -51,50 +72,46 @@ export default async function middleware(req: NextRequest) {
   const hasSession = Boolean(session);
   logger.info({ where: "middleware:session", requestId, hasSession });
 
-  // --- SUBDOMAIN branch ---
+  // SUBDOMAIN
   if (!resolved.isApex && resolved.tenantSlug) {
-    logger.info({ where: "middleware:subdomain:hasSlug", requestId });
-    // 1) If unauthenticated on subdomain, show bootstrap via REWRITE (URL stays on the subdomain)
-    if (!hasSession && !pathname.startsWith("/auth")) {
-      logger.info({ where: "middleware:subdomain:hasSlug:noAuth", requestId, resolved });
-      const url = new URL("/auth/bootstrap", resolved.origin);
-      url.searchParams.set("redirectTo", resolved.href);
-      logger.info({ where: "middleware:subdomain:hasSlug:redirect", url: url.toString() });
-      return NextResponse.redirect(url);
+    // 1) Unauthed → show bootstrap *on subdomain* via REWRITE
+    if (!hasSession && !resolved.pathname.startsWith("/auth/bootstrap")) {
+      const u = new URL("/auth/bootstrap", resolved.origin);
+      u.searchParams.set("redirectTo", resolved.href);
+      logger.info({ where: "subdomain:rewrite->bootstrap", to: u.toString(), requestId });
+      return NextResponse.rewrite(u);
     }
 
-    logger.info({ where: "middleware:subdomain", message: "has auth, checking route prefix" });
+    if (hasSession && pathname.startsWith("/auth")) {
+      const apexUrl = new URL(pathname, `${req.nextUrl.protocol}//${resolved.apex}`);
+      apexUrl.search = req.nextUrl.search;
+      logger.info({
+        where: "subdomain:authed:redirect-auth->apex",
+        to: apexUrl.toString(),
+        requestId,
+      });
+      return NextResponse.redirect(apexUrl);
+    }
 
-    // 2) If authenticated (or already on /auth), map to /t/[tenant]/... via REWRITE
+    // 2) Authed (or already on /auth) → map to /t/[tenant]/** via REWRITE
     if (!resolved.pathname.startsWith("/t/")) {
-      logger.info({ where: "SUBDOMAIN not on /t/", resolved });
-      if (pathname.startsWith("/auth")) {
-        // Redirect auth routes from tenant subdomains to apex domain
-        const apexUrl = new URL(pathname, `${req.nextUrl.protocol}//${resolved.apex}`);
-        apexUrl.search = req.nextUrl.search;
-        return NextResponse.redirect(apexUrl);
-      }
-      const url = new URL(
+      const u = new URL(
         `/t/${resolved.tenantSlug}${resolved.pathname === "/" ? "" : resolved.pathname}`,
         resolved.origin
       );
-      resolved.searchParams.forEach((value, key) => {
-        url.searchParams.set(key, value);
-      });
-      logger.info({ where: "SUBDOMAIN not on /t/", url: url.toString() });
-      return NextResponse.rewrite(url);
+      resolved.searchParams.forEach((v, k) => u.searchParams.set(k, v));
+      logger.info({ where: "subdomain:rewrite->tenant", to: u.toString(), requestId });
+      return NextResponse.rewrite(u);
     }
-
-    // Already on /t/* — pass through
-    logger.info({ where: "middleware:subdomain", message: "has auth, and on /t", resolved });
     return NextResponse.next();
   }
 
-  // --- APEX branch ---
+  // APEX
   if (resolved.isApex && !hasSession && !pathname.startsWith("/auth/bootstrap")) {
-    const url = new URL("/auth/bootstrap", resolved.origin);
-    url.searchParams.set("redirectTo", resolved.href);
-    return NextResponse.redirect(url); // redirect OK on apex
+    const u = new URL("/auth/bootstrap", resolved.origin);
+    u.searchParams.set("redirectTo", resolved.href);
+    logger.info({ where: "apex:redirect->bootstrap", to: u.toString(), requestId });
+    return NextResponse.redirect(u);
   }
 
   return NextResponse.next();
