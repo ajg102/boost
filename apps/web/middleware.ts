@@ -19,6 +19,10 @@ const isMaintenanceMode = process.env.GLOBAL_APP_DISABLED === "true";
 export default async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const resolved = resolveHost(req);
+  logger.info({ where: "middleware", resolved });
+  const nextUrl = req.nextUrl;
+  logger.info({ where: "middleware", nextUrl });
+  console.log(nextUrl);
 
   // --- Maintenance handling ---
   if (pathname.startsWith("/maintenance")) {
