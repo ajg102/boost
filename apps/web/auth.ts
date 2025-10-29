@@ -153,14 +153,11 @@ export const { handlers, signIn, signOut, auth } = NextAuth((request: NextReques
         await db("user").where({ id: user.id }).update({ last_login_at: db.fn.now() });
         return true;
       },
-      // async redirect({ url, baseUrl }) {
-      //   if (url.startsWith("/")) return `${baseUrl}${url}`;
-
-      //   // Allows callback URLs on the same origin
-      //   if (new URL(url).origin === baseUrl) return url;
-
-      //   return baseUrl;
-      // },
+      async redirect({ url, baseUrl }) {
+        const target = new URL(url, baseUrl);
+        const proto = appEnvSchema.APP_ENV === "local" ? "http" : "https";
+        return `${proto}://${appEnvSchema.NEXT_PUBLIC_APEX_DOMAIN}${target.pathname}${target.search}`;
+      },
     },
     events: {
       async linkAccount({ user, account }) {
