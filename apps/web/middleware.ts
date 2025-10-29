@@ -76,7 +76,8 @@ export default async function middleware(req: NextRequest) {
   if (!resolved.isApex && resolved.tenantSlug) {
     // 1) Unauthed → show bootstrap *on subdomain* via REWRITE
     if (!hasSession && !resolved.pathname.startsWith("/auth/bootstrap")) {
-      const u = new URL("/auth/bootstrap", resolved.apex);
+      const apexUrl = `${resolved.protocol}//${resolved.apex}`;
+      const u = new URL("/auth/bootstrap", apexUrl);
       u.searchParams.set("redirectTo", resolved.href);
       logger.info({ where: "subdomain:rewrite->bootstrap", to: u.toString(), requestId });
       return NextResponse.rewrite(u);

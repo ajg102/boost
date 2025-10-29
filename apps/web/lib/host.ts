@@ -19,6 +19,8 @@ export interface ResolvedHost {
   host: string;
   /** The matched apex (from APEX_HOSTS) */
   apex: Apex;
+  /** The protocol of the request */
+  protocol: string;
   /** Portion to the left of the apex, may be '' */
   subdomain: string;
   /** True if request is directly to the apex (no subdomain) */
@@ -116,6 +118,7 @@ export function resolveHost(request: NextRequest): ResolvedHost {
   logger.info({ ...request.nextUrl });
   return {
     host,
+    protocol,
     apex,
     subdomain,
     isApex,
