@@ -112,13 +112,23 @@ export function resolveHost(request: NextRequest): ResolvedHost {
     console.log(`  ${key}: ${value}`);
   });
 
+  // Construct the correct URL using forwarded headers
+  const forwardedHost = request.headers.get("x-forwarded-host") || request.headers.get("host");
+  const forwardedProto = request.headers.get("x-forwarded-proto") || "https";
+  const correctUrl = forwardedHost
+    ? `${forwardedProto}://${forwardedHost}${request.nextUrl.pathname}${request.nextUrl.search}`
+    : request.url;
+
   // Log serializable request info for structured logging
   const requestInfo = {
-    url: request.url,
+    url: request.url, // Original Next.js URL (may be incorrect)
+    correctUrl, // Our constructed URL using forwarded headers
     method: request.method,
     host: request.nextUrl.host,
     hostname: request.nextUrl.hostname,
     pathname: request.nextUrl.pathname,
+    forwardedHost,
+    forwardedProto,
     headers: Object.fromEntries(request.headers.entries()),
   };
   logger.info({ where: "resolveHost", request: requestInfo });
@@ -168,9 +178,9 @@ export function resolveHost(request: NextRequest): ResolvedHost {
         const tenantSlug = !subdomain || firstLabel === "www" ? null : firstLabel;
         const cookieDomain = `.${apex}`;
 
-        // Determine correct protocol for external URLs
-        const externalProtocol =
-          process.env.NODE_ENV === "production" ? "https:" : request.nextUrl.protocol;
+        // Determine correct protocol for external URLs using forwarded headers
+        const forwardedProto = request.headers.get("x-forwarded-proto");
+        const externalProtocol = forwardedProto ? `${forwardedProto}:` : "https:";
 
         return {
           host: originalHostLower,

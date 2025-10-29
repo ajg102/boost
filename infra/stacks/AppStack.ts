@@ -401,7 +401,7 @@ function handler(event) {
     // Forward all viewer headers to origin (includes Host → your middleware sees subdomain)
     cfnDist.addPropertyOverride(
       "DistributionConfig.DefaultCacheBehavior.OriginRequestPolicyId",
-      cloudfront.OriginRequestPolicy.ALL_VIEWER.originRequestPolicyId
+      cloudfront.OriginRequestPolicy.ALL_VIEWER_AND_CLOUDFRONT_2022.originRequestPolicyId
     );
 
     // Attach the CloudFront Function on viewer-request for the default behavior

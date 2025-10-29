@@ -6,6 +6,14 @@ import { NextRequest, NextResponse } from "next/server";
 const isMaintenanceMode = process.env.GLOBAL_APP_DISABLED === "true";
 
 /**
+ * Get the correct protocol for URL construction using forwarded headers
+ */
+function getCorrectProtocol(req: NextRequest): string {
+  const forwardedProto = req.headers.get("x-forwarded-proto");
+  return forwardedProto ? `${forwardedProto}:` : "https:";
+}
+
+/**
  * Controls routing, authentication, and maintenance behaviour by resolving host context and session state.
  *
  * Uses the resolved host (apex vs subdomain and tenant slug), the request pathname, and the current session
@@ -55,7 +63,12 @@ export default async function middleware(req: NextRequest) {
     }
 
     // For other unknown hosts, redirect to a safe default
-    return NextResponse.redirect(new URL("/not-found", req.url));
+    const protocol = getCorrectProtocol(req);
+    const fallbackUrl = new URL(
+      "/not-found",
+      `${protocol}//${req.headers.get("host") || "localhost:3000"}`
+    );
+    return NextResponse.redirect(fallbackUrl);
   }
   logger.info({ where: "middleware", resolved });
 
@@ -97,7 +110,8 @@ export default async function middleware(req: NextRequest) {
       logger.info({ where: "pathname does not start with /t/", pathname, resolved });
       if (pathname.startsWith("/auth")) {
         // Redirect auth routes from tenant subdomains to apex domain
-        const apexUrl = new URL(pathname, `${req.nextUrl.protocol}//${resolved.apex}`);
+        const protocol = getCorrectProtocol(req);
+        const apexUrl = new URL(pathname, `${protocol}//${resolved.apex}`);
         apexUrl.search = req.nextUrl.search;
         return NextResponse.redirect(apexUrl);
       }
