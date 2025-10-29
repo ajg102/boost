@@ -1,17 +1,18 @@
 "use client";
 
-import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 
 /**
  * Redirects the current request to the `/intake` route.
  *
  */
 function TenantPage() {
-  return (
-    <div>
-      Tenant Page <Link href="/intake">Intake</Link>
-    </div>
-  );
+  const router = useRouter();
+  useEffect(() => {
+    router.push("/intake");
+  }, []);
+  return null;
 }
 
 export default TenantPage;

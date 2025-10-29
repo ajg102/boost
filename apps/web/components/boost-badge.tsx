@@ -14,7 +14,7 @@ export function BoostBadge() {
   return (
     <div className="fixed bottom-4 right-4 z-50">
       <Link
-        href="https://getboost.tech"
+        href={`https://${process.env.NEXT_PUBLIC_APEX_DOMAIN}`}
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Powered by Boost (opens in a new tab)"
