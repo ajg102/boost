@@ -59,7 +59,8 @@ export default async function middleware(req: NextRequest) {
       logger.info({ where: "middleware:subdomain:hasSlug:noAuth", requestId, resolved });
       const url = new URL("/auth/bootstrap", resolved.origin);
       url.searchParams.set("redirectTo", resolved.href);
-      return NextResponse.rewrite(url);
+      logger.info({ where: "middleware:subdomain:hasSlug:redirect", url: url.toString() });
+      return NextResponse.redirect(url);
     }
 
     logger.info({ where: "middleware:subdomain", message: "has auth, checking route prefix" });
