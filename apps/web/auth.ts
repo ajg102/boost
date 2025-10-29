@@ -1,6 +1,5 @@
 import { appEnvSchema } from "@boost/config/web";
 import { knex } from "@boost/db";
-import { logger } from "@boost/logger";
 import bcrypt from "bcryptjs";
 import NextAuth, { CredentialsSignin } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
@@ -153,26 +152,26 @@ export const { handlers, signIn, signOut, auth } = NextAuth((request: NextReques
         await db("user").where({ id: user.id }).update({ last_login_at: db.fn.now() });
         return true;
       },
-      async redirect({ url, baseUrl }) {
-        const target = new URL(url, baseUrl);
-        logger.info({ where: "redirect", target, baseUrl, url });
-        // Prefer x-forwarded-host when present, fall back to host
-        const host = request?.headers?.get("x-forwarded-host") || request?.headers?.get("host");
-        logger.info({ where: "redirect", host });
-        // Parse x-forwarded-proto as CSV, take first value, trim whitespace
-        const forwardedProto =
-          appEnvSchema.APP_ENV !== "local" ? "https:" : request?.headers?.get("x-forwarded-proto");
-        logger.info({ where: "redirect", forwardedProto });
-        const proto = forwardedProto
-          ? forwardedProto.split(",")[0].trim() + ":"
-          : new URL(baseUrl).protocol;
-        logger.info({ where: "redirect", proto });
-        if (host) {
-          target.host = host;
-          target.protocol = proto;
-        }
-        return target.toString();
-      },
+      // async redirect({ url, baseUrl }) {
+      //   const target = new URL(url, baseUrl);
+      //   logger.info({ where: "redirect", target, baseUrl, url });
+      //   // Prefer x-forwarded-host when present, fall back to host
+      //   const host = request?.headers?.get("x-forwarded-host") || request?.headers?.get("host");
+      //   logger.info({ where: "redirect", host });
+      //   // Parse x-forwarded-proto as CSV, take first value, trim whitespace
+      //   const forwardedProto =
+      //     appEnvSchema.APP_ENV !== "local" ? "https" : request?.headers?.get("x-forwarded-proto");
+      //   logger.info({ where: "redirect", forwardedProto });
+      //   const proto = forwardedProto
+      //     ? forwardedProto.split(",")[0].trim() + ":"
+      //     : new URL(baseUrl).protocol;
+      //   logger.info({ where: "redirect", proto });
+      //   if (host) {
+      //     target.host = host;
+      //     target.protocol = proto;
+      //   }
+      //   return target.toString();
+      // },
     },
     events: {
       async linkAccount({ user, account }) {
