@@ -1,17 +1,9 @@
 import { logger } from "@boost/logger";
 import { auth } from "auth";
-import { ResolvedHost, resolveHost } from "lib/host";
+import { resolveHost } from "lib/host";
 import { NextRequest, NextResponse } from "next/server";
 
 const isMaintenanceMode = process.env.GLOBAL_APP_DISABLED === "true";
-
-/**
- * Get the correct protocol for URL construction using forwarded headers
- */
-function getCorrectProtocol(req: NextRequest): string {
-  const forwardedProto = req.headers.get("x-forwarded-proto");
-  return forwardedProto ? `${forwardedProto}:` : "https:";
-}
 
 /**
  * Controls routing, authentication, and maintenance behaviour by resolving host context and session state.
@@ -26,51 +18,7 @@ function getCorrectProtocol(req: NextRequest): string {
  */
 export default async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
-
-  // Log comprehensive request details for debugging
-  console.log("=== MIDDLEWARE REQUEST DEBUG ===");
-  console.log("URL:", req.url);
-  console.log("Pathname:", pathname);
-  console.log("Method:", req.method);
-  console.log("Headers:");
-  req.headers.forEach((value, key) => {
-    console.log(`  ${key}: ${value}`);
-  });
-  console.log("NextUrl:", {
-    href: req.nextUrl.href,
-    origin: req.nextUrl.origin,
-    protocol: req.nextUrl.protocol,
-    host: req.nextUrl.host,
-    hostname: req.nextUrl.hostname,
-    port: req.nextUrl.port,
-    pathname: req.nextUrl.pathname,
-    search: req.nextUrl.search,
-    searchParams: Object.fromEntries(req.nextUrl.searchParams.entries()),
-  });
-  console.log("=== END MIDDLEWARE DEBUG ===");
-
-  let resolved: ResolvedHost;
-  try {
-    resolved = resolveHost(req);
-  } catch (error) {
-    // If host resolution fails, log the error and handle gracefully
-    console.error("Middleware host resolution failed:", error);
-
-    // For internal ALB requests or other unknown hosts, just pass through
-    const host = req.headers.get("host") || "";
-    if (host.includes(".elb.amazonaws.com") || host.includes(".internal")) {
-      return NextResponse.next();
-    }
-
-    // For other unknown hosts, redirect to a safe default
-    const protocol = getCorrectProtocol(req);
-    const fallbackUrl = new URL(
-      "/not-found",
-      `${protocol}//${req.headers.get("host") || "localhost:3000"}`
-    );
-    return NextResponse.redirect(fallbackUrl);
-  }
-  logger.info({ where: "middleware", resolved });
+  const resolved = resolveHost(req);
 
   // --- Maintenance handling ---
   if (pathname.startsWith("/maintenance")) {
@@ -95,9 +43,9 @@ export default async function middleware(req: NextRequest) {
   // --- Get session once ---
   const session = await auth();
   const hasSession = Boolean(session);
+
   // --- SUBDOMAIN branch ---
   if (!resolved.isApex && resolved.tenantSlug) {
-    logger.info({ where: "SUBDOMAIN branch", resolved });
     // 1) If unauthenticated on subdomain, show bootstrap via REWRITE (URL stays on the subdomain)
     if (!hasSession && !pathname.startsWith("/auth")) {
       const url = new URL("/auth/bootstrap", resolved.origin);
@@ -107,11 +55,10 @@ export default async function middleware(req: NextRequest) {
 
     // 2) If authenticated (or already on /auth), map to /t/[tenant]/... via REWRITE
     if (!resolved.pathname.startsWith("/t/")) {
-      logger.info({ where: "pathname does not start with /t/", pathname, resolved });
+      logger.info({ where: "SUBDOMAIN not on /t/", ...req.nextUrl });
       if (pathname.startsWith("/auth")) {
         // Redirect auth routes from tenant subdomains to apex domain
-        const protocol = getCorrectProtocol(req);
-        const apexUrl = new URL(pathname, `${protocol}//${resolved.apex}`);
+        const apexUrl = new URL(pathname, `${req.nextUrl.protocol}//${resolved.apex}`);
         apexUrl.search = req.nextUrl.search;
         return NextResponse.redirect(apexUrl);
       }
@@ -119,15 +66,14 @@ export default async function middleware(req: NextRequest) {
         `/t/${resolved.tenantSlug}${resolved.pathname === "/" ? "" : resolved.pathname}`,
         resolved.origin
       );
-      logger.info({ where: "SUBDOMAIN branch", url });
       resolved.searchParams.forEach((value, key) => {
         url.searchParams.set(key, value);
       });
+      logger.info({ where: "SUBDOMAIN not on /t/", url: url.toString() });
       return NextResponse.rewrite(url);
     }
 
     // Already on /t/* — pass through
-    logger.info({ where: "SUBDOMAIN branch already on /t/*", resolved });
     return NextResponse.next();
   }
 

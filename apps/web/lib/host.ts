@@ -78,22 +78,6 @@ export function envForApex(apex: Apex): Env {
   }
 }
 
-function getApexForStage(stage: string): Apex {
-  if (process.env.NODE_ENV === "development") {
-    return "lvh.me:3000";
-  }
-  switch (stage) {
-    case "prod":
-      return "getboost.tech";
-    case "dev":
-      return "dev.getboost.tech";
-    case "staging":
-      return "staging.getboost.tech";
-    default:
-      return "getboost.tech";
-  }
-}
-
 /**
  * Resolve and normalize a request host into its apex, subdomain, tenant, cookie domain, and environment.
  *
@@ -101,124 +85,10 @@ function getApexForStage(stage: string): Apex {
  * @returns A ResolvedHost describing the normalized `host`, the matched `apex`, the `subdomain` to the left of the apex (empty string for apex requests), `isApex`, `tenantSlug` (first subdomain label or `null` when absent or `"www"`), `cookieDomain` (`null` for `"localhost"`, otherwise `".{apex}"`), and the derived `env`.
  */
 export function resolveHost(request: NextRequest): ResolvedHost {
-  // Log detailed request information for debugging
-  console.log("=== RESOLVEHOST DEBUG ===");
-  console.log("Request URL:", request.url);
-  console.log("Request method:", request.method);
-  console.log("NextUrl.host:", request.nextUrl.host);
-  console.log("NextUrl.hostname:", request.nextUrl.hostname);
-  console.log("Headers:");
-  request.headers.forEach((value, key) => {
-    console.log(`  ${key}: ${value}`);
-  });
-
-  // Construct the correct URL using forwarded headers
-  const forwardedHost = request.headers.get("x-forwarded-host") || request.headers.get("host");
-  const forwardedProto = request.headers.get("x-forwarded-proto") || "https";
-  const correctUrl = forwardedHost
-    ? `${forwardedProto}://${forwardedHost}${request.nextUrl.pathname}${request.nextUrl.search}`
-    : request.url;
-
-  // Log serializable request info for structured logging
-  const requestInfo = {
-    url: request.url, // Original Next.js URL (may be incorrect)
-    correctUrl, // Our constructed URL using forwarded headers
-    method: request.method,
-    host: request.nextUrl.host,
-    hostname: request.nextUrl.hostname,
-    pathname: request.nextUrl.pathname,
-    forwardedHost,
-    forwardedProto,
-    headers: Object.fromEntries(request.headers.entries()),
-  };
-  logger.info({ where: "resolveHost", request: requestInfo });
-
-  const inputHost =
-    request.headers.get("x-viewer-host") ||
-    request.headers.get("x-forwarded-host") ||
-    request.headers.get("host") ||
-    "";
-
+  const inputHost = request.headers.get("x-forwarded-host") || request.headers.get("host") || "";
   let host = inputHost.trim().toLowerCase();
   if (!host) throw new UnknownHostError(inputHost);
   if (host.endsWith(".")) host = host.slice(0, -1);
-  logger.info({ where: "resolveHost", host, inputHost });
-  // Handle internal ALB hostnames - preserve original subdomain from CloudFront headers
-  if (host.includes(".elb.amazonaws.com") || host.includes(".internal")) {
-    // For internal ALB requests, check if we have the original host from CloudFront
-    const originalHost =
-      request.headers.get("x-viewer-host") || request.headers.get("x-forwarded-host");
-
-    if (originalHost) {
-      // Use the original host from CloudFront, which preserves subdomains
-      console.log(`Internal ALB request with original host: ${host} -> ${originalHost}`);
-
-      // Process the original host instead of the ELB hostname
-      let originalHostLower = originalHost.trim().toLowerCase();
-      if (originalHostLower.endsWith(".")) originalHostLower = originalHostLower.slice(0, -1);
-
-      // Find the longest apex that matches as a suffix (exact or ".apex")
-      let matched: Apex | null = null;
-      for (const candidate of APEX_HOSTS) {
-        if (originalHostLower === candidate || originalHostLower.endsWith("." + candidate)) {
-          if (!matched || candidate.length > matched.length) {
-            matched = candidate as Apex;
-          }
-        }
-      }
-
-      if (matched && APEX_SET.has(matched)) {
-        // We found a valid apex, process normally
-        const apex = matched;
-        const isApex = originalHostLower === apex;
-        const subdomain = isApex
-          ? ""
-          : originalHostLower.slice(0, originalHostLower.length - apex.length - 1);
-        const firstLabel = subdomain.split(".")[0] || "";
-        const tenantSlug = !subdomain || firstLabel === "www" ? null : firstLabel;
-        const cookieDomain = `.${apex}`;
-
-        // Determine correct protocol for external URLs using forwarded headers
-        const forwardedProto = request.headers.get("x-forwarded-proto");
-        const externalProtocol = forwardedProto ? `${forwardedProto}:` : "https:";
-
-        return {
-          host: originalHostLower,
-          apex,
-          subdomain,
-          isApex,
-          tenantSlug,
-          cookieDomain,
-          env: envForApex(apex),
-          href: `${externalProtocol}//${originalHostLower}${request.nextUrl.pathname}${request.nextUrl.search}`,
-          origin: `${externalProtocol}//${originalHostLower}`,
-          pathname: request.nextUrl.pathname,
-          searchParams: request.nextUrl.searchParams,
-        };
-      }
-    }
-
-    // Fallback: if no original host or invalid host, treat as apex request
-    const stage = process.env.STAGE || "dev";
-    const defaultApex = getApexForStage(stage);
-
-    // Use https in production, http for localhost development
-    const protocol = process.env.NODE_ENV === "production" ? "https" : "http";
-
-    return {
-      host: defaultApex,
-      apex: defaultApex as Apex,
-      subdomain: "",
-      isApex: true,
-      tenantSlug: null,
-      cookieDomain: `.${defaultApex}`,
-      env: envForApex(defaultApex),
-      href: `${protocol}://${defaultApex}${request.nextUrl.pathname}${request.nextUrl.search}`,
-      origin: `${protocol}://${defaultApex}`,
-      pathname: request.nextUrl.pathname,
-      searchParams: request.nextUrl.searchParams,
-    };
-  }
 
   // Find the longest apex that matches as a suffix (exact or ".apex")
   let matched: Apex | null = null;
@@ -242,12 +112,8 @@ export function resolveHost(request: NextRequest): ResolvedHost {
   const tenantSlug = !subdomain || firstLabel === "www" ? null : firstLabel;
 
   const cookieDomain = `.${apex}`; // domain cookie to share across subdomains
-
-  // Determine the correct protocol for external URLs
-  // In production, always use HTTPS regardless of internal protocol
-  const externalProtocol =
-    process.env.NODE_ENV === "production" ? "https:" : request.nextUrl.protocol;
-
+  const protocol = appEnvSchema.APP_ENV !== "local" ? "https:" : request.nextUrl.protocol;
+  logger.info({ ...request.nextUrl });
   return {
     host,
     apex,
@@ -256,8 +122,8 @@ export function resolveHost(request: NextRequest): ResolvedHost {
     tenantSlug,
     cookieDomain,
     env: envForApex(apex),
-    href: `${externalProtocol}//${host}${request.nextUrl.pathname}${request.nextUrl.search}`,
-    origin: `${externalProtocol}//${host}`,
+    href: `${protocol}//${host}${request.nextUrl.pathname}${request.nextUrl.search}`,
+    origin: `${protocol}//${host}`,
     pathname: request.nextUrl.pathname,
     searchParams: request.nextUrl.searchParams,
   };
