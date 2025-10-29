@@ -50,7 +50,7 @@ function createLogger() {
 
   const base: pino.LoggerOptions = {
     level: process.env.LOG_LEVEL ?? (isProd ? "info" : "debug"),
-    base: { service: "boost", env: process.env.NODE_ENV },
+    base: { service: "boost", env: process.env.STAGE || process.env.NODE_ENV },
     messageKey: "message",
     // keep secrets out of logs
     redact: {

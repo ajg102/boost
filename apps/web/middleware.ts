@@ -2,6 +2,7 @@ import { logger } from "@boost/logger";
 import { auth } from "auth";
 import { resolveHost } from "lib/host";
 import { NextRequest, NextResponse } from "next/server";
+import { v4 } from "uuid";
 
 const isMaintenanceMode = process.env.GLOBAL_APP_DISABLED === "true";
 
@@ -17,15 +18,14 @@ const isMaintenanceMode = process.env.GLOBAL_APP_DISABLED === "true";
  * maintenance mode, public/bypass paths, host resolution, and session presence.
  */
 export default async function middleware(req: NextRequest) {
+  const requestId = v4();
   const { pathname } = req.nextUrl;
   const resolved = resolveHost(req);
-  logger.info({ where: "middleware", resolved });
-  const nextUrl = req.nextUrl;
-  logger.info({ where: "middleware", nextUrl });
-  console.log(nextUrl);
+  logger.info({ where: "middleware", resolved, requestId });
 
   // --- Maintenance handling ---
   if (pathname.startsWith("/maintenance")) {
+    logger.info({ where: "middleware:maintenance", requestId });
     if (isMaintenanceMode) return NextResponse.next();
     return NextResponse.rewrite(new URL("/not-found", resolved.origin));
   }
@@ -38,28 +38,35 @@ export default async function middleware(req: NextRequest) {
     (pathname.startsWith("/api/auth") || pathname.startsWith("/auth")) &&
     !pathname.startsWith("/auth/account")
   ) {
+    logger.info({ where: "middleware:api-auth", requestId });
     return NextResponse.next();
   }
   if (pathname.startsWith("/admin")) {
+    logger.info({ where: "middleware:admin", requestId });
     return NextResponse.next();
   }
 
   // --- Get session once ---
   const session = await auth();
   const hasSession = Boolean(session);
+  logger.info({ where: "middleware:session", requestId, hasSession });
 
   // --- SUBDOMAIN branch ---
   if (!resolved.isApex && resolved.tenantSlug) {
+    logger.info({ where: "middleware:subdomain:hasSlug", requestId });
     // 1) If unauthenticated on subdomain, show bootstrap via REWRITE (URL stays on the subdomain)
     if (!hasSession && !pathname.startsWith("/auth")) {
+      logger.info({ where: "middleware:subdomain:hasSlug:noAuth", requestId, resolved });
       const url = new URL("/auth/bootstrap", resolved.origin);
       url.searchParams.set("redirectTo", resolved.href);
       return NextResponse.rewrite(url);
     }
 
+    logger.info({ where: "middleware:subdomain", message: "has auth, checking route prefix" });
+
     // 2) If authenticated (or already on /auth), map to /t/[tenant]/... via REWRITE
     if (!resolved.pathname.startsWith("/t/")) {
-      logger.info({ where: "SUBDOMAIN not on /t/", ...req.nextUrl });
+      logger.info({ where: "SUBDOMAIN not on /t/", resolved });
       if (pathname.startsWith("/auth")) {
         // Redirect auth routes from tenant subdomains to apex domain
         const apexUrl = new URL(pathname, `${req.nextUrl.protocol}//${resolved.apex}`);
@@ -78,6 +85,7 @@ export default async function middleware(req: NextRequest) {
     }
 
     // Already on /t/* — pass through
+    logger.info({ where: "middleware:subdomain", message: "has auth, and on /t", resolved });
     return NextResponse.next();
   }
 

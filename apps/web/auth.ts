@@ -153,20 +153,12 @@ export const { handlers, signIn, signOut, auth } = NextAuth((request: NextReques
         return true;
       },
       async redirect({ url, baseUrl }) {
-        const target = new URL(url, baseUrl);
-        console.log({ where: "redirect", baseUrl, url });
-        // Prefer x-forwarded-host when present, fall back to host
-        const host =
-          request?.headers?.get("x-forwarded-host") || request?.headers?.get("host") || target.host;
-        console.log({ where: "redirect", host });
-        // Parse x-forwarded-proto as CSV, take first value, trim whitespace
-        const proto = appEnvSchema.APP_ENV !== "local" ? "https" : "http";
+        if (url.startsWith("/")) return `${baseUrl}${url}`;
 
-        if (host) {
-          target.host = host;
-          target.protocol = proto;
-        }
-        return target.toString();
+        // Allows callback URLs on the same origin
+        if (new URL(url).origin === baseUrl) return url;
+
+        return baseUrl;
       },
     },
     events: {

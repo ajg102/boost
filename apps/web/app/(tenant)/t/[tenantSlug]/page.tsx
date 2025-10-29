@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
  * This page component performs an unconditional navigation to `/intake`.
  */
 function TenantPage() {
+  console.log("TENANT PAGE > REDIRECTING");
   redirect("/intake");
 }
 
