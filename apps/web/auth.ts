@@ -28,6 +28,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth((request: NextReques
   return {
     adapter,
     trustHost: true,
+    debug: true,
     providers: [
       Resend({
         id: "resend",
@@ -152,14 +153,14 @@ export const { handlers, signIn, signOut, auth } = NextAuth((request: NextReques
         await db("user").where({ id: user.id }).update({ last_login_at: db.fn.now() });
         return true;
       },
-      async redirect({ url, baseUrl }) {
-        if (url.startsWith("/")) return `${baseUrl}${url}`;
+      // async redirect({ url, baseUrl }) {
+      //   if (url.startsWith("/")) return `${baseUrl}${url}`;
 
-        // Allows callback URLs on the same origin
-        if (new URL(url).origin === baseUrl) return url;
+      //   // Allows callback URLs on the same origin
+      //   if (new URL(url).origin === baseUrl) return url;
 
-        return baseUrl;
-      },
+      //   return baseUrl;
+      // },
     },
     events: {
       async linkAccount({ user, account }) {
