@@ -19,6 +19,28 @@ const isMaintenanceMode = process.env.GLOBAL_APP_DISABLED === "true";
 export default async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
+  // Log comprehensive request details for debugging
+  console.log("=== MIDDLEWARE REQUEST DEBUG ===");
+  console.log("URL:", req.url);
+  console.log("Pathname:", pathname);
+  console.log("Method:", req.method);
+  console.log("Headers:");
+  req.headers.forEach((value, key) => {
+    console.log(`  ${key}: ${value}`);
+  });
+  console.log("NextUrl:", {
+    href: req.nextUrl.href,
+    origin: req.nextUrl.origin,
+    protocol: req.nextUrl.protocol,
+    host: req.nextUrl.host,
+    hostname: req.nextUrl.hostname,
+    port: req.nextUrl.port,
+    pathname: req.nextUrl.pathname,
+    search: req.nextUrl.search,
+    searchParams: Object.fromEntries(req.nextUrl.searchParams.entries()),
+  });
+  console.log("=== END MIDDLEWARE DEBUG ===");
+
   let resolved: ResolvedHost;
   try {
     resolved = resolveHost(req);

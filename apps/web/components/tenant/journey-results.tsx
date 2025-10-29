@@ -129,11 +129,11 @@ export function ResultsDisplay({ recommendations, todos, milestones }: ResultsDi
               <CheckCircle className="h-8 w-8 text-primary" />
             </div>
             <CardTitle className="text-3xl font-bold text-balance">
-              Your Personalized Business Journey
+              Your Personalized Journey
             </CardTitle>
             <CardDescription className="text-lg text-pretty">
               Based on your responses, we've created a customized roadmap to help you achieve your
-              entrepreneurial goals.
+              goals.
             </CardDescription>
           </CardHeader>
 
@@ -226,7 +226,7 @@ export function ResultsDisplay({ recommendations, todos, milestones }: ResultsDi
                     Your Action Items
                   </CardTitle>
                   <CardDescription>
-                    Prioritized tasks to drive your business forward
+                    Prioritized tasks to drive you towards your goals
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
