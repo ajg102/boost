@@ -18,7 +18,6 @@ const isMaintenanceMode = process.env.GLOBAL_APP_DISABLED === "true";
  */
 export default async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
-  logger.info({ where: "middleware", req });
 
   let resolved: ResolvedHost;
   try {
@@ -63,6 +62,7 @@ export default async function middleware(req: NextRequest) {
   const hasSession = Boolean(session);
   // --- SUBDOMAIN branch ---
   if (!resolved.isApex && resolved.tenantSlug) {
+    logger.info({ where: "SUBDOMAIN branch", resolved });
     // 1) If unauthenticated on subdomain, show bootstrap via REWRITE (URL stays on the subdomain)
     if (!hasSession && !pathname.startsWith("/auth")) {
       const url = new URL("/auth/bootstrap", resolved.origin);
@@ -72,6 +72,7 @@ export default async function middleware(req: NextRequest) {
 
     // 2) If authenticated (or already on /auth), map to /t/[tenant]/... via REWRITE
     if (!resolved.pathname.startsWith("/t/")) {
+      logger.info({ where: "pathname does not start with /t/", pathname, resolved });
       if (pathname.startsWith("/auth")) {
         // Redirect auth routes from tenant subdomains to apex domain
         const apexUrl = new URL(pathname, `${req.nextUrl.protocol}//${resolved.apex}`);
@@ -82,6 +83,7 @@ export default async function middleware(req: NextRequest) {
         `/t/${resolved.tenantSlug}${resolved.pathname === "/" ? "" : resolved.pathname}`,
         resolved.origin
       );
+      logger.info({ where: "SUBDOMAIN branch", url });
       resolved.searchParams.forEach((value, key) => {
         url.searchParams.set(key, value);
       });
@@ -89,6 +91,7 @@ export default async function middleware(req: NextRequest) {
     }
 
     // Already on /t/* — pass through
+    logger.info({ where: "SUBDOMAIN branch already on /t/*", resolved });
     return NextResponse.next();
   }
 

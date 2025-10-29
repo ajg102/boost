@@ -1,4 +1,5 @@
 import { appEnvSchema } from "@boost/config/web";
+import { logger } from "@boost/logger";
 import { UserMutator } from "@boost/types";
 import type { Knex } from "knex";
 import { cleanCloudFrontData, extractCloudFrontHeaders } from "lib/cloudfront-headers";
@@ -132,7 +133,7 @@ const CustomAdapter = (request: NextRequest | undefined, knex: Knex): Adapter =>
     // SESSIONS (DB strategy)
     async createSession({ expires, sessionToken, userId }) {
       const requestData = extractRequestData(request);
-
+      logger.info({ where: "createSession", requestData });
       const [row] = await knex("session")
         .insert({
           session_token: sessionToken,

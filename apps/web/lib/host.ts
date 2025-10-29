@@ -101,6 +101,7 @@ function getApexForStage(stage: string): Apex {
  * @returns A ResolvedHost describing the normalized `host`, the matched `apex`, the `subdomain` to the left of the apex (empty string for apex requests), `isApex`, `tenantSlug` (first subdomain label or `null` when absent or `"www"`), `cookieDomain` (`null` for `"localhost"`, otherwise `".{apex}"`), and the derived `env`.
  */
 export function resolveHost(request: NextRequest): ResolvedHost {
+  logger.info({ where: "resolveHost", request });
   const inputHost =
     request.headers.get("x-viewer-host") ||
     request.headers.get("x-forwarded-host") ||
