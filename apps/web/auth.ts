@@ -1,6 +1,7 @@
 import { appEnvSchema } from "@boost/config/web";
 import { knex } from "@boost/db";
 import bcrypt from "bcryptjs";
+import { APEX_HOSTS } from "lib/host";
 import NextAuth, { CredentialsSignin } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import Resend from "next-auth/providers/resend";
@@ -162,31 +163,42 @@ export const { handlers, signIn, signOut, auth } = NextAuth((request: NextReques
         return true;
       },
       async redirect({ url, baseUrl }) {
-        const requestHost =
-          request?.headers.get("x-forwarded-host") ||
-          request?.headers.get("host") ||
-          appEnvSchema.NEXT_PUBLIC_APEX_DOMAIN;
-        const requestProto =
-          request?.headers.get("x-forwarded-proto") || (isLocal ? "http" : "https");
-        const currentOrigin = `${requestProto}://${requestHost}`;
-        console.log("currentOrigin", currentOrigin);
+        // The `url` parameter contains the `redirectTo` value passed to signIn()
+        // It's typically already an absolute URL when passed from BootstrapAuth
+        console.log("redirect callback - url:", url, "baseUrl:", baseUrl);
+
         try {
-          // Normalize to a URL against the *current* request origin
+          // Parse the URL - will work for both absolute and relative URLs
+          const currentOrigin =
+            baseUrl ||
+            `${isLocal ? "http" : "https"}://${
+              request?.headers.get("x-forwarded-host") ||
+              request?.headers.get("host") ||
+              appEnvSchema.NEXT_PUBLIC_APEX_DOMAIN
+            }`;
           const target = new URL(url, currentOrigin);
+          const targetHost = target.host.toLowerCase();
 
-          // Allow relative or same-origin returns (subdomain or apex)
-          if (target.origin === currentOrigin) return target.toString();
+          // Validate that the target host matches one of our apex domains or is a subdomain
+          for (const apex of APEX_HOSTS) {
+            if (targetHost === apex || targetHost.endsWith(`.${apex}`)) {
+              // Safe to redirect - return the URL as-is
+              return target.toString();
+            }
+          }
 
-          // Allow explicit apex as a fallback
-          const apexOrigin = `${isLocal ? "http" : "https"}://${
-            appEnvSchema.NEXT_PUBLIC_APEX_DOMAIN
-          }`;
-          if (target.origin === apexOrigin) return target.toString();
-
-          // Otherwise, keep it safe: go home on the current origin
-          return currentOrigin;
+          // If not a valid domain, fall back to baseUrl or current origin
+          return baseUrl || currentOrigin;
         } catch {
-          return currentOrigin;
+          // If URL parsing fails, fall back to baseUrl or current origin
+          const fallbackOrigin =
+            baseUrl ||
+            `${isLocal ? "http" : "https"}://${
+              request?.headers.get("x-forwarded-host") ||
+              request?.headers.get("host") ||
+              appEnvSchema.NEXT_PUBLIC_APEX_DOMAIN
+            }`;
+          return fallbackOrigin;
         }
       },
     },
