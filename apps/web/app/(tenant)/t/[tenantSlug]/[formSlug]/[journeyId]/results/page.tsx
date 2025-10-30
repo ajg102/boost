@@ -42,9 +42,10 @@ export default async function ResultsPage({ params }: ResultsPageProps) {
     notFound();
   }
 
+  // removing user_id check to allow public access to results page
   const data = await db<JourneySession>("journey_session")
     .where("tenant_id", tenant.id)
-    .where("user_id", session.user.id)
+    //.where("user_id", session.user.id)
     .where("id", journeyId)
     .where("status", "completed")
     .first();
@@ -87,6 +88,7 @@ export default async function ResultsPage({ params }: ResultsPageProps) {
       recommendations={recommendationsWithPrograms}
       todos={todos}
       milestones={milestones}
+      journeySession={data}
     />
   );
 }

@@ -5,7 +5,13 @@ import { Button } from "components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "components/ui/card";
 // import { downloadFile, request } from "lib/request";
 
-import { JourneyMilestone, JourneyRecommendation, JourneyTodo, ProgramVersion } from "@boost/types";
+import {
+  JourneyMilestone,
+  JourneyRecommendation,
+  JourneySession,
+  JourneyTodo,
+  ProgramVersion,
+} from "@boost/types";
 import { downloadFile } from "lib/downloadFile";
 import {
   Calendar,
@@ -54,6 +60,7 @@ interface ResultsDisplayProps {
   recommendations: (JourneyRecommendation & { program: ProgramVersion | undefined })[];
   todos: JourneyTodo[];
   milestones: JourneyMilestone[];
+  journeySession: JourneySession;
 }
 
 /**
@@ -62,9 +69,15 @@ interface ResultsDisplayProps {
  * @param recommendations - Recommendations with priority (`rank`), title, summary, `reasons_json`, and optional related `program` data.
  * @param todos - Action items to show under "Your Action Items", including `rank`, title, description, and optional `due_at`.
  * @param milestones - Milestones to show under "Upcoming Milestones", including title, summary, and optional `target_at`.
+ * @param journeySession - The journey session data.
  * @returns A React element rendering the complete results view for the assessment.
  */
-export function ResultsDisplay({ recommendations, todos, milestones }: ResultsDisplayProps) {
+export function ResultsDisplay({
+  recommendations,
+  todos,
+  milestones,
+  journeySession,
+}: ResultsDisplayProps) {
   const pdfRef = useRef<HTMLDivElement>(null);
   const { tenantSlug, journeyId } = useParams<{ tenantSlug: string; journeyId: string }>();
 
@@ -74,6 +87,9 @@ export function ResultsDisplay({ recommendations, todos, milestones }: ResultsDi
 
   const handleDownloadPDF = async () => {
     if (!journeyId || isGeneratingPDF) return;
+    if (journeySession.user_id !== session?.user.id) {
+      return toast.error("You are not authorized to download this PDF");
+    }
 
     setIsGeneratingPDF(true);
     try {
@@ -122,27 +138,29 @@ export function ResultsDisplay({ recommendations, todos, milestones }: ResultsDi
             </CardDescription>
           </CardHeader>
 
-          <CardContent>
-            <div className="flex gap-4 justify-center items-center">
-              <TrackedElement
-                eventName="download_pdf"
-                properties={{ button_text: "Download PDF" }}
-                tenantSlug={tenantSlug}
-                enabled={!isGeneratingPDF}
-                userSessionId={session?.user.id}
-              >
-                <Button
-                  onClick={handleDownloadPDF}
-                  size="lg"
-                  disabled={isGeneratingPDF}
-                  className="flex items-center gap-2 cursor-pointer"
+          {journeySession.user_id === session?.user.id && (
+            <CardContent>
+              <div className="flex gap-4 justify-center items-center">
+                <TrackedElement
+                  eventName="download_pdf"
+                  properties={{ button_text: "Download PDF" }}
+                  tenantSlug={tenantSlug}
+                  enabled={!isGeneratingPDF}
+                  userSessionId={session?.user.id}
                 >
-                  <Download className="h-4 w-4" />
-                  {isGeneratingPDF ? "Generating PDF..." : "Download PDF"}
-                </Button>
-              </TrackedElement>
-            </div>
-          </CardContent>
+                  <Button
+                    onClick={handleDownloadPDF}
+                    size="lg"
+                    disabled={isGeneratingPDF}
+                    className="flex items-center gap-2 cursor-pointer"
+                  >
+                    <Download className="h-4 w-4" />
+                    {isGeneratingPDF ? "Generating PDF..." : "Download PDF"}
+                  </Button>
+                </TrackedElement>
+              </div>
+            </CardContent>
+          )}
         </Card>
 
         {/* Recommendations */}
