@@ -2,11 +2,11 @@
 import { JourneySession } from "@boost/types";
 import { startJourney } from "app/actions/journey/startJourney";
 import { useTheme } from "components/theme-provider";
+import { Avatar, AvatarFallback, AvatarImage } from "components/ui/avatar";
 import { Button } from "components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "components/ui/card";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { isErr } from "models/error/utils";
-import Image from "next/image";
 import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
 
@@ -84,22 +84,16 @@ function TenantLandingPage({
     <div className="bg-linear-to-br h-full flex-1 from-background via-muted/30 to-background flex items-center justify-center p-4">
       <Card className="w-full max-w-2xl mx-auto">
         <CardHeader className="text-center space-y-4">
-          <div className="mx-auto p-4 bg-primary/10 rounded-full w-fit">
-            {theme.logoUrl ? (
-              <div className="relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-full">
-                <Image
-                  src={theme.logoUrl}
-                  alt={tenant ? `${tenant.display_name} logo` : "Logo"}
-                  fill
-                  sizes="48px"
-                  className="object-contain"
-                  priority
-                />
-              </div>
-            ) : (
-              <Sparkles className="h-12 w-12 text-primary" />
-            )}
-          </div>
+          <Avatar className="mx-auto p-4 bg-primary rounded-full h-auto w-auto">
+            <AvatarImage
+              src={theme.logoUrl ?? undefined}
+              alt={tenant ? `${tenant.display_name} logo` : "Logo"}
+              className="h-12 w-12 object-contain"
+            />
+            <AvatarFallback className="text-xs font-semibold text-primary-foreground bg-primary">
+              <Sparkles className="h-12 w-12" />
+            </AvatarFallback>
+          </Avatar>
           <CardTitle className="text-4xl font-bold text-balance">
             {formTitle || "Discover Your Entrepreneurial Journey"}
           </CardTitle>
