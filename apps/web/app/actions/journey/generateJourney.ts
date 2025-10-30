@@ -34,7 +34,6 @@ const attrsSchema = z.object({
 export async function generateJourney(input: z.infer<typeof schema>) {
   return safeAction(async () => {
     const { journeySessionId } = schema.parse(input);
-    console.log("generateJourney", journeySessionId);
     const session = await auth();
     if (!session || !session?.user.id || session.user.isAnonymous) {
       return AppError.unauthorized("Unauthorized");

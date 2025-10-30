@@ -72,8 +72,6 @@ export function ResultsDisplay({ recommendations, todos, milestones }: ResultsDi
 
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
 
-  const tenantId = recommendations[0]?.tenant_id;
-
   const handleDownloadPDF = async () => {
     if (!journeyId || isGeneratingPDF) return;
 
@@ -132,7 +130,6 @@ export function ResultsDisplay({ recommendations, todos, milestones }: ResultsDi
                 tenantSlug={tenantSlug}
                 enabled={!isGeneratingPDF}
                 userSessionId={session?.user.id}
-                tenantId={tenantId}
               >
                 <Button
                   onClick={handleDownloadPDF}
