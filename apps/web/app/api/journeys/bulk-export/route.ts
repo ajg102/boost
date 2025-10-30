@@ -67,8 +67,8 @@ export async function POST(req: NextRequest) {
       errors: [] as string[],
     };
 
-    // Process each journey ID
-    const downloadPromises = journeyIds.map(async (journeyId: string) => {
+    // Process each journey ID sequentially to avoid buffering every PDF simultaneously
+    for (const journeyId of journeyIds) {
       try {
         const s3Key = `journeys/${journeyId}/results.pdf`;
 
@@ -82,7 +82,7 @@ export async function POST(req: NextRequest) {
           results.errors.push(
             `Failed to fetch PDF for journey ${journeyId}: ${result.error || "PDF not found"}`
           );
-          return;
+          continue;
         }
 
         // Add the PDF to the ZIP archive
@@ -99,10 +99,7 @@ export async function POST(req: NextRequest) {
           }`
         );
       }
-    });
-
-    // Wait for all downloads to complete
-    await Promise.all(downloadPromises);
+    }
 
     // If no PDFs were successfully downloaded, return an error
     if (results.successful === 0) {
