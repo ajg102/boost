@@ -1,14 +1,14 @@
 "use server";
 
 import { appEnvSchema } from "@boost/config/web";
-import { initDao, knex } from "@boost/db";
+import { initDao, knex, TenantId } from "@boost/db";
 import { AppError, safeAction } from "models/error";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { deleteFromS3, uploadToS3 } from "services/aws/s3";
 import getAdminSession from "services/auth/getAdminSession";
+import { deleteFromS3, uploadToS3 } from "services/aws/s3";
 
-export const ACCEPTED_MIME_TYPES: Record<string, string> = {
+const ACCEPTED_MIME_TYPES: Record<string, string> = {
   "image/png": "png",
   "image/jpeg": "jpg",
   "image/svg+xml": "svg",
@@ -19,7 +19,7 @@ const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
 
 function buildLogoUrl(tenantId: string, extension: string, etag?: string) {
   const version = etag ? encodeURIComponent(etag) : Date.now().toString(36);
-  return `/tenant-assets/${tenantId}/logo.${extension}?v=${version}`;
+  return `/api/tenant-assets/${tenantId}/logo.${extension}?v=${version}`;
 }
 
 async function removeOtherLogoVariants(
@@ -109,7 +109,7 @@ export async function uploadTenantLogo(formData: FormData) {
 
       const logoUrl = buildLogoUrl(tenantId, extension, uploadResult.etag);
 
-      let tenantBrand = await dao.tenantBrand.updateTenantBrand(tenantId, {
+      let tenantBrand = await dao.tenantBrand.updateTenantBrand(tenantId as TenantId, {
         logo_url: logoUrl,
       });
 

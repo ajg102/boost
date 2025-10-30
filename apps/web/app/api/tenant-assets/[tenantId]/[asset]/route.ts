@@ -1,5 +1,5 @@
-import { appEnvSchema } from "@boost/config/web";
 import { HeadObjectCommand } from "@aws-sdk/client-s3";
+import { appEnvSchema } from "@boost/config/web";
 import { NextRequest, NextResponse } from "next/server";
 
 import { getS3Client, getS3Object } from "services/aws/s3";
@@ -49,7 +49,7 @@ function buildHeaders({
 
 async function handleRequest(
   request: NextRequest,
-  params: { tenantId: string; asset: string },
+  params: Promise<{ tenantId: string; asset: string }>,
   method: "GET" | "HEAD"
 ) {
   const bucketName = appEnvSchema.ASSETS_BUCKET_NAME;
@@ -57,8 +57,7 @@ async function handleRequest(
     return NextResponse.json({ error: "Asset storage not configured" }, { status: 503 });
   }
 
-  const tenantId = params.tenantId;
-  const asset = decodeURIComponent(params.asset);
+  const { tenantId, asset } = await params;
 
   if (!validateTenantId(tenantId) || !validateAssetName(asset)) {
     return NextResponse.json({ error: "Invalid asset reference" }, { status: 400 });
@@ -119,19 +118,22 @@ async function handleRequest(
     contentLength: head.ContentLength,
   });
 
-  return new NextResponse(object.body, {
+  return new NextResponse(object.body as any, {
     status: 200,
     headers: responseHeaders,
   });
 }
 
-export async function GET(request: NextRequest, { params }: { params: { tenantId: string; asset: string } }) {
+export async function GET(
+  request: NextRequest,
+  { params }: { params: Promise<{ tenantId: string; asset: string }> }
+) {
   return handleRequest(request, params, "GET");
 }
 
 export async function HEAD(
   request: NextRequest,
-  { params }: { params: { tenantId: string; asset: string } }
+  { params }: { params: Promise<{ tenantId: string; asset: string }> }
 ) {
   return handleRequest(request, params, "HEAD");
 }

@@ -1,13 +1,19 @@
 "use server";
 
 import { appEnvSchema } from "@boost/config/web";
-import { initDao, knex } from "@boost/db";
+import { initDao, knex, TenantId } from "@boost/db";
 import { AppError, safeAction } from "models/error";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { deleteFromS3 } from "services/aws/s3";
 import getAdminSession from "services/auth/getAdminSession";
-import { ACCEPTED_MIME_TYPES } from "./uploadTenantLogo";
+import { deleteFromS3 } from "services/aws/s3";
+
+const ACCEPTED_MIME_TYPES: Record<string, string> = {
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/svg+xml": "svg",
+  "image/webp": "webp",
+};
 
 function extractLogoKey(logoUrl: string, tenantId: string) {
   const [path] = logoUrl.split("?");
@@ -51,7 +57,7 @@ export async function deleteTenantLogo(formData: FormData) {
       return AppError.notFound("Tenant not found");
     }
 
-    const brand = await dao.tenantBrand.getByTenantId(tenantId);
+    const brand = await dao.tenantBrand.getByTenantId(tenantId as TenantId);
     if (!brand || !brand.logo_url) {
       return AppError.notFound("No logo configured for this tenant");
     }
@@ -77,7 +83,7 @@ export async function deleteTenantLogo(formData: FormData) {
       });
     }
 
-    const updatedBrand = await dao.tenantBrand.updateTenantBrand(tenantId, {
+    const updatedBrand = await dao.tenantBrand.updateTenantBrand(tenantId as TenantId, {
       logo_url: null,
     });
 

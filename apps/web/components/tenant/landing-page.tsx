@@ -1,10 +1,12 @@
 "use client";
 import { JourneySession } from "@boost/types";
 import { startJourney } from "app/actions/journey/startJourney";
+import { useTheme } from "components/theme-provider";
 import { Button } from "components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "components/ui/card";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { isErr } from "models/error/utils";
+import Image from "next/image";
 import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
 
@@ -43,6 +45,7 @@ function TenantLandingPage({
 }: TenantLandingPageProps) {
   const router = useRouter();
   const params = useParams<{ tenantSlug: string }>();
+  const { theme, tenant } = useTheme();
   const onStart = async () => {
     const result = await startJourney({
       entryFormId,
@@ -82,7 +85,20 @@ function TenantLandingPage({
       <Card className="w-full max-w-2xl mx-auto">
         <CardHeader className="text-center space-y-4">
           <div className="mx-auto p-4 bg-primary/10 rounded-full w-fit">
-            <Sparkles className="h-12 w-12 text-primary" />
+            {theme.logoUrl ? (
+              <div className="relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-full">
+                <Image
+                  src={theme.logoUrl}
+                  alt={tenant ? `${tenant.display_name} logo` : "Logo"}
+                  fill
+                  sizes="48px"
+                  className="object-contain"
+                  priority
+                />
+              </div>
+            ) : (
+              <Sparkles className="h-12 w-12 text-primary" />
+            )}
           </div>
           <CardTitle className="text-4xl font-bold text-balance">
             {formTitle || "Discover Your Entrepreneurial Journey"}
