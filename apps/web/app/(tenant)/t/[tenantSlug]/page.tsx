@@ -1,12 +1,18 @@
-import { redirect } from "next/navigation";
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 
 /**
  * Redirects the current request to the `/intake` route.
  *
- * This page component performs an unconditional navigation to `/intake`.
  */
 function TenantPage() {
-  redirect("/intake");
+  const router = useRouter();
+  useEffect(() => {
+    router.push("/intake");
+  }, []);
+  return null;
 }
 
 export default TenantPage;

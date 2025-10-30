@@ -12,10 +12,10 @@ import * as logs from "aws-cdk-lib/aws-logs";
 import * as s3 from "aws-cdk-lib/aws-s3";
 import { ObjectOwnership } from "aws-cdk-lib/aws-s3";
 import * as sqs from "aws-cdk-lib/aws-sqs";
-import * as ssm from "aws-cdk-lib/aws-ssm";
 import { NextjsGlobalContainers } from "cdk-nextjs";
 import { Construct } from "constructs";
 import * as path from "node:path";
+import { ConfigParams } from "./ConfigStack";
 
 const PREFIX = "getboost";
 
@@ -28,6 +28,8 @@ export class AppStack extends Stack {
   constructor(scope: Construct, id: string, props: AppProps) {
     super(scope, id, props);
     const { stage } = props;
+    // parameters
+    const params = new ConfigParams(this, `ConfigParams-${stage}`, stage);
 
     // ───────────────────────────────────────────────────────────────────────────
     // Shared VPC + DB SG
@@ -128,7 +130,6 @@ export class AppStack extends Stack {
 
     const eventsConsumer = new lambdaNode.NodejsFunction(this, `EventsConsumer-${stage}`, {
       entry: path.join(__dirname, "..", "..", "..", "apps", "metrics-worker", "index.ts"),
-      depsLockFilePath: path.join(__dirname, "..", "..", "..", "pnpm-lock.yaml"),
       runtime: lambda.Runtime.NODEJS_20_X,
       functionName: `${PREFIX}-events-consumer-${stage.toLowerCase()}`,
       memorySize: 512,
@@ -136,7 +137,24 @@ export class AppStack extends Stack {
       vpc,
       securityGroups: [appSg],
       bundling: {
-        externalModules: [],
+        // Only bundle what's actually imported by the worker
+        externalModules: [
+          // Database drivers that aren't needed for PostgreSQL-only Lambda
+          "mysql2",
+          "better-sqlite3",
+          "pg-query-stream",
+          "oracledb",
+          "mysql",
+          "tedious",
+          "sqlite3",
+          // Exclude web app dependencies
+          "@boost/web",
+          "@boost/infra",
+          "next",
+          "react",
+          "react-dom",
+          "turbo",
+        ],
         minify: false,
         target: "node20",
         tsconfig: path.join(__dirname, "..", "..", "..", "apps", "metrics-worker", "tsconfig.json"),
@@ -147,7 +165,7 @@ export class AppStack extends Stack {
         PG_PORT: process.env.PG_PORT ?? "5432",
         PG_USER: process.env.PG_USER ?? "",
         PG_PASSWORD: process.env.PG_PASSWORD ?? "",
-        PG_DATABASE: process.env.PG_DATABASE ?? "boost",
+        PG_DATABASE: "boost",
         EVENTS_QUEUE_URL: eventsQ.queueUrl,
       },
     });
@@ -217,76 +235,16 @@ function handler(event) {
     };
 
     process.env.NEXT_PUBLIC_APEX_DOMAIN = apexForEnv;
-    const stageLower = stage.toLowerCase();
 
-    const toOptionalNumber = (value?: string) => {
-      if (!value) {
-        return undefined;
-      }
-
-      const parsed = Number(value);
-
-      if (Number.isNaN(parsed)) {
-        throw new Error(`Invalid numeric value provided for secret version: ${value}`);
-      }
-
-      return parsed;
-    };
-
-    const requiredSecretParameters: Array<{ envName: string; defaultPath: string }> = [
-      { envName: "PG_PASSWORD", defaultPath: `/${PREFIX}/${stageLower}/database/pg-password` },
-      { envName: "JWT_SECRET", defaultPath: `/${PREFIX}/${stageLower}/web/jwt-secret` },
-      { envName: "AUTH_SECRET", defaultPath: `/${PREFIX}/${stageLower}/web/auth-secret` },
-    ];
-
-    const optionalSecretParameters: Array<{ envName: string }> = [
-      { envName: "GOOGLE_FONTS_API_KEY" },
-      { envName: "RESEND_API_KEY" },
-    ];
-
-    const secretConfigurations = [
-      ...requiredSecretParameters.map(({ envName, defaultPath }) => ({
-        envName,
-        parameterName: process.env[`${envName}_SSM_PARAMETER_NAME`] ?? defaultPath,
-        required: true,
-      })),
-      ...optionalSecretParameters.map(({ envName }) => ({
-        envName,
-        parameterName: process.env[`${envName}_SSM_PARAMETER_NAME`] ?? "",
-        required: false,
-      })),
-    ];
-
-    const webTaskSecrets: Record<string, ecs.Secret> = secretConfigurations
-      .filter(({ envName, parameterName, required }) => {
-        if (!parameterName) {
-          if (required) {
-            throw new Error(
-              `Missing secure parameter name for ECS secret ${envName}. Set ${envName}_SSM_PARAMETER_NAME to override the default.`
-            );
-          }
-
-          return false;
-        }
-
-        return true;
-      })
-      .reduce<Record<string, ecs.Secret>>((acc, { envName, parameterName }) => {
-        const versionEnvVar = process.env[`${envName}_SSM_PARAMETER_VERSION`];
-
-        acc[envName] = ecs.Secret.fromSsmParameter(
-          ssm.StringParameter.fromSecureStringParameterAttributes(
-            this,
-            `${envName}SecretParameter-${stage}`,
-            {
-              parameterName,
-              version: toOptionalNumber(versionEnvVar),
-            }
-          )
-        );
-
-        return acc;
-      }, {});
+    const lg = new logs.LogGroup(this, `WebLogs-${stage}`, {
+      logGroupName: `/ecs/web-${stage}`,
+      retention: stage === "prod" ? logs.RetentionDays.ONE_MONTH : logs.RetentionDays.ONE_WEEK,
+      removalPolicy: stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
+    });
+    const logDriver = new ecs.AwsLogDriver({
+      logGroup: lg,
+      streamPrefix: "web",
+    });
 
     const nextjs = new NextjsGlobalContainers(this, `Nextjs-${stage}`, {
       healthCheckPath: "/api/health",
@@ -348,7 +306,7 @@ function handler(event) {
               PG_HOST: process.env.PG_HOST ?? "",
               PG_PORT: process.env.PG_PORT ?? "5432",
               PG_USER: process.env.PG_USER ?? "",
-              PG_DATABASE: process.env.PG_DATABASE ?? "boost",
+              PG_DATABASE: "boost",
               EVENTS_QUEUE_URL: eventsQ.queueUrl,
               NEXT_PUBLIC_APEX_DOMAIN: apexForEnv,
               ASSETS_BUCKET_NAME: assetsBucket.bucketName,
@@ -356,8 +314,18 @@ function handler(event) {
               DISABLE_ENGAGEMENT_NOTIFICATIONS: "false",
               LOG_LEVEL: process.env.LOG_LEVEL ?? (stage === "prod" ? "info" : "debug"),
               SNS_ALERT_TOPIC_ARN: Fn.importValue(`AlertTopicArn-${stage}`),
+              AUTH_TRUST_HOST: "1",
+              AUTH_URL: `https://${apexForEnv}`,
+              // TODO: Move this to a secret
+              NEXT_SERVER_ACTIONS_ENCRYPTION_KEY: "QLVfhzKVZX4VTyzSWQG9iCmVRwOv2PSVsWQfR3d7eog=",
             },
-            secrets: webTaskSecrets,
+            secrets: {
+              PG_PASSWORD: ecs.Secret.fromSsmParameter(params.pgPasswordParam),
+              JWT_SECRET: ecs.Secret.fromSsmParameter(params.jwtSecretParam),
+              AUTH_SECRET: ecs.Secret.fromSsmParameter(params.authSecretParam),
+              RESEND_API_KEY: ecs.Secret.fromSsmParameter(params.resendApiKeyParam),
+            },
+            logDriver: logDriver,
           },
         },
       },
@@ -375,6 +343,16 @@ function handler(event) {
 
     const serviceTaskRole = nextjs.nextjsContainers.albFargateService.taskDefinition.taskRole;
 
+    const execRole = nextjs.nextjsContainers.albFargateService.taskDefinition.executionRole!;
+
+    params.pgPasswordParam.grantRead(execRole);
+    params.jwtSecretParam.grantRead(execRole);
+    params.authSecretParam.grantRead(execRole);
+    params.resendApiKeyParam.grantRead(execRole);
+    params.pgPasswordParam.grantRead(serviceTaskRole);
+    params.jwtSecretParam.grantRead(serviceTaskRole);
+    params.authSecretParam.grantRead(serviceTaskRole);
+    params.resendApiKeyParam.grantRead(serviceTaskRole);
     // Allow server to send to eventsQ and Bedrock (your earlier perms)
     eventsQ.grantSendMessages(serviceTaskRole);
     serviceTaskRole.addToPrincipalPolicy(
@@ -427,13 +405,7 @@ function handler(event) {
     // Forward all viewer headers to origin (includes Host → your middleware sees subdomain)
     cfnDist.addPropertyOverride(
       "DistributionConfig.DefaultCacheBehavior.OriginRequestPolicyId",
-      cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER.originRequestPolicyId
-    );
-
-    // Ensure the default behavior sends all viewer headers except Host (you already do this)
-    cfnDist.addPropertyOverride(
-      "DistributionConfig.DefaultCacheBehavior.OriginRequestPolicyId",
-      cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER.originRequestPolicyId
+      cloudfront.OriginRequestPolicy.ALL_VIEWER_AND_CLOUDFRONT_2022.originRequestPolicyId
     );
 
     // Attach the CloudFront Function on viewer-request for the default behavior

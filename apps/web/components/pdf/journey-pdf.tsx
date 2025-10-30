@@ -378,7 +378,7 @@ export function JourneyPDFDocument({
       <Page size="A4" style={styles.page}>
         {/* Header */}
         <View style={styles.header}>
-          <Text style={styles.title}>Your Personalized Business Journey</Text>
+          <Text style={styles.title}>Your Personalized Journey</Text>
           <Text style={styles.subtitle}>
             Generated for {tenant?.display_name || "Your Organization"} on{" "}
             {new Date().toLocaleDateString()}
@@ -542,7 +542,7 @@ export function JourneyPDFDocument({
         <View style={styles.footer}>
           <Text>
             This personalized journey was generated based on your responses and is designed to help
-            you achieve your entrepreneurial goals.
+            you achieve your goals.
           </Text>
         </View>
       </Page>

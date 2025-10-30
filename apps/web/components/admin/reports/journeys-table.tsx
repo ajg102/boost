@@ -17,9 +17,11 @@ import { Button } from "components/ui/button";
 import { Checkbox } from "components/ui/checkbox";
 import { Input } from "components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "components/ui/table";
+import { downloadFile } from "lib/downloadFile";
 import { CompletedJourneySession } from "lib/journey-sessions";
-import { ArrowUpDown, ChevronDown, ChevronUp } from "lucide-react";
+import { ArrowUpDown, ChevronDown, ChevronUp, Download } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 
 interface JourneysTableProps {
   journeys: CompletedJourneySession[];
@@ -37,6 +39,39 @@ export function JourneysTable({ journeys }: JourneysTableProps) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [rowSelection, setRowSelection] = useState<Record<string, boolean>>({});
+  const [isExporting, setIsExporting] = useState(false);
+
+  const handleExportSelected = async () => {
+    const selectedRows = table.getFilteredSelectedRowModel().rows;
+    const selectedJourneyIds = selectedRows.map((row) => row.original.id);
+
+    if (selectedJourneyIds.length === 0) {
+      toast.error("Please select at least one journey to export");
+      return;
+    }
+
+    try {
+      setIsExporting(true);
+      const response = await fetch("/api/journeys/bulk-export", {
+        method: "POST",
+        body: JSON.stringify({ journeyIds: selectedJourneyIds }),
+        credentials: "include",
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to export journeys");
+      }
+
+      downloadFile(response, `journeys-admin-export-${new Date().toISOString().slice(0, 10)}.zip`);
+
+      toast.success("Journeys exported successfully");
+    } catch (error) {
+      console.error("Error exporting journeys:", error);
+      toast.error("Failed to export journeys");
+    } finally {
+      setIsExporting(false);
+    }
+  };
 
   const getStatusBadge = (status: string) => {
     const variants = {
@@ -233,13 +268,22 @@ export function JourneysTable({ journeys }: JourneysTableProps) {
 
   return (
     <div className="w-full">
-      <div className="flex items-center py-4">
+      <div className="flex items-center justify-between py-4">
         <Input
           placeholder="Filter by user name..."
           value={(table.getColumn("user_name")?.getFilterValue() as string) ?? ""}
           onChange={(event) => table.getColumn("user_name")?.setFilterValue(event.target.value)}
           className="max-w-sm"
         />
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={handleExportSelected}
+          disabled={table.getFilteredSelectedRowModel().rows.length === 0 || isExporting}
+        >
+          <Download className="h-4 w-4" />
+          {`Export Selected (${table.getFilteredSelectedRowModel().rows.length})`}
+        </Button>
       </div>
       <div className="rounded-md border">
         <Table>

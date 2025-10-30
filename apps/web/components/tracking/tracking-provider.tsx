@@ -33,6 +33,7 @@ export function TrackingProvider({ children, config = {} }: TrackingProviderProp
     ...config,
     sessionId: session?.id,
     userId: session?.user.id,
+    tenantId: config.tenantId, // Pass through tenantId from config
   };
 
   const tracking = useTracking(sessionConfig);

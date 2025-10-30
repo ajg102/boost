@@ -1,24 +1,10 @@
 import type { Knex } from "knex";
-// import type { IAdminUserDao } from "./admin_user/types";
 import type { IFormDao } from "./form/types";
-// import type { IFormAnswerDao } from "./form_answer/types";
 import type { IFormFieldsDao } from "./form_fields/types";
 import type { IJourneySessionDao } from "./journey_session/types";
-// import type { IJourneysCheckpointDao } from "./journeys_checkpoint/types";
-// import type { IJourneysRecommendationDao } from "./journeys_recommendation/types";
-// import type { IJourneysTodoDao } from "./journeys_todo/types";
-// import type { IMagicTokenDao } from "./magic_token/types";
 import type { IProgramDao } from "./program/types";
-// import type { IProgramDiscoveryCandidateDao } from "./program_discovery_candidate/types";
-// import type { IProgramDiscoveryRunDao } from "./program_discovery_run/types";
-// import type { IProgramScrapePlanDao } from "./program_scrape_plan/types";
-// import type { IProgramScrapeRunDao } from "./program_scrape_run/types";
-// import type { IProgramScrapeTargetDao } from "./program_scrape_target/types";
 import type { ITenantDao } from "./tenant/types";
 import type { ITenantBrandDao } from "./tenant_brand/types";
-// import type { ITenantDomainDao } from "./tenant_domain/types";
-// import type { IUserDao } from "./user/types";
-// import type { IUserSessionDao } from "./user_session/types";
 
 /**
  * Main Data Access Object interface that provides access to all DAO implementations.

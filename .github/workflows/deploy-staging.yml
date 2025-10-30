@@ -25,17 +25,24 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.19.0
+          run_install: false
+
+      - name: Cache turbo build setup
+        uses: actions/cache@v4
+        with:
+          path: .turbo
+          key: ${{ runner.os }}-turbo-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-turbo-
 
       - uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
-
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 10.19.0
-          run_install: false
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -76,6 +83,10 @@ jobs:
           pnpm --filter @boost/infra exec -- cdk deploy $STACK_ID
           -a "node dist/bin/infra.js"
           --require-approval never
+          --parameters PgPasswordValueSTG="${{ secrets.PG_PASSWORD }}"
+          --parameters JwtSecretValueSTG="${{ secrets.JWT_SECRET }}"
+          --parameters AuthSecretValueSTG="${{ secrets.AUTH_SECRET }}"
+          --parameters ResendApiKeyValueSTG="${{ secrets.RESEND_API_KEY }}"
           --cloudformation-execution-role-arn arn:aws:iam::643067045673:role/CfnExecRole-stg
           -c stage=${{ env.STAGE }}
 

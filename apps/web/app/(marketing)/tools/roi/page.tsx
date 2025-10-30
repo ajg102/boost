@@ -45,7 +45,7 @@ export default function ROICalculatorPage() {
   };
 
   return (
-    <div className="bg-linear-to-br from-blue-50 to-indigo-100 pt-24 pb-12 px-4">
+    <div className="bg-linear-to-br from-blue-50 to-indigo-100 pt-24 pb-12 px-4 flex-1">
       <div className="max-w-7xl mx-auto">
         {/* Header */}
         <div className="text-center mb-8">

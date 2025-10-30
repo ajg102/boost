@@ -14,6 +14,8 @@ type TenantLandingPageProps = {
   entryFormId: string;
   tenantId: string;
   existingJourney: JourneySession | undefined;
+  formTitle: string;
+  formDescription: string | null;
 };
 
 /**
@@ -26,6 +28,8 @@ type TenantLandingPageProps = {
  * @param entryFormId - Identifier for the entry form used when starting a new journey
  * @param tenantId - Tenant identifier used when starting a new journey
  * @param existingJourney - Optional existing journey session; used to continue or view results when present
+ * @param formTitle - Title of the form used in the page header
+ * @param formDescription - Description of the form used in the page description
  * @returns The React element for the tenant landing page component
  */
 function TenantLandingPage({
@@ -34,6 +38,8 @@ function TenantLandingPage({
   entryFormId,
   tenantId,
   existingJourney,
+  formTitle,
+  formDescription,
 }: TenantLandingPageProps) {
   const router = useRouter();
   const params = useParams<{ tenantSlug: string }>();
@@ -79,11 +85,11 @@ function TenantLandingPage({
             <Sparkles className="h-12 w-12 text-primary" />
           </div>
           <CardTitle className="text-4xl font-bold text-balance">
-            Discover Your Entrepreneurial Journey
+            {formTitle || "Discover Your Entrepreneurial Journey"}
           </CardTitle>
           <CardDescription className="text-lg text-pretty">
-            Take our comprehensive assessment to receive personalized recommendations and a roadmap
-            tailored to your goals.
+            {formDescription ||
+              "Take our comprehensive assessment to receive personalized recommendations and a roadmap tailored to your goals."}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">

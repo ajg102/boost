@@ -575,6 +575,8 @@ export async function safeAction<T>(
       tags: { ...(options?.tags ?? {}), correlationId },
     });
   } catch (e) {
+    // temp log the error
+    console.error("safeAction error", e);
     // Allow Next.js control-flow errors to bubble (redirect/notFound)
     try {
       const mod = await import("next/dist/client/components/redirect");
