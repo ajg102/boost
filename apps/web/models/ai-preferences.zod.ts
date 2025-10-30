@@ -53,7 +53,7 @@ export const aiPreferencesSchema = z.object({
   checkpoints: checkpointsSchema,
   model_policy: modelPolicySchema,
   recommendations: recommendationsSchema,
-  additional_context: z.string(),
+  additional_context: z.string().optional(),
 });
 
 export type AiPreferences = z.infer<typeof aiPreferencesSchema>;

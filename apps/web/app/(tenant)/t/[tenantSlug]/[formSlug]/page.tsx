@@ -52,6 +52,8 @@ async function TenantFormPage({
       entryFormId={publishedForm.id}
       tenantId={tenant.id}
       existingJourney={journeySession}
+      formTitle={publishedForm.title}
+      formDescription={publishedForm.description}
     />
   );
 }

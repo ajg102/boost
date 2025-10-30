@@ -18,6 +18,17 @@ const Navbar = () => {
             </Link>
 
             <Link
+              href="/features"
+              className={`text-sm font-medium transition-colors relative ${
+                pathname?.startsWith("/features")
+                  ? "text-primary after:absolute after:bottom-[-8px] after:left-0 after:right-0 after:h-0.5 after:bg-primary"
+                  : "text-muted-foreground hover:text-primary"
+              }`}
+            >
+              What You Get
+            </Link>
+
+            <Link
               href="/tools/roi"
               className={`text-sm font-medium transition-colors relative ${
                 pathname === "/tools/roi"

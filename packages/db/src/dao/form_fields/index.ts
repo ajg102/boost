@@ -22,7 +22,7 @@ export class FormFieldsDao implements IFormFieldsDao {
    */
   async getByFormId(formId: FormId, trx?: Knex.Transaction): Promise<FormField[]> {
     const db = this.db(trx);
-    return db<FormField>("form_field").where("form_id", formId);
+    return db<FormField>("form_field").where("form_id", formId).orderBy("position", "asc");
   }
 
   /**

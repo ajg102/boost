@@ -18,6 +18,8 @@ export interface ResolvedHost {
   host: string;
   /** The matched apex (from APEX_HOSTS) */
   apex: Apex;
+  /** The protocol of the request */
+  protocol: string;
   /** Portion to the left of the apex, may be '' */
   subdomain: string;
   /** True if request is directly to the apex (no subdomain) */
@@ -84,11 +86,7 @@ export function envForApex(apex: Apex): Env {
  * @returns A ResolvedHost describing the normalized `host`, the matched `apex`, the `subdomain` to the left of the apex (empty string for apex requests), `isApex`, `tenantSlug` (first subdomain label or `null` when absent or `"www"`), `cookieDomain` (`null` for `"localhost"`, otherwise `".{apex}"`), and the derived `env`.
  */
 export function resolveHost(request: NextRequest): ResolvedHost {
-  const inputHost =
-    request.headers.get("x-viewer-host") ||
-    request.headers.get("x-forwarded-host") ||
-    request.headers.get("host") ||
-    "";
+  const inputHost = request.headers.get("x-forwarded-host") || request.headers.get("host") || "";
   let host = inputHost.trim().toLowerCase();
   if (!host) throw new UnknownHostError(inputHost);
   if (host.endsWith(".")) host = host.slice(0, -1);
@@ -115,17 +113,19 @@ export function resolveHost(request: NextRequest): ResolvedHost {
   const tenantSlug = !subdomain || firstLabel === "www" ? null : firstLabel;
 
   const cookieDomain = `.${apex}`; // domain cookie to share across subdomains
+  const protocol = appEnvSchema.APP_ENV !== "local" ? "https:" : request.nextUrl.protocol;
 
   return {
     host,
+    protocol,
     apex,
     subdomain,
     isApex,
     tenantSlug,
     cookieDomain,
     env: envForApex(apex),
-    href: `${request.nextUrl.protocol}//${host}${request.nextUrl.pathname}${request.nextUrl.search}`,
-    origin: `${request.nextUrl.protocol}//${host}`,
+    href: `${protocol}//${host}${request.nextUrl.pathname}${request.nextUrl.search}`,
+    origin: `${protocol}//${host}`,
     pathname: request.nextUrl.pathname,
     searchParams: request.nextUrl.searchParams,
   };

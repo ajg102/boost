@@ -35,6 +35,7 @@ function toAbsoluteOnThisOrigin(urlOrPath: string | null | undefined) {
   const fallback = "/";
   try {
     const base = window.location.origin;
+    console.log("toAbsoluteOnThisOrigin", urlOrPath, base);
     // Handles absolute, relative, and empty
     return new URL(urlOrPath || fallback, base).toString();
   } catch {
@@ -62,6 +63,7 @@ export default function BootstrapAuth() {
     once.current = true;
 
     const redirectTo = toAbsoluteOnThisOrigin(sp.get("redirectTo"));
+    console.log("redirectTo", redirectTo);
     if (session) {
       return redirect(redirectTo);
     }

@@ -50,6 +50,10 @@ export function FormBuilder({ initialForm }: FormBuilderProps) {
   const [isEditing, setIsEditing] = useState(true);
   const [currentForm, setCurrentForm] = useState(initialForm);
 
+  useEffect(() => {
+    setCurrentForm(initialForm);
+  }, [initialForm]);
+
   const form = useForm<FormBuilderSchema>({
     resolver: zodResolver(formBuilderSchema),
     defaultValues: { title: "", description: "", questions: [] },
@@ -127,7 +131,6 @@ export function FormBuilder({ initialForm }: FormBuilderProps) {
       (currentForm.questions || []) as FormFieldWithKey[],
       (currentValues.questions || []) as FormFieldWithKey[]
     );
-
     const saved = await saveForm({
       tenantId: currentForm.tenant_id,
       formId: currentForm.id,

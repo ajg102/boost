@@ -1,6 +1,7 @@
 import { appEnvSchema } from "@boost/config/web";
 import { knex } from "@boost/db";
 import bcrypt from "bcryptjs";
+import { APEX_HOSTS } from "lib/host";
 import NextAuth, { CredentialsSignin } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import Resend from "next-auth/providers/resend";
@@ -13,6 +14,7 @@ const MAX_AGE = 60 * 60 * 24 * 365; // 1 year
 const TOUCH_THROTTLE_SECONDS = 600;
 const DEV_COOKIE_DOMAIN = ".lvh.me";
 const PROD_COOKIE_DOMAIN = `.${appEnvSchema.NEXT_PUBLIC_APEX_DOMAIN}`;
+const isLocal = appEnvSchema.APP_ENV === "local";
 
 const loginSchema = z.object({
   email: z.email("Please enter a valid email address"),
@@ -123,12 +125,20 @@ export const { handlers, signIn, signOut, auth } = NextAuth((request: NextReques
         name: "auth_session",
         options: {
           domain,
+          path: "/",
+          sameSite: "lax",
+          httpOnly: true,
+          secure: !isLocal,
         },
       },
       callbackUrl: {
         name: "auth_callback",
         options: {
           domain,
+          path: "/",
+          sameSite: "lax",
+          httpOnly: true,
+          secure: !isLocal,
         },
       },
     },
@@ -153,22 +163,43 @@ export const { handlers, signIn, signOut, auth } = NextAuth((request: NextReques
         return true;
       },
       async redirect({ url, baseUrl }) {
-        const target = new URL(url, baseUrl);
+        // The `url` parameter contains the `redirectTo` value passed to signIn()
+        // It's typically already an absolute URL when passed from BootstrapAuth
+        console.log("redirect callback - url:", url, "baseUrl:", baseUrl);
 
-        // Prefer x-forwarded-host when present, fall back to host
-        const host = request?.headers?.get("x-forwarded-host") || request?.headers?.get("host");
+        try {
+          // Parse the URL - will work for both absolute and relative URLs
+          const currentOrigin =
+            baseUrl ||
+            `${isLocal ? "http" : "https"}://${
+              request?.headers.get("x-forwarded-host") ||
+              request?.headers.get("host") ||
+              appEnvSchema.NEXT_PUBLIC_APEX_DOMAIN
+            }`;
+          const target = new URL(url, currentOrigin);
+          const targetHost = target.host.toLowerCase();
 
-        // Parse x-forwarded-proto as CSV, take first value, trim whitespace
-        const forwardedProto = request?.headers?.get("x-forwarded-proto");
-        const proto = forwardedProto
-          ? forwardedProto.split(",")[0].trim() + ":"
-          : new URL(baseUrl).protocol;
+          // Validate that the target host matches one of our apex domains or is a subdomain
+          for (const apex of APEX_HOSTS) {
+            if (targetHost === apex || targetHost.endsWith(`.${apex}`)) {
+              // Safe to redirect - return the URL as-is
+              return target.toString();
+            }
+          }
 
-        if (host) {
-          target.host = host;
-          target.protocol = proto;
+          // If not a valid domain, fall back to baseUrl or current origin
+          return baseUrl || currentOrigin;
+        } catch {
+          // If URL parsing fails, fall back to baseUrl or current origin
+          const fallbackOrigin =
+            baseUrl ||
+            `${isLocal ? "http" : "https"}://${
+              request?.headers.get("x-forwarded-host") ||
+              request?.headers.get("host") ||
+              appEnvSchema.NEXT_PUBLIC_APEX_DOMAIN
+            }`;
+          return fallbackOrigin;
         }
-        return target.toString();
       },
     },
     events: {

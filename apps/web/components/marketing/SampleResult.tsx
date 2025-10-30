@@ -10,7 +10,16 @@ import Image from "next/image";
  * @returns A JSX element that renders the sample image.
  */
 function SampleResult() {
-  return <Image src="/sample.png" alt="Sample Result" width={1000} height={1000} />;
+  return (
+    <Image
+      src="/sample.png"
+      alt="Sample Result"
+      width={1000}
+      height={1000}
+      priority={true}
+      loading="eager"
+    />
+  );
 }
 
 export default SampleResult;

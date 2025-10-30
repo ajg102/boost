@@ -158,6 +158,7 @@ function TenantFormWizard({ intakeForm, initialAnswers }: TenantFormWizardProps)
       if (!response.ok) {
         console.error("Save failed:", data.error?.message || "Request failed");
       } else {
+        console.log("form response saved", response.status, response.statusText);
         // Mark field as clean by resetting with current values
         const currentValues = form.getValues();
         console.log("currentValues", currentValues);
@@ -188,11 +189,12 @@ function TenantFormWizard({ intakeForm, initialAnswers }: TenantFormWizardProps)
   };
 
   const handleComplete = async () => {
+    console.log("handleComplete");
     // Final submission logic - you can implement this based on your needs
 
     setLoading(true);
     setSummary(false);
-
+    console.log("generateJourney", params.journeyId, params);
     const res = await generateJourney({ journeySessionId: params.journeyId });
 
     if (res && isErr(res)) {
