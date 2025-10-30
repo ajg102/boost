@@ -17,7 +17,7 @@ interface TrackedElementProps extends ClickTrackingProps {
   className?: string;
   onClick?: (event: MouseEvent) => void;
   tenantId?: string; // Optional tenant id for tenant-specific tracking
-  userId?: string; // Optional user session ID override
+  userId?: string; // Optional user ID override
   sessionId?: string; // Optional user session ID override
   [key: string]: any;
 }

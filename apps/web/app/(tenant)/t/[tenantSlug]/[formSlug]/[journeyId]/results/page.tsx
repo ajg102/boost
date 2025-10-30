@@ -57,16 +57,19 @@ export default async function ResultsPage({ params }: ResultsPageProps) {
   const recommendations = await db<JourneyRecommendation>("journey_recommendation")
     .where("journey_session_id", data.id)
     .where("tenant_id", tenant.id)
+    .orderBy("rank", "asc")
     .select("*");
 
   const todos = await db<JourneyTodo>("journey_todo")
     .where("journey_session_id", data.id)
     .where("tenant_id", tenant.id)
+    .orderBy("rank", "asc")
     .select("*");
 
   const milestones = await db<JourneyMilestone>("journey_milestone")
     .where("journey_session_id", data.id)
     .where("tenant_id", tenant.id)
+    .orderBy("target_at", "desc")
     .select("*");
 
   const programVersions = await db<ProgramVersion>("program_version")

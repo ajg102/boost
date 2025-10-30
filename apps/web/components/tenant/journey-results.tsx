@@ -144,9 +144,7 @@ export function ResultsDisplay({
                 <TrackedElement
                   eventName="download_pdf"
                   properties={{ button_text: "Download PDF" }}
-                  tenantSlug={tenantSlug}
                   enabled={!isGeneratingPDF}
-                  userSessionId={session?.user.id}
                 >
                   <Button
                     onClick={handleDownloadPDF}
