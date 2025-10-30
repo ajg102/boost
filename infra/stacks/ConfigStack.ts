@@ -13,6 +13,7 @@ export class ConfigParams extends Construct {
   readonly jwtSecretParam: ssm.IStringParameter;
   readonly authSecretParam: ssm.IStringParameter;
   readonly resendApiKeyParam: ssm.IStringParameter;
+  readonly nextServerActionsEncryptionKeyParam: ssm.IStringParameter;
 
   constructor(scope: Construct, id: string, stage: "dev" | "stg" | "prod") {
     super(scope, id);
@@ -24,24 +25,41 @@ export class ConfigParams extends Construct {
       description: `Postgres password (${stage})`,
     });
     pgPassword.overrideLogicalId(`PgPasswordValue${stage.toUpperCase()}`);
+
     const jwtSecret = new cdk.CfnParameter(this, `JwtSecretValue${stage.toUpperCase()}`, {
       type: "String",
       noEcho: true,
       description: `JWT secret (${stage})`,
     });
     jwtSecret.overrideLogicalId(`JwtSecretValue${stage.toUpperCase()}`);
+
     const authSecret = new cdk.CfnParameter(this, `AuthSecretValue${stage.toUpperCase()}`, {
       type: "String",
       noEcho: true,
       description: `NextAuth secret (${stage})`,
     });
     authSecret.overrideLogicalId(`AuthSecretValue${stage.toUpperCase()}`);
+
     const resendApiKey = new cdk.CfnParameter(this, `ResendApiKeyValue${stage.toUpperCase()}`, {
       type: "String",
       noEcho: true,
       description: `Resend API key (${stage})`,
     });
     resendApiKey.overrideLogicalId(`ResendApiKeyValue${stage.toUpperCase()}`);
+
+    const nextServerActionsEncryptionKey = new cdk.CfnParameter(
+      this,
+      `NextServerActionsEncryptionKey${stage.toUpperCase()}`,
+      {
+        type: "String",
+        noEcho: true,
+        description: `Next server actions encryption key (${stage})`,
+      }
+    );
+    nextServerActionsEncryptionKey.overrideLogicalId(
+      `NextServerActionsEncryptionKey${stage.toUpperCase()}`
+    );
+
     this.pgPasswordParam = new ssm.StringParameter(this, `PgPasswordParam${stage.toUpperCase()}`, {
       parameterName: ssmPath(stage, "database/pg-password"),
       stringValue: pgPassword.valueAsString,
@@ -63,6 +81,15 @@ export class ConfigParams extends Construct {
       {
         parameterName: ssmPath(stage, "web/resend-api-key"),
         stringValue: resendApiKey.valueAsString,
+      }
+    );
+
+    this.nextServerActionsEncryptionKeyParam = new ssm.StringParameter(
+      this,
+      `NextServerActionsEncryptionKeyParam${stage.toUpperCase()}`,
+      {
+        parameterName: ssmPath(stage, "web/next-server-actions-encryption-key"),
+        stringValue: nextServerActionsEncryptionKey.valueAsString,
       }
     );
   }

@@ -87,6 +87,7 @@ jobs:
           --parameters JwtSecretValuePROD="${{ secrets.JWT_SECRET }}"
           --parameters AuthSecretValuePROD="${{ secrets.AUTH_SECRET }}"
           --parameters ResendApiKeyValuePROD="${{ secrets.RESEND_API_KEY }}"
+          --parameters NextServerActionsEncryptionKeyPROD="{{ secrets.NEXT_SERVER_ACTIONS_ENCRYPTION_KEY }}"
           --cloudformation-execution-role-arn arn:aws:iam::643067045673:role/CfnExecRole-prod
           -c stage=${{ env.STAGE }}
 
