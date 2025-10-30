@@ -83,12 +83,12 @@ jobs:
           pnpm --filter @boost/infra exec -- cdk deploy $STACK_ID
           -a "node dist/bin/infra.js"
           --require-approval never
+          --cloudformation-execution-role-arn arn:aws:iam::643067045673:role/CfnExecRole-stg
           --parameters PgPasswordValueSTG="${{ secrets.PG_PASSWORD }}"
           --parameters JwtSecretValueSTG="${{ secrets.JWT_SECRET }}"
           --parameters AuthSecretValueSTG="${{ secrets.AUTH_SECRET }}"
           --parameters ResendApiKeyValueSTG="${{ secrets.RESEND_API_KEY }}"
-          --parameters NextServerActionsEncryptionKeySTG="{{ secrets.NEXT_SERVER_ACTIONS_ENCRYPTION_KEY }}"
-          --cloudformation-execution-role-arn arn:aws:iam::643067045673:role/CfnExecRole-stg
+          --parameters NextServerActionsEncryptionKeySTG="${{ secrets.NEXT_SERVER_ACTIONS_ENCRYPTION_KEY }}"
           -c stage=${{ env.STAGE }}
 
       - name: Record CloudFormation outputs

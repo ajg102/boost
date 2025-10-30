@@ -18,8 +18,6 @@ export class ConfigParams extends Construct {
   constructor(scope: Construct, id: string, stage: "dev" | "stg" | "prod") {
     super(scope, id);
 
-    console.log("ConfigParams", process.env.NEXT_SERVER_ACTIONS_ENCRYPTION_KEY);
-
     // Values are provided at deploy-time via CfnParameters (NoEcho)
     const pgPassword = new cdk.CfnParameter(this, `PgPasswordValue${stage.toUpperCase()}`, {
       type: "String",
