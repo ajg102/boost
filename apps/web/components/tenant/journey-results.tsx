@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { useParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { TrackedElement } from "../tracking";
 import ProgramMatchResult from "./program-match-result";
@@ -71,21 +71,8 @@ export function ResultsDisplay({ recommendations, todos, milestones }: ResultsDi
   const { data: session } = useSession();
 
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
-  const [isEngagementStarted, setIsEngagementStarted] = useState(false);
 
-  // Check if engagement has been started
-  useEffect(() => {
-    const engagementKey = `journey_engagement_${journeyId}`;
-    const engagementData = localStorage.getItem(engagementKey);
-    if (engagementData) {
-      try {
-        const parsed = JSON.parse(engagementData);
-        setIsEngagementStarted(parsed.started === true);
-      } catch (error) {
-        console.error("Error parsing engagement data:", error);
-      }
-    }
-  }, [journeyId]);
+  const tenantId = recommendations[0]?.tenant_id;
 
   const handleDownloadPDF = async () => {
     if (!journeyId || isGeneratingPDF) return;
@@ -145,6 +132,7 @@ export function ResultsDisplay({ recommendations, todos, milestones }: ResultsDi
                 tenantSlug={tenantSlug}
                 enabled={!isGeneratingPDF}
                 userSessionId={session?.user.id}
+                tenantId={tenantId}
               >
                 <Button
                   onClick={handleDownloadPDF}

@@ -37,10 +37,13 @@ export async function POST(req: NextRequest) {
     const toEntry = (e: any, i: number) => ({
       Id: `${Date.now()}-${i}`,
       MessageBody: JSON.stringify({
-        session_id: session.id,
+        tenant_id: e?.tenant_id ?? e?.tenantId ?? "00000000-0000-0000-0000-000000000000", // Default UUID if not provided
+        program_id: e?.program_id ?? e?.programId ?? null,
         user_id: session.user.id,
-        name: String(e.name || "event"),
+        name: String(e?.name ?? e?.eventName ?? "event"),
         props_json: e.props ?? e.props_json ?? {},
+        request_id: null,
+        correlation_id: null,
         ts: e.ts ?? new Date().toISOString(),
       }),
     });

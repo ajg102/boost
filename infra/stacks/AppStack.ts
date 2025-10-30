@@ -316,6 +316,8 @@ function handler(event) {
               SNS_ALERT_TOPIC_ARN: Fn.importValue(`AlertTopicArn-${stage}`),
               AUTH_TRUST_HOST: "1",
               AUTH_URL: `https://${apexForEnv}`,
+              // TODO: Move this to a secret
+              NEXT_SERVER_ACTIONS_ENCRYPTION_KEY: "QLVfhzKVZX4VTyzSWQG9iCmVRwOv2PSVsWQfR3d7eog=",
             },
             secrets: {
               PG_PASSWORD: ecs.Secret.fromSsmParameter(params.pgPasswordParam),

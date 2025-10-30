@@ -7,6 +7,7 @@ const DEFAULT_CONFIG: Required<TrackingConfig> = {
   apiUrl: "/api/events",
   sessionId: null,
   userId: null,
+  tenantId: null,
   optimistic: true,
   retry: {
     maxAttempts: 3,
@@ -154,6 +155,7 @@ export function useTracking(config: TrackingConfig = {}): TrackingHookReturn {
       const event: TrackingEvent = {
         session_id: finalConfig.sessionId,
         user_id: finalConfig.userId,
+        tenant_id: finalConfig.tenantId,
         name: eventName,
         props: properties,
         ts: new Date().toISOString(),
