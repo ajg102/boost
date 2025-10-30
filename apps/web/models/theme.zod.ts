@@ -13,7 +13,14 @@ export const tenantThemeSchema = z.object({
   borderRadius: z.number().int().min(0).max(20),
   headingFont: z.string(),
   bodyFont: z.string(),
-  logoUrl: z.url().nullable(),
+  logoUrl: z
+    .union([
+      z.string().url(),
+      z
+        .string()
+        .regex(/^\/[A-Za-z0-9._~\-/]+(?:\?[A-Za-z0-9._~\-=&%]*)?$/),
+    ])
+    .nullable(),
 });
 
 export type TenantThemeSchema = z.infer<typeof tenantThemeSchema>;

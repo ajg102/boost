@@ -1,4 +1,5 @@
 import {
+  DeleteObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
   PutObjectCommand,
@@ -50,13 +51,15 @@ export async function uploadToS3({
   body,
   contentType,
   contentDisposition,
+  cacheControl,
 }: {
   bucketName: string;
   key: string;
   body: Buffer | Uint8Array | string;
   contentType?: string;
   contentDisposition?: string;
-}): Promise<{ success: boolean; error?: string }> {
+  cacheControl?: string;
+}): Promise<{ success: true; etag?: string } | { success: false; error: string }> {
   try {
     const client = getS3Client();
     const command = new PutObjectCommand({
@@ -65,10 +68,12 @@ export async function uploadToS3({
       Body: body,
       ContentType: contentType,
       ContentDisposition: contentDisposition,
+      CacheControl: cacheControl,
     });
 
-    await client.send(command);
-    return { success: true };
+    const response = await client.send(command);
+    const etag = response.ETag ? response.ETag.replace(/"/g, "") : undefined;
+    return { success: true, etag };
   } catch (error) {
     console.error("S3 upload error:", error);
     return {
@@ -141,13 +146,20 @@ export async function checkS3ObjectExists({
 
     await client.send(command);
     return { exists: true };
-  } catch (error: any) {
-    // If the error is "NoSuchKey", the object doesn't exist
+  } catch (error) {
+    const metadata =
+      typeof error === "object" && error
+        ? (error as {
+            $metadata?: { httpStatusCode?: number };
+            name?: string;
+            Code?: string;
+          })
+        : undefined;
     if (
-      error?.$metadata?.httpStatusCode === 404 ||
-      error?.name === "NotFound" ||
-      error?.name === "NoSuchKey" ||
-      error?.Code === "NotFound"
+      metadata?.$metadata?.httpStatusCode === 404 ||
+      metadata?.name === "NotFound" ||
+      metadata?.name === "NoSuchKey" ||
+      metadata?.Code === "NotFound"
     ) {
       return { exists: false };
     }
@@ -174,7 +186,15 @@ export async function getS3Object({
 }: {
   bucketName: string;
   key: string;
-}): Promise<{ success: boolean; body?: Buffer; error?: string }> {
+}): Promise<{
+  success: boolean;
+  body?: Buffer;
+  contentType?: string;
+  cacheControl?: string;
+  etag?: string;
+  lastModified?: Date;
+  error?: string;
+}> {
   try {
     const client = getS3Client();
     const command = new GetObjectCommand({
@@ -198,9 +218,50 @@ export async function getS3Object({
 
     const body = Buffer.concat(chunks);
 
-    return { success: true, body };
+    const etag = response.ETag ? response.ETag.replace(/"/g, "") : undefined;
+
+    return {
+      success: true,
+      body,
+      contentType: response.ContentType ?? undefined,
+      cacheControl: response.CacheControl ?? undefined,
+      etag,
+      lastModified: response.LastModified,
+    };
   } catch (error) {
     console.error("S3 object download error:", error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Unknown error",
+    };
+  }
+}
+
+/**
+ * Delete an object from S3.
+ *
+ * @param bucketName - Name of the S3 bucket containing the object.
+ * @param key - Object key (path) in the bucket.
+ * @returns An object with `success: true` when deletion succeeds; otherwise `success: false` and an error message.
+ */
+export async function deleteFromS3({
+  bucketName,
+  key,
+}: {
+  bucketName: string;
+  key: string;
+}): Promise<{ success: boolean; error?: string }> {
+  try {
+    const client = getS3Client();
+    const command = new DeleteObjectCommand({
+      Bucket: bucketName,
+      Key: key,
+    });
+
+    await client.send(command);
+    return { success: true };
+  } catch (error) {
+    console.error("S3 object delete error:", error);
     return {
       success: false,
       error: error instanceof Error ? error.message : "Unknown error",

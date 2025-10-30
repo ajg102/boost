@@ -26,6 +26,7 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { useAdmin } from "../admin-context";
 import { ThemePreview } from "./theme-preview";
+import { TenantLogoManager } from "./tenant-logo-manager";
 
 const ThemeTab = () => {
   const { selectedTenant } = useAdmin();
@@ -48,6 +49,7 @@ const ThemeTab = () => {
       headingFont: selectedTenant?.theme.headingFont ?? defaultTheme.headingFont,
       bodyFont: selectedTenant?.theme.bodyFont ?? "",
       id: selectedTenant?.id ?? "",
+      logoUrl: selectedTenant?.theme.logoUrl ?? null,
     },
     resolver: zodResolver(tenantThemeSchema),
   });
@@ -78,275 +80,289 @@ const ThemeTab = () => {
         <AlertDescription>Please select a tenant to configure the theme.</AlertDescription>
       </Alert>
     );
+
   return (
     <QueryProvider>
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)}>
-            <Card>
-              <CardHeader>
-                <CardTitle>Theme Configuration</CardTitle>
-                <CardDescription>
-                  Customize colors, fonts, and styling for {selectedTenant.display_name}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                <div className="grid gap-4 md:grid-cols-2 items-start">
-                  <FormField
-                    control={form.control}
-                    name="primaryColor"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Primary Color</FormLabel>
-                        <div className="flex gap-2 items-center">
-                          <Input
-                            {...field}
-                            type="color"
-                            className="w-16 h-10 p-1"
-                            aria-label="Primary color picker"
-                          />
-                          <FormControl>
-                            <Input {...field} placeholder="#000000" inputMode="text" />
-                          </FormControl>
-                        </div>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Brand assets</CardTitle>
+              <CardDescription>Manage the tenant logo displayed across surfaces.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <TenantLogoManager tenant={selectedTenant} />
+            </CardContent>
+          </Card>
 
-                  <FormField
-                    control={form.control}
-                    name="primaryForegroundColor"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Primary Foreground Color</FormLabel>
-                        <div className="flex gap-2 items-center">
-                          <Input
-                            {...field}
-                            type="color"
-                            className="w-16 h-10 p-1"
-                            aria-label="Primary foreground color picker"
-                          />
-                          <FormControl>
-                            <Input {...field} placeholder="#000000" inputMode="text" />
-                          </FormControl>
-                        </div>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)}>
+              <Card>
+                <CardHeader>
+                  <CardTitle>Theme Configuration</CardTitle>
+                  <CardDescription>
+                    Customize colors, fonts, and styling for {selectedTenant.display_name}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  <div className="grid gap-4 items-start md:grid-cols-2">
+                    <FormField
+                      control={form.control}
+                      name="primaryColor"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Primary Color</FormLabel>
+                          <div className="flex items-center gap-2">
+                            <Input
+                              {...field}
+                              type="color"
+                              className="h-10 w-16 p-1"
+                              aria-label="Primary color picker"
+                            />
+                            <FormControl>
+                              <Input {...field} placeholder="#000000" inputMode="text" />
+                            </FormControl>
+                          </div>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
 
-                  <FormField
-                    control={form.control}
-                    name="secondaryColor"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Secondary Color</FormLabel>
-                        <div className="flex gap-2 items-center">
-                          <Input
-                            {...field}
-                            type="color"
-                            className="w-16 h-10 p-1"
-                            aria-label="Secondary color picker"
-                          />
-                          <FormControl>
-                            <Input {...field} placeholder="#000000" inputMode="text" />
-                          </FormControl>
-                        </div>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                    <FormField
+                      control={form.control}
+                      name="primaryForegroundColor"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Primary Foreground Color</FormLabel>
+                          <div className="flex items-center gap-2">
+                            <Input
+                              {...field}
+                              type="color"
+                              className="h-10 w-16 p-1"
+                              aria-label="Primary foreground color picker"
+                            />
+                            <FormControl>
+                              <Input {...field} placeholder="#000000" inputMode="text" />
+                            </FormControl>
+                          </div>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
 
-                  <FormField
-                    control={form.control}
-                    name="secondaryForegroundColor"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Secondary Foreground Color</FormLabel>
-                        <div className="flex gap-2 items-center">
-                          <Input
-                            {...field}
-                            type="color"
-                            className="w-16 h-10 p-1"
-                            aria-label="Secondary foreground color picker"
-                          />
-                          <FormControl>
-                            <Input {...field} placeholder="#000000" inputMode="text" />
-                          </FormControl>
-                        </div>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                    <FormField
+                      control={form.control}
+                      name="secondaryColor"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Secondary Color</FormLabel>
+                          <div className="flex items-center gap-2">
+                            <Input
+                              {...field}
+                              type="color"
+                              className="h-10 w-16 p-1"
+                              aria-label="Secondary color picker"
+                            />
+                            <FormControl>
+                              <Input {...field} placeholder="#000000" inputMode="text" />
+                            </FormControl>
+                          </div>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
 
-                  <FormField
-                    control={form.control}
-                    name="accentColor"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Accent Color</FormLabel>
-                        <div className="flex gap-2 items-center">
-                          <Input
-                            {...field}
-                            type="color"
-                            className="w-16 h-10 p-1"
-                            aria-label="Accent color picker"
-                          />
-                          <FormControl>
-                            <Input {...field} placeholder="#000000" inputMode="text" />
-                          </FormControl>
-                        </div>
+                    <FormField
+                      control={form.control}
+                      name="secondaryForegroundColor"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Secondary Foreground Color</FormLabel>
+                          <div className="flex items-center gap-2">
+                            <Input
+                              {...field}
+                              type="color"
+                              className="h-10 w-16 p-1"
+                              aria-label="Secondary foreground color picker"
+                            />
+                            <FormControl>
+                              <Input {...field} placeholder="#000000" inputMode="text" />
+                            </FormControl>
+                          </div>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
 
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                    <FormField
+                      control={form.control}
+                      name="accentColor"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Accent Color</FormLabel>
+                          <div className="flex items-center gap-2">
+                            <Input
+                              {...field}
+                              type="color"
+                              className="h-10 w-16 p-1"
+                              aria-label="Accent color picker"
+                            />
+                            <FormControl>
+                              <Input {...field} placeholder="#000000" inputMode="text" />
+                            </FormControl>
+                          </div>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
 
-                  <FormField
-                    control={form.control}
-                    name="accentForegroundColor"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Accent Foreground Color</FormLabel>
-                        <div className="flex gap-2 items-center">
-                          <Input
-                            {...field}
-                            type="color"
-                            className="w-16 h-10 p-1"
-                            aria-label="Accent foreground color picker"
-                          />
-                          <FormControl>
-                            <Input {...field} placeholder="#000000" inputMode="text" />
-                          </FormControl>
-                        </div>
+                    <FormField
+                      control={form.control}
+                      name="accentForegroundColor"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Accent Foreground Color</FormLabel>
+                          <div className="flex items-center gap-2">
+                            <Input
+                              {...field}
+                              type="color"
+                              className="h-10 w-16 p-1"
+                              aria-label="Accent foreground color picker"
+                            />
+                            <FormControl>
+                              <Input {...field} placeholder="#000000" inputMode="text" />
+                            </FormControl>
+                          </div>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
 
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                    <FormField
+                      control={form.control}
+                      name="backgroundColor"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Background Color</FormLabel>
+                          <div className="flex items-center gap-2">
+                            <Input
+                              {...field}
+                              type="color"
+                              className="h-10 w-16 p-1"
+                              aria-label="Background color picker"
+                            />
+                            <FormControl>
+                              <Input {...field} placeholder="#000000" inputMode="text" />
+                            </FormControl>
+                          </div>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
 
-                  <FormField
-                    control={form.control}
-                    name="backgroundColor"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Background Color</FormLabel>
-                        <div className="flex gap-2 items-center">
-                          <Input
-                            {...field}
-                            type="color"
-                            className="w-16 h-10 p-1"
-                            aria-label="Background color picker"
-                          />
-                          <FormControl>
-                            <Input {...field} placeholder="#000000" inputMode="text" />
-                          </FormControl>
-                        </div>
+                    <FormField
+                      control={form.control}
+                      name="backgroundForegroundColor"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Background Foreground Color</FormLabel>
+                          <div className="flex items-center gap-2">
+                            <Input
+                              {...field}
+                              type="color"
+                              className="h-10 w-16 p-1"
+                              aria-label="Background foreground color picker"
+                            />
+                            <FormControl>
+                              <Input {...field} placeholder="#000000" inputMode="text" />
+                            </FormControl>
+                          </div>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
 
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                  </div>
 
-                  <FormField
-                    control={form.control}
-                    name="backgroundForegroundColor"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Background Foreground Color</FormLabel>
-                        <div className="flex gap-2 items-center">
-                          <Input
-                            {...field}
-                            type="color"
-                            className="w-16 h-10 p-1"
-                            aria-label="Background foreground color picker"
-                          />
-                          <FormControl>
-                            <Input {...field} placeholder="#000000" inputMode="text" />
-                          </FormControl>
-                        </div>
-
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="borderRadius"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Border Radius (px)</FormLabel>
-                        <FormControl>
-                          <Input
-                            {...field}
-                            onChange={(e) => field.onChange(e.target.valueAsNumber)}
-                            type="number"
-                            min="0"
-                            max="20"
-                            inputMode="numeric"
-                          />
-                        </FormControl>
-                        <FormDescription>Valid values are 0-20.</FormDescription>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-
-                <Separator />
-
-                <div className="grid gap-4 md:grid-cols-2">
-                  <FormField
-                    control={form.control}
-                    name="headingFont"
-                    render={({ field }) => (
-                      <FormItem>
+                  <div className="space-y-4">
+                    <Separator />
+                    <div className="space-y-3">
+                      <div>
                         <FormLabel>Heading Font</FormLabel>
-                        <FormControl>
-                          <FontPicker
-                            {...field}
-                            category="all"
-                            onSelect={(value: FontInfo) => field.onChange(value.family)}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="bodyFont"
-                    render={({ field }) => (
-                      <FormItem>
+                        <FormDescription>
+                          Select the primary font family used for headings.
+                        </FormDescription>
+                      </div>
+                      <FontPicker
+                        value={(form.watch("headingFont") || defaultTheme.headingFont) as FontInfo["family"]}
+                        onChange={(font) => form.setValue("headingFont", font.family, { shouldDirty: true })}
+                        className="max-w-md"
+                      />
+                      <FormMessage />
+                    </div>
+                    <div className="space-y-3">
+                      <div>
                         <FormLabel>Body Font</FormLabel>
-                        <FormControl>
-                          <FontPicker
-                            {...field}
-                            category="all"
-                            onSelect={(value: FontInfo) => field.onChange(value.family)}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-
-                <div className="flex gap-2">
-                  <Button className="flex-1" disabled={!selectedTenant} type="submit">
-                    Save Theme
-                  </Button>
-                  <Button type="button" variant="outline" onClick={() => form.reset()}>
-                    Reset to Default
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          </form>
-        </Form>
+                        <FormDescription>
+                          Select the font used for paragraph text and longer content blocks.
+                        </FormDescription>
+                      </div>
+                      <FontPicker
+                        value={(form.watch("bodyFont") || defaultTheme.bodyFont) as FontInfo["family"]}
+                        onChange={(font) => form.setValue("bodyFont", font.family, { shouldDirty: true })}
+                        className="max-w-md"
+                      />
+                      <FormMessage />
+                    </div>
+                    <Separator />
+                    <FormField
+                      control={form.control}
+                      name="borderRadius"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Border Radius</FormLabel>
+                          <FormDescription>Adjust the rounding applied to components.</FormDescription>
+                          <FormControl>
+                            <Input {...field} type="number" min={0} max={20} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                </CardContent>
+                <CardContent className="border-t bg-muted/50">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="space-y-1">
+                      <p className="text-sm font-medium">Need a fresh start?</p>
+                      <p className="text-xs text-muted-foreground">
+                        Reset to defaults and rebuild your tenant experience from scratch.
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        onClick={() =>
+                          form.reset({
+                            ...defaultTheme,
+                            id: selectedTenant.id,
+                            logoUrl: null,
+                          })
+                        }
+                      >
+                        Reset theme
+                      </Button>
+                      <Button type="submit" disabled={!form.formState.isDirty}>
+                        Save Theme
+                      </Button>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </form>
+          </Form>
+        </div>
 
         {selectedTenant && <ThemePreview theme={form.watch() as TenantThemeSchema} />}
       </div>
