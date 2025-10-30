@@ -1,11 +1,11 @@
 "use client";
 
 import { deleteTenantLogo } from "app/actions/admin/deleteTenantLogo";
-import { uploadTenantLogo, ACCEPTED_MIME_TYPES } from "app/actions/admin/uploadTenantLogo";
+import { uploadTenantLogo } from "app/actions/admin/uploadTenantLogo";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useRef, useTransition } from "react";
 import type { ChangeEvent } from "react";
+import { useRef, useTransition } from "react";
 import { toast } from "sonner";
 
 import type { TenantWithMeta } from "services/tenants/getTenants";
@@ -14,6 +14,13 @@ import { isErr } from "models/error/utils";
 
 import { Button } from "components/ui/button";
 import { Separator } from "components/ui/separator";
+
+const ACCEPTED_MIME_TYPES: Record<string, string> = {
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/svg+xml": "svg",
+  "image/webp": "webp",
+};
 
 interface TenantLogoManagerProps {
   tenant: TenantWithMeta;
@@ -109,11 +116,16 @@ export function TenantLogoManager({ tenant }: TenantLogoManagerProps) {
         <div className="space-y-1">
           <p className="text-sm font-medium">Tenant logo</p>
           <p className="text-xs text-muted-foreground">
-            Upload an SVG, PNG, JPEG, or WebP logo. We recommend transparent backgrounds and
-            a minimum size of 160×160px.
+            Upload an SVG, PNG, JPEG, or WebP logo. We recommend transparent backgrounds and a
+            minimum size of 160×160px.
           </p>
           <div className="flex flex-wrap gap-2 pt-1">
-            <Button type="button" variant="outline" onClick={handleSelectClick} disabled={isPending}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleSelectClick}
+              disabled={isPending}
+            >
               {isPending ? "Uploading…" : "Upload logo"}
             </Button>
             <Button
