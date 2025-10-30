@@ -69,10 +69,8 @@ export async function GET(
         "Content-Type": result.contentType ?? "application/pdf",
         "Content-Disposition": `inline; filename="journey-${journeyId.slice(0, 8)}.pdf"`,
         "Cache-Control": result.cacheControl ?? "private, max-age=3600",
-        ...(result.etag ? { ETag: `"${result.etag}"` } : {}),
-        ...(result.lastModified
-          ? { "Last-Modified": result.lastModified.toUTCString() }
-          : {}),
+        ...(result.etag ? { ETag: result.etag } : {}),
+        ...(result.lastModified ? { "Last-Modified": result.lastModified.toUTCString() } : {}),
         "X-Content-Type-Options": "nosniff",
       },
     });
