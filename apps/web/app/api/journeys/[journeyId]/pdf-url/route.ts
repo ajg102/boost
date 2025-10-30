@@ -66,9 +66,11 @@ export async function GET(
     return new NextResponse(result.body as any, {
       status: 200,
       headers: {
-        "Content-Type": "application/pdf",
+        "Content-Type": result.contentType ?? "application/pdf",
         "Content-Disposition": `inline; filename="journey-${journeyId.slice(0, 8)}.pdf"`,
-        "Cache-Control": "private, max-age=3600", // Cache for 1 hour
+        "Cache-Control": result.cacheControl ?? "private, max-age=3600",
+        ...(result.etag ? { ETag: result.etag } : {}),
+        ...(result.lastModified ? { "Last-Modified": result.lastModified.toUTCString() } : {}),
         "X-Content-Type-Options": "nosniff",
       },
     });

@@ -35,14 +35,15 @@ export function TenantHeader() {
     <header className="w-full border-b bg-background/80 backdrop-blur supports-backdrop-filter:bg-background/60">
       <div className="mx-auto max-w-6xl px-4 py-3 flex items-center justify-between">
         <Link href={tenantUrl} className="flex items-center gap-3">
-          <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center overflow-hidden">
+          <div className="relative flex h-8 w-8 items-center justify-center overflow-hidden rounded-lg bg-primary/10">
             {theme.logoUrl ? (
               <Image
                 src={theme.logoUrl}
-                alt={tenant.display_name}
-                width={32}
-                height={32}
+                alt={`${tenant.display_name} logo`}
+                fill
+                sizes="32px"
                 className="object-contain"
+                priority
               />
             ) : (
               <span className="text-xs font-semibold text-primary">{initials}</span>
