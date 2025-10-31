@@ -1,6 +1,6 @@
 "use server";
 
-import { initDao, knex } from "@boost/db";
+import { initDao, knex, TenantId } from "@boost/db";
 import { dateStringToDate, dateStringToDateOptional } from "lib/date-utils";
 import { AppError, safeAction } from "models/error";
 import { revalidatePath } from "next/cache";
@@ -96,7 +96,7 @@ export async function createPayment(input: CreatePaymentInput) {
 
       const payment = await dao.tenant.createPayment(
         {
-          tenant_id: validatedInput.tenant_id,
+          tenant_id: validatedInput.tenant_id as TenantId,
           plan: validatedInput.plan,
           state: validatedInput.state,
           subscription_id: validatedInput.subscription_id ?? null,
