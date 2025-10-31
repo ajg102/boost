@@ -60,7 +60,21 @@ export function PaymentHistoryTable({ payments }: PaymentHistoryTableProps) {
       header: "",
       cell: ({ row }) => {
         const isCurrent = row.getValue("is_current") as boolean;
-        return isCurrent ? <Check className="h-4 w-4 text-green-600" /> : <div className="w-4" />;
+        return (
+          <>
+            {isCurrent ? (
+              <>
+                <Check className="h-4 w-4 text-green-600" aria-hidden="true" />
+                <span className="sr-only">Current plan</span>
+              </>
+            ) : (
+              <>
+                <div className="w-4" aria-hidden="true" />
+                <span className="sr-only">Not current</span>
+              </>
+            )}
+          </>
+        );
       },
     },
     {

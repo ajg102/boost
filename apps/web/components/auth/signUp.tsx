@@ -113,14 +113,26 @@ export function CreateAccountForm() {
       return;
     }
 
-    await update({
-      user: {
-        ...res.data.user,
-        isAnonymous: false,
-      },
-    });
+    // Transform snake_case DB fields to camelCase Session shape
+    const userData = {
+      id: res.data.user.id,
+      email: res.data.user.email,
+      name: res.data.user.name,
+      image: res.data.user.image,
+      firstName: res.data.user.first_name,
+      lastName: res.data.user.last_name,
+      isAnonymous: false,
+    };
 
-    router.replace(rawReturnUrl ?? "/");
+    try {
+      await update({
+        user: userData,
+      });
+      router.replace(rawReturnUrl ?? "/");
+    } catch (error) {
+      console.error("Failed to update session:", error);
+      toast.error("Failed to update session. Please try signing in instead.");
+    }
   };
 
   return (

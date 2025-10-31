@@ -112,13 +112,13 @@ export class TenantDao implements ITenantDao {
     // Create the new payment record
     const [newPayment] = await db<TenantPayment>("tenant_payment")
       .insert({
-        tenant_id: params.tenant_id as any,
+        tenant_id: params.tenant_id,
         plan: params.plan,
         state: params.state,
         subscription_id: params.subscription_id ?? null,
         payment_provider: params.payment_provider ?? null,
         billing_email: params.billing_email ?? null,
-        payment_status: (params.payment_status as any) ?? null,
+        payment_status: params.payment_status ?? null,
         current_period_start: params.current_period_start ?? null,
         current_period_end: params.current_period_end ?? null,
         canceled_at: params.canceled_at ?? null,
