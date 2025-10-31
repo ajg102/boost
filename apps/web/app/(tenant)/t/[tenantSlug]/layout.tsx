@@ -6,6 +6,7 @@ import { TrackingProvider } from "components/tracking";
 import { tenantToTheme } from "lib/theme-config";
 import { notFound } from "next/navigation";
 import React from "react";
+import isTenantValid from "services/tenants/isTenantValid";
 
 type LayoutProps = {
   children: React.ReactNode;
@@ -19,6 +20,11 @@ const Layout = async ({ children, params }: LayoutProps) => {
   const dao = initDao(knex());
   const tenant = await dao.tenant.getTenantBySlug(tenantSlug);
   if (!tenant) notFound();
+
+  // Validate tenant access
+  if (!isTenantValid(tenant)) {
+    notFound();
+  }
 
   const brand = await dao.tenantBrand.getByTenantId(tenant.id);
   const theme = tenantToTheme(tenant, brand ?? null);

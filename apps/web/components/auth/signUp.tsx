@@ -14,6 +14,7 @@ import { Input } from "components/ui/input";
 // import { isErr } from "models/error/utils";
 import { signUp } from "app/actions/auth/signUp";
 import { isErr } from "models/error/utils";
+import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { toast } from "sonner";
 
@@ -91,6 +92,7 @@ const sampleCheckpoints = [
 export function CreateAccountForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { update, data: session } = useSession();
 
   const form = useForm<CreateAccountFormData>({
     resolver: zodResolver(createAccountSchema),
@@ -101,7 +103,6 @@ export function CreateAccountForm() {
     },
   });
 
-  const journeyId = searchParams.get("journeyId") ?? undefined;
   const rawReturnUrl = searchParams.get("returnUrl");
 
   const onSubmit = async (data: CreateAccountFormData) => {
@@ -111,6 +112,13 @@ export function CreateAccountForm() {
       toast.error(res.error.message);
       return;
     }
+
+    await update({
+      user: {
+        ...res.data.user,
+        isAnonymous: false,
+      },
+    });
 
     router.replace(rawReturnUrl ?? "/");
   };

@@ -5,6 +5,7 @@ import {
   Bot,
   Building2,
   ChevronRight,
+  CreditCard,
   FileText,
   LayoutDashboard,
   Palette,
@@ -75,6 +76,12 @@ export function NavMain({ forms }: { forms: Form[] }) {
           isActive: pathname === `/admin/onboard`,
         },
         {
+          title: "Payments",
+          url: `/admin/payments`,
+          icon: CreditCard,
+          isActive: pathname === `/admin/payments`,
+        },
+        {
           title: "Reports",
           url: "/admin/reports",
           icon: BarChart3,
@@ -124,6 +131,12 @@ export function NavMain({ forms }: { forms: Form[] }) {
         url: `/admin/${tenantId}/crm`,
         icon: Users,
         isActive: pathname === `/admin/${tenantId}/crm`,
+      },
+      {
+        title: "Payments",
+        url: `/admin/${tenantId}/payments`,
+        icon: CreditCard,
+        isActive: pathname === `/admin/${tenantId}/payments`,
       },
       {
         title: "Agent Config",

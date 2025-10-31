@@ -1,4 +1,4 @@
-import { Tenant, TenantPlan, TenantState } from "@boost/types";
+import { Tenant, TenantPayment, TenantPaymentCurrent, TenantPlan, TenantState } from "@boost/types";
 import type { Knex } from "knex";
 
 export interface CreateTenantParams {
@@ -13,10 +13,28 @@ export interface CreateTenantParams {
   zip_code: string;
 }
 
+export interface CreatePaymentParams {
+  tenant_id: string;
+  plan: TenantPlan;
+  state: TenantState;
+  subscription_id?: string | null;
+  payment_provider?: string | null;
+  billing_email?: string | null;
+  payment_status?: string | null;
+  current_period_start?: Date | null;
+  current_period_end?: Date | null;
+  canceled_at?: Date | null;
+  trial_end?: Date | null;
+  payment_metadata?: unknown | null;
+  valid_from?: Date;
+}
+
 export interface ITenantDao {
-  getTenantBySlug(slug: string, trx?: Knex.Transaction): Promise<Tenant | undefined>;
-  getAll(trx?: Knex.Transaction): Promise<Tenant[]>;
-  getTenantById(id: string, trx?: Knex.Transaction): Promise<Tenant | undefined>;
+  getTenantBySlug(slug: string, trx?: Knex.Transaction): Promise<TenantPaymentCurrent | undefined>;
+  getAll(trx?: Knex.Transaction): Promise<TenantPaymentCurrent[]>;
+  getTenantById(id: string, trx?: Knex.Transaction): Promise<TenantPaymentCurrent | undefined>;
+  getPaymentHistory(tenantId: string, trx?: Knex.Transaction): Promise<TenantPayment[]>;
+  createPayment(params: CreatePaymentParams, trx?: Knex.Transaction): Promise<TenantPayment>;
   create(params: CreateTenantParams, trx?: Knex.Transaction): Promise<Tenant>;
   updateTenant(
     id: string,
