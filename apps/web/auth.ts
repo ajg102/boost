@@ -165,7 +165,6 @@ export const { handlers, signIn, signOut, auth } = NextAuth((request: NextReques
       async redirect({ url, baseUrl }) {
         // The `url` parameter contains the `redirectTo` value passed to signIn()
         // It's typically already an absolute URL when passed from BootstrapAuth
-        console.log("redirect callback - url:", url, "baseUrl:", baseUrl);
 
         try {
           // Parse the URL - will work for both absolute and relative URLs
