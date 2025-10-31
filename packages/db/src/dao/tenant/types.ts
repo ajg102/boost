@@ -1,4 +1,12 @@
-import { Tenant, TenantPayment, TenantPaymentCurrent, TenantPlan, TenantState } from "@boost/types";
+import {
+  PaymentStatus,
+  Tenant,
+  TenantId,
+  TenantPayment,
+  TenantPaymentCurrent,
+  TenantPlan,
+  TenantState,
+} from "@boost/types";
 import type { Knex } from "knex";
 
 export interface CreateTenantParams {
@@ -14,13 +22,13 @@ export interface CreateTenantParams {
 }
 
 export interface CreatePaymentParams {
-  tenant_id: string;
+  tenant_id: TenantId;
   plan: TenantPlan;
   state: TenantState;
   subscription_id?: string | null;
   payment_provider?: string | null;
   billing_email?: string | null;
-  payment_status?: string | null;
+  payment_status?: PaymentStatus | null;
   current_period_start?: Date | null;
   current_period_end?: Date | null;
   canceled_at?: Date | null;

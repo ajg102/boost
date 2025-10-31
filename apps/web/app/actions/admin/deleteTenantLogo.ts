@@ -17,7 +17,8 @@ const ACCEPTED_MIME_TYPES: Record<string, string> = {
 
 function extractLogoKey(logoUrl: string, tenantId: string) {
   const [path] = logoUrl.split("?");
-  const match = path.match(/^\/tenant-assets\/([^/]+)\/([^/]+)$/);
+  // Allow optional /api prefix before /tenant-assets
+  const match = path.match(/^\/(?:api\/)?tenant-assets\/([^/]+)\/([^/]+)$/);
   if (!match) return null;
 
   const [, tenantSegment, fileName] = match;

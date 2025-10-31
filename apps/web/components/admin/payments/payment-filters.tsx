@@ -12,7 +12,7 @@ import {
   SelectValue,
 } from "components/ui/select";
 import { ChevronDown, Filter } from "lucide-react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback } from "react";
 
 interface PaymentFiltersProps {
@@ -27,6 +27,7 @@ interface PaymentFiltersProps {
 export function PaymentFilters({ searchQuery, stateFilter, activeFilter }: PaymentFiltersProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const pathname = usePathname();
 
   const updateFilter = useCallback(
     (key: string, value: string) => {
@@ -36,9 +37,10 @@ export function PaymentFilters({ searchQuery, stateFilter, activeFilter }: Payme
       } else {
         params.set(key, value);
       }
-      router.push(`?${params.toString()}`);
+      const query = params.toString();
+      router.replace(query ? `${pathname}?${query}` : pathname);
     },
-    [searchParams, router]
+    [searchParams, router, pathname]
   );
 
   return (

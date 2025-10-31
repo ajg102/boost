@@ -14,6 +14,10 @@ import type { TenantPaymentCurrent } from "@boost/types";
 const isTenantValid = (tenant: TenantPaymentCurrent): boolean => {
   const now = new Date();
 
+  if (tenant.state === "suspended") {
+    return false;
+  }
+
   // Block free plan tenants
   if (tenant.plan === "free") {
     return false;
@@ -21,7 +25,7 @@ const isTenantValid = (tenant: TenantPaymentCurrent): boolean => {
 
   // For pilot plan, ensure they are within trial period
   if (tenant.plan === "pilot") {
-    if (!tenant.trial_end || now > tenant.trial_end) {
+    if (tenant.trial_end && now > tenant.trial_end) {
       return false;
     }
   }
@@ -31,6 +35,10 @@ const isTenantValid = (tenant: TenantPaymentCurrent): boolean => {
     if (now < tenant.current_period_start || now > tenant.current_period_end) {
       return false;
     }
+  }
+
+  if (tenant.payment_status && !["active", "trialing"].includes(tenant.payment_status)) {
+    return false;
   }
 
   return true;

@@ -55,7 +55,7 @@ export function TeamSwitcher() {
                 className="relative flex aspect-square size-8 items-center justify-center overflow-hidden rounded-lg"
                 style={{ backgroundColor: selectedTenant?.theme.primaryColor ?? "#0f172a" }}
               >
-                {selectedTenant?.theme.logoUrl ? (
+                {selectedTenant?.theme?.logoUrl ? (
                   <Image
                     src={selectedTenant.theme.logoUrl}
                     alt={`${selectedTenant.display_name} logo`}
@@ -66,7 +66,7 @@ export function TeamSwitcher() {
                 ) : (
                   <span
                     className="text-xs font-semibold text-primary"
-                    style={{ color: selectedTenant?.theme.primaryForegroundColor ?? "#fbfbf9" }}
+                    style={{ color: selectedTenant?.theme?.primaryForegroundColor ?? "#fbfbf9" }}
                   >
                     {initials}
                   </span>

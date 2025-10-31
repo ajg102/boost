@@ -74,6 +74,13 @@ export async function uploadTenantLogo(formData: FormData) {
       });
     }
 
+    const dao = initDao(knex());
+    const tenant = await dao.tenant.getTenantById(tenantId);
+
+    if (!tenant) {
+      return AppError.notFound("Tenant not found");
+    }
+
     const bucketName = appEnvSchema.ASSETS_BUCKET_NAME;
     if (!bucketName) {
       return AppError.dependency("Asset storage is not configured");
@@ -101,11 +108,6 @@ export async function uploadTenantLogo(formData: FormData) {
     const db = knex();
     const result = await db.transaction(async (trx) => {
       const dao = initDao(trx);
-      const tenant = await dao.tenant.getTenantById(tenantId);
-
-      if (!tenant) {
-        return AppError.notFound("Tenant not found");
-      }
 
       const logoUrl = buildLogoUrl(tenantId, extension, uploadResult.etag);
 
@@ -121,14 +123,14 @@ export async function uploadTenantLogo(formData: FormData) {
         });
       }
 
-      return { tenant, tenantBrand, logoUrl };
+      return { tenantBrand, logoUrl };
     });
 
     if (result instanceof AppError) {
       return result;
     }
 
-    const { tenant, tenantBrand, logoUrl } = result;
+    const { tenantBrand, logoUrl } = result;
 
     revalidatePath("/admin", "layout");
     revalidatePath(`/admin/${tenant.id}/overview`);
