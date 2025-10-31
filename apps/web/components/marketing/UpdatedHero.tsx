@@ -5,17 +5,17 @@ const UpdatedHero = () => {
   return (
     <section className="relative flex flex-col flex-1 items-center justify-center overflow-hidden bg-background pt-24">
       {/* Subtle geometric patterns */}
-      <div className="absolute inset-0 z-5 opacity-50 bg-background w-full h-full">
+      <div className="absolute inset-0 z-5 opacity-50 bg-background w-full h-full hidden lg:block">
         <div className="absolute top-20 left-1/4 w-96 h-96 bg-boost-green rounded-full blur-3xl"></div>
         <div className="absolute bottom-20 right-1/4 w-96 h-96 bg-boost-blue rounded-full blur-3xl"></div>
       </div>
 
       {/* Content */}
-      <div className="relative z-10 max-w-6xl mx-auto px-6 w-full flex flex-col flex-1">
+      <div className="relative z-10 max-w-6xl mx-auto px-6 w-full flex flex-col flex-1 align-top">
         <h1 className="text-3xl md:text-5xl lg:text-6xl font-bold leading-tight text-primary">
           It's like an intake form, but better.
         </h1>
-        <div className="grid md:grid-cols-2 gap-8 my-auto items-center">
+        <div className="grid md:grid-cols-2 gap-8 my-auto ">
           {/* Left side - Copy and CTA */}
           <div className="text-left">
             <div className="text-base md:text-lg text-muted-foreground mb-6 space-y-4">

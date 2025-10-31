@@ -1,9 +1,9 @@
 import { initDao, knex } from "@boost/db";
-import type { Form, ProgramCurrent, Tenant, TenantBrand } from "@boost/types";
+import type { Form, ProgramCurrent, TenantBrand, TenantPaymentCurrent } from "@boost/types";
 import { tenantToTheme } from "lib/theme-config";
 import { TenantThemeSchema } from "models/theme.zod";
 
-export interface TenantWithMeta extends Tenant {
+export interface TenantWithMeta extends TenantPaymentCurrent {
   theme: TenantThemeSchema;
   programs: ProgramCurrent[];
   forms: Form[];
@@ -13,7 +13,7 @@ export interface TenantWithMeta extends Tenant {
 
 const getTenants = async (tenantId?: string) => {
   const dao = initDao(knex());
-  let tenants: Tenant[] = [];
+  let tenants: TenantPaymentCurrent[] = [];
   if (tenantId) {
     const res = await dao.tenant.getTenantById(tenantId);
     if (res) {
@@ -50,6 +50,13 @@ const getTenants = async (tenantId?: string) => {
     formCountByTenant.set(f.tenant_id, arr);
   }
 
+  const formCountBySlug = new Map<string, Set<string>>();
+  for (const f of forms) {
+    const arr = formCountBySlug.get(f.tenant_id) || new Set<string>();
+    arr.add(f.slug);
+    formCountBySlug.set(f.tenant_id, arr);
+  }
+
   // 4) Compose nested, API-ready payload
   const result: TenantWithMeta[] = tenants.map((t) => {
     const brand = brandByTenant.get(t.id) || null;
@@ -59,7 +66,7 @@ const getTenants = async (tenantId?: string) => {
       programs: programCountByTenant.get(t.id) || [],
       forms: formCountByTenant.get(t.id) || [],
       programCount: programCountByTenant.get(t.id)?.length || 0,
-      formCount: formCountByTenant.get(t.id)?.length || 0,
+      formCount: formCountBySlug.get(t.id)?.size || 0,
     };
   });
 

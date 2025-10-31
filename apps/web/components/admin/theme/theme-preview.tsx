@@ -12,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "components/ui/tabs";
 import { extractFontFamily, getDefaultWeights } from "lib/fonts";
 import { TrendingUpIcon } from "lucide-react";
 import { TenantThemeSchema } from "models/theme.zod";
+import Image from "next/image";
 import { useEffect, useMemo } from "react";
 import { loadGoogleFont } from "services/google-fonts/fetchGoogleFonts";
 
@@ -79,7 +80,11 @@ export function ThemePreview({ theme }: ThemePreviewProps) {
           {/* Top banner */}
           <div className="flex items-center justify-between w-full h-24 p-6 bg-primary text-primary-foreground rounded-t-[inherit]">
             <div className="flex items-center gap-2">
-              <TrendingUpIcon className="h-8 w-8" />
+              {theme.logoUrl ? (
+                <Image src={theme.logoUrl} alt="Tenant Logo" width={32} height={32} />
+              ) : (
+                <TrendingUpIcon className="h-8 w-8" />
+              )}
               <h1 className="text-2xl font-bold font-heading">Boost Theme Builder</h1>
             </div>
             <div className="hidden md:flex items-center gap-2">

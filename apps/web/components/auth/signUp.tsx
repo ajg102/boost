@@ -14,6 +14,7 @@ import { Input } from "components/ui/input";
 // import { isErr } from "models/error/utils";
 import { signUp } from "app/actions/auth/signUp";
 import { isErr } from "models/error/utils";
+import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { toast } from "sonner";
 
@@ -91,6 +92,7 @@ const sampleCheckpoints = [
 export function CreateAccountForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { update, data: session } = useSession();
 
   const form = useForm<CreateAccountFormData>({
     resolver: zodResolver(createAccountSchema),
@@ -101,7 +103,6 @@ export function CreateAccountForm() {
     },
   });
 
-  const journeyId = searchParams.get("journeyId") ?? undefined;
   const rawReturnUrl = searchParams.get("returnUrl");
 
   const onSubmit = async (data: CreateAccountFormData) => {
@@ -112,7 +113,26 @@ export function CreateAccountForm() {
       return;
     }
 
-    router.replace(rawReturnUrl ?? "/");
+    // Transform snake_case DB fields to camelCase Session shape
+    const userData = {
+      id: res.data.user.id,
+      email: res.data.user.email,
+      name: res.data.user.name,
+      image: res.data.user.image,
+      firstName: res.data.user.first_name,
+      lastName: res.data.user.last_name,
+      isAnonymous: false,
+    };
+
+    try {
+      await update({
+        user: userData,
+      });
+      router.replace(rawReturnUrl ?? "/");
+    } catch (error) {
+      console.error("Failed to update session:", error);
+      toast.error("Failed to update session. Please try signing in instead.");
+    }
   };
 
   return (

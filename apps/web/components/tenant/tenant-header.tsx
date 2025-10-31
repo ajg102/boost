@@ -2,7 +2,7 @@
 
 import ProfileButton from "components/profile-button";
 import { useTheme } from "components/theme-provider";
-import Image from "next/image";
+import { Avatar, AvatarFallback, AvatarImage } from "components/ui/avatar";
 import Link from "next/link";
 
 /**
@@ -35,19 +35,16 @@ export function TenantHeader() {
     <header className="w-full border-b bg-background/80 backdrop-blur supports-backdrop-filter:bg-background/60">
       <div className="mx-auto max-w-6xl px-4 py-3 flex items-center justify-between">
         <Link href={tenantUrl} className="flex items-center gap-3">
-          <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center overflow-hidden">
-            {theme.logoUrl ? (
-              <Image
-                src={theme.logoUrl}
-                alt={tenant.display_name}
-                width={32}
-                height={32}
-                className="object-contain"
-              />
-            ) : (
-              <span className="text-xs font-semibold text-primary">{initials}</span>
-            )}
-          </div>
+          <Avatar className="h-8 w-8 bg-primary rounded-lg flex items-center justify-center">
+            <AvatarImage
+              src={theme.logoUrl ?? undefined}
+              alt={tenant ? `${tenant.display_name} logo` : "Logo"}
+              className="h-7 w-7 object-contain"
+            />
+            <AvatarFallback className="text-xs font-semibold text-primary-foreground bg-primary">
+              {initials}
+            </AvatarFallback>
+          </Avatar>
           <div className="flex flex-col">
             <span className="text-sm font-semibold leading-none">{tenant.display_name}</span>
             <span className="text-xs text-muted-foreground">Powered theme</span>

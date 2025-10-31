@@ -1,6 +1,7 @@
 "use client";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { updateTheme } from "app/actions/admin/updateTheme";
+import { uploadTenantLogo } from "app/actions/admin/uploadTenantLogo";
 import { FontPicker } from "components/font-picker";
 import { Alert, AlertDescription, AlertTitle } from "components/ui/alert";
 import { Button } from "components/ui/button";
@@ -21,14 +22,31 @@ import { QueryProvider } from "lib/react-query/query-provider";
 import { defaultTheme } from "lib/theme-config";
 import { isErr } from "models/error/utils";
 import { TenantThemeSchema, tenantThemeSchema } from "models/theme.zod";
-import { useEffect } from "react";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
+import type { ChangeEvent } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { useAdmin } from "../admin-context";
 import { ThemePreview } from "./theme-preview";
 
+const ACCEPTED_MIME_TYPES: Record<string, string> = {
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/svg+xml": "svg",
+  "image/webp": "webp",
+};
+const ACCEPTED_FILE_TYPES = Object.keys(ACCEPTED_MIME_TYPES).join(",");
+
 const ThemeTab = () => {
   const { selectedTenant } = useAdmin();
+  const router = useRouter();
+  const logoInputRef = useRef<HTMLInputElement | null>(null);
+  const [logoDataUri, setLogoDataUri] = useState<string | null>(null);
+  const [pendingLogoFile, setPendingLogoFile] = useState<File | null>(null);
+  const [originalLogoUrl, setOriginalLogoUrl] = useState<string | null>(null);
+  const [isSubmitting, startSubmitTransition] = useTransition();
 
   const form = useForm({
     defaultValues: {
@@ -47,7 +65,8 @@ const ThemeTab = () => {
       borderRadius: selectedTenant?.theme.borderRadius ?? 8,
       headingFont: selectedTenant?.theme.headingFont ?? defaultTheme.headingFont,
       bodyFont: selectedTenant?.theme.bodyFont ?? "",
-      id: selectedTenant?.id ?? "",
+      logoUrl: selectedTenant?.theme.logoUrl ?? null,
+      id: String(selectedTenant?.id ?? ""),
     },
     resolver: zodResolver(tenantThemeSchema),
   });
@@ -55,20 +74,73 @@ const ThemeTab = () => {
   useEffect(() => {
     form.reset({
       ...selectedTenant?.theme,
-      id: selectedTenant?.id ?? "",
+      id: String(selectedTenant?.id ?? ""),
     });
+    setLogoDataUri(null);
+    setPendingLogoFile(null);
+    setOriginalLogoUrl(selectedTenant?.theme.logoUrl ?? null);
   }, [selectedTenant, form]);
 
+  const handleLogoFileChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    // Store the file for later upload
+    setPendingLogoFile(file);
+
+    // Create data URI for preview
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const dataUri = reader.result as string;
+      setLogoDataUri(dataUri);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleLogoSelectClick = () => {
+    logoInputRef.current?.click();
+  };
+
   const onSubmit = async (data: TenantThemeSchema) => {
-    const result = await updateTheme(data);
-    if (isErr(result)) {
-      toast.error(result.error.message, {
-        description: `Request ID: ${result.error.correlationId}`,
-        dismissible: true,
+    startSubmitTransition(async () => {
+      let logoUrl = data.logoUrl;
+
+      // Upload logo first if there's a pending file
+      // A pending file means the user selected a new file, which is different from what's currently there
+      if (pendingLogoFile) {
+        const formData = new FormData();
+        formData.append("tenantId", selectedTenant?.id ?? "");
+        formData.append("file", pendingLogoFile);
+
+        const uploadResult = await uploadTenantLogo(formData);
+
+        if (isErr(uploadResult)) {
+          toast.error(uploadResult.error.message, {
+            description: `Request ID: ${uploadResult.error.correlationId}`,
+            dismissible: true,
+          });
+          return;
+        }
+
+        logoUrl = uploadResult.data.logoUrl;
+      }
+
+      // Update theme with the logo URL (either from upload or existing)
+      const result = await updateTheme({
+        ...data,
+        logoUrl,
       });
-    } else {
-      toast.success("Theme updated successfully");
-    }
+
+      if (isErr(result)) {
+        toast.error(result.error.message, {
+          description: `Request ID: ${result.error.correlationId}`,
+          dismissible: true,
+        });
+      } else {
+        toast.success("Theme updated successfully");
+        router.refresh();
+      }
+    });
   };
 
   if (!selectedTenant)
@@ -335,11 +407,80 @@ const ThemeTab = () => {
                   />
                 </div>
 
+                <Separator />
+
+                <FormField
+                  control={form.control}
+                  name="logoUrl"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Tenant Logo</FormLabel>
+                      <div className="flex items-center gap-4">
+                        <div className="relative flex h-16 w-16 items-center justify-center overflow-hidden rounded-xl border bg-muted/40">
+                          {logoDataUri ? (
+                            <Image
+                              src={logoDataUri}
+                              alt="Logo preview"
+                              fill
+                              className="object-contain"
+                              sizes="64px"
+                            />
+                          ) : field.value ? (
+                            <Image
+                              src={field.value}
+                              alt="Tenant logo"
+                              fill
+                              className="object-contain"
+                              sizes="64px"
+                            />
+                          ) : (
+                            <span className="text-sm text-muted-foreground">No logo</span>
+                          )}
+                        </div>
+                        <div className="flex-1 space-y-2">
+                          <FormControl>
+                            <input
+                              ref={logoInputRef}
+                              type="file"
+                              accept={ACCEPTED_FILE_TYPES}
+                              onChange={handleLogoFileChange}
+                              className="hidden"
+                            />
+                          </FormControl>
+                          <Button type="button" variant="outline" onClick={handleLogoSelectClick}>
+                            Select Logo
+                          </Button>
+                          <FormDescription>
+                            Upload an SVG, PNG, JPEG, or WebP logo. We recommend transparent
+                            backgrounds and a minimum size of 160×160px.
+                          </FormDescription>
+                        </div>
+                      </div>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
                 <div className="flex gap-2">
-                  <Button className="flex-1" disabled={!selectedTenant} type="submit">
-                    Save Theme
+                  <Button
+                    className="flex-1"
+                    disabled={!selectedTenant || isSubmitting}
+                    type="submit"
+                  >
+                    {isSubmitting ? "Saving…" : "Save Theme"}
                   </Button>
-                  <Button type="button" variant="outline" onClick={() => form.reset()}>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      form.reset();
+                      setPendingLogoFile(null);
+                      setLogoDataUri(null);
+                      if (logoInputRef.current) {
+                        logoInputRef.current.value = "";
+                      }
+                    }}
+                  >
                     Reset to Default
                   </Button>
                 </div>
@@ -348,7 +489,14 @@ const ThemeTab = () => {
           </form>
         </Form>
 
-        {selectedTenant && <ThemePreview theme={form.watch() as TenantThemeSchema} />}
+        {selectedTenant && (
+          <ThemePreview
+            theme={{
+              ...(form.watch() as TenantThemeSchema),
+              logoUrl: logoDataUri || form.watch("logoUrl"),
+            }}
+          />
+        )}
       </div>
     </QueryProvider>
   );
