@@ -20,7 +20,9 @@
       "services": ["./services"],
       "auth": ["./auth"],
       "types": ["./types"],
-      "@boost/types": ["../../packages/types/dist"]
+      "@boost/types": ["../../packages/types/dist"],
+      "@boost/emails": ["../../packages/emails/src"],
+      "@boost/emails/*": ["../../packages/emails/src/*"]
     }
   },
   "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],

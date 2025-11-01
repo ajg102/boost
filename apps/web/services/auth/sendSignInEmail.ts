@@ -1,5 +1,5 @@
 import { formatDistanceToNow } from "date-fns";
-import MagicLinkEmail from "emails/magic-link-signin";
+import { MagicLinkSignIn } from "@boost/emails";
 import { EmailProviderSendVerificationRequestParams } from "next-auth/providers/email";
 import { Resend } from "resend";
 
@@ -13,8 +13,7 @@ import { Resend } from "resend";
  * @throws Error when sending the email fails.
  */
 export async function sendVerificationRequest(params: EmailProviderSendVerificationRequestParams) {
-  const { identifier, url, provider, theme, expires, token } = params;
-  const { host } = new URL(url);
+  const { identifier, url, expires } = params;
 
   // Create relative time string using date-fns
   const expiresIn = formatDistanceToNow(expires, { addSuffix: true });
@@ -25,7 +24,7 @@ export async function sendVerificationRequest(params: EmailProviderSendVerificat
       from: "noreply@getboost.tech",
       to: [identifier],
       subject: "Your Boost Sign-In Link",
-      react: MagicLinkEmail({ signInUrl: url, expiresIn }),
+      react: MagicLinkSignIn({ signInUrl: url, expiresIn }),
       text: `Sign in to Boost: ${url} (${expiresIn})`,
     });
     if (error) {

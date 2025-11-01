@@ -1,6 +1,6 @@
 import { appEnvSchema } from "@boost/config/web";
 import { JourneyMilestone, JourneyRecommendation, JourneyTodo, Tenant } from "@boost/types";
-import { ESOEngagementNotification } from "emails/eso-engagement-notification";
+import { ESOEngagementNotification } from "@boost/emails";
 import { User } from "next-auth";
 import { Resend } from "resend";
 

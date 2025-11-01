@@ -27,7 +27,9 @@
       "@boost/config/db": ["./packages/config/src/db"],
       "@boost/db": ["./packages/db/src"],
       "@boost/logger": ["./packages/logger/src"],
-      "@boost/types": ["./packages/types/src"]
+      "@boost/types": ["./packages/types/src"],
+      "@boost/emails": ["./packages/emails/src"],
+      "@boost/emails/*": ["./packages/emails/src/*"]
     }
   },
   "include": ["**/*.ts", "**/*.tsx", "**/*.js", "**/*.jsx"],
