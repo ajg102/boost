@@ -9,6 +9,7 @@ import {
 } from "@boost/emails";
 import { logger } from "@boost/logger";
 import type { TenantPaymentCurrent } from "@boost/types";
+import { getAdminEmails } from "../lib/admin";
 import { getBaseConfig } from "../lib/config";
 import { sendEmail } from "../lib/email";
 import { StorageService } from "../lib/storage";
@@ -213,8 +214,9 @@ export async function runWeeklyActivitySummaryTask() {
 
   const { html, text } = await renderEmail(WeeklyActivitySummaryEmail(emailPayload));
 
+  const adminEmails = await getAdminEmails();
   await sendEmail({
-    to: config.adminEmails,
+    to: adminEmails,
     subject: `Weekly activity digest (${formatDateKey(now)})`,
     html,
     text,

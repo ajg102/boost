@@ -15,7 +15,9 @@
     "@boost/logger": "workspace:*",
     "resend": "^4.0.1",
     "zod": "^4.1.8",
-    "@boost/emails": "workspace:*"
+    "@boost/emails": "workspace:*",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
   },
   "devDependencies": {
     "@types/node": "20.19.23",

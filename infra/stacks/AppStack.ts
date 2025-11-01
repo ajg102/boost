@@ -231,7 +231,10 @@ export class AppStack extends Stack {
       vpc,
       securityGroups: [appSg],
       bundling: {
-        externalModules: lambdaExternalModules,
+        // React and react-dom need to be bundled for React Email rendering
+        externalModules: lambdaExternalModules.filter(
+          (mod) => mod !== "react" && mod !== "react-dom"
+        ),
         minify: false,
         target: "node20",
         tsconfig: scheduledTsconfig,
@@ -241,7 +244,6 @@ export class AppStack extends Stack {
         ...baseLambdaEnv,
         PG_PASSWORD: params.pgPasswordParam.stringValue,
         RESEND_API_KEY: params.resendApiKeyParam.stringValue,
-        ADMIN_NOTIFICATION_EMAILS: process.env.ADMIN_NOTIFICATION_EMAILS ?? "",
         SCHEDULED_DATA_BUCKET_NAME: scheduledDataBucket.bucketName,
         SNS_ALERT_TOPIC_ARN: Fn.importValue(`AlertTopicArn-${stage}`),
       },

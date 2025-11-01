@@ -1,13 +1,14 @@
 import { EMPTY_UUID } from "@boost/config";
 import { knex } from "@boost/db";
-import { logger } from "@boost/logger";
-import type { TenantPaymentCurrent } from "@boost/types";
 import {
   PlanExpirationDigestEmail,
   type PlanExpirationDigestEmailProps,
   type PlanExpirationDigestEntry,
   renderEmail,
 } from "@boost/emails";
+import { logger } from "@boost/logger";
+import type { TenantPaymentCurrent } from "@boost/types";
+import { getAdminEmails } from "../lib/admin";
 import { getBaseConfig } from "../lib/config";
 import { sendEmail } from "../lib/email";
 import { StorageService } from "../lib/storage";
@@ -83,11 +84,9 @@ function sortBuckets(accumulator: ExpirationAccumulator) {
 }
 
 function computeTotals(accumulator: ExpirationAccumulator) {
-  return (
-    EXPIRATION_BUCKETS.reduce(
-      (total, { key }) => total + accumulator.nonPilot[key].length + accumulator.pilot[key].length,
-      0
-    )
+  return EXPIRATION_BUCKETS.reduce(
+    (total, { key }) => total + accumulator.nonPilot[key].length + accumulator.pilot[key].length,
+    0
   );
 }
 
@@ -165,8 +164,9 @@ export async function runPlanExpirationTask() {
 
   const { html, text } = await renderEmail(PlanExpirationDigestEmail(emailProps));
 
+  const adminEmails = await getAdminEmails();
   await sendEmail({
-    to: config.adminEmails,
+    to: adminEmails,
     subject: `Plan expiration digest (${formatDateKey(now)})`,
     html,
     text,
