@@ -64,9 +64,7 @@ function formatExpiresLabel(entry: PlanExpirationDigestEntry) {
 
 function renderEntries(entries: PlanExpirationDigestEntry[]) {
   if (!entries.length) {
-    return (
-      <Text className="text-sm text-muted-foreground">No tenants in this window.</Text>
-    );
+    return <Text className="text-sm text-muted-foreground">No tenants in this window.</Text>;
   }
 
   return (
@@ -83,12 +81,8 @@ function renderEntries(entries: PlanExpirationDigestEntry[]) {
         {entries.map((entry) => (
           <tr key={entry.tenantId} className="border-t border-gray-200 align-top">
             <td className="py-3 pr-3">
-              <Text className="text-sm font-medium text-foreground mb-1">
-                {entry.tenantName}
-              </Text>
-              <Text className="text-xs text-muted-foreground mb-0">
-                ID: {entry.tenantId}
-              </Text>
+              <Text className="text-sm font-medium text-foreground mb-1">{entry.tenantName}</Text>
+              <Text className="text-xs text-muted-foreground mb-0">ID: {entry.tenantId}</Text>
               {entry.billingEmail ? (
                 <Text className="text-xs text-muted-foreground mb-0">
                   Billing: {entry.billingEmail}
@@ -123,11 +117,7 @@ function renderEntries(entries: PlanExpirationDigestEntry[]) {
   );
 }
 
-function renderBucket(
-  title: string,
-  description: string,
-  entries: PlanExpirationDigestEntry[]
-) {
+function renderBucket(title: string, description: string, entries: PlanExpirationDigestEntry[]) {
   return (
     <Section className="mb-6">
       <Heading className="text-base text-primary mb-1">{title}</Heading>
@@ -138,11 +128,7 @@ function renderBucket(
 }
 
 function totalEntries(groups: PlanExpirationDigestEmailProps["nonPilot"]) {
-  return (
-    groups.next7Days.length +
-    groups.next30Days.length +
-    groups.next60Days.length
-  );
+  return groups.next7Days.length + groups.next30Days.length + groups.next60Days.length;
 }
 
 export const PlanExpirationDigestEmail = ({
@@ -158,7 +144,7 @@ export const PlanExpirationDigestEmail = ({
 
   return (
     <Html>
-      <Tailwind presets={[pixelBasedPreset]}>
+      <Tailwind config={{ presets: [pixelBasedPreset] }}>
         <Head />
         <Preview>
           {`Plan expiration digest – ${totalNonPilot + totalPilot} tenants approaching renewal`}
@@ -169,7 +155,8 @@ export const PlanExpirationDigestEmail = ({
               Plan expiration digest
             </Heading>
             <Text className="text-sm text-muted-foreground mb-6">
-              Generated {formatDate(generatedAt)} • Stage: {stage} • Snapshot: {formatDate(reportDate)}
+              Generated {formatDate(generatedAt)} • Stage: {stage} • Snapshot:{" "}
+              {formatDate(reportDate)}
             </Text>
 
             <Section className="bg-[#f8f1de] rounded-lg p-5 mb-8">
@@ -184,9 +171,7 @@ export const PlanExpirationDigestEmail = ({
                   </Text>
                 </Column>
                 <Column align="right">
-                  <Text className="text-xs text-muted-foreground mb-0">
-                    Report archived at:
-                  </Text>
+                  <Text className="text-xs text-muted-foreground mb-0">Report archived at:</Text>
                   <Text className="text-xs text-primary break-all mb-0">{storageLocation}</Text>
                 </Column>
               </Row>
@@ -241,5 +226,77 @@ export const PlanExpirationDigestEmail = ({
     </Html>
   );
 };
+
+PlanExpirationDigestEmail.PreviewProps = {
+  generatedAt: new Date().toISOString(),
+  stage: "dev",
+  reportDate: new Date().toISOString(),
+  storageLocation: "s3://bucket/path/to/report.json",
+  nonPilot: {
+    next7Days: [
+      {
+        tenantId: "tenant-001",
+        tenantName: "Acme Corp",
+        plan: "pro",
+        state: "active",
+        billingEmail: "billing@acme.com",
+        subscriptionId: "sub_123456",
+        expiresOn: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(),
+        daysUntilExpiry: 3,
+      },
+    ],
+    next30Days: [
+      {
+        tenantId: "tenant-002",
+        tenantName: "TechStart Inc",
+        plan: "enterprise",
+        state: "active",
+        billingEmail: "admin@techstart.com",
+        subscriptionId: "sub_789012",
+        expiresOn: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString(),
+        daysUntilExpiry: 15,
+      },
+    ],
+    next60Days: [
+      {
+        tenantId: "tenant-003",
+        tenantName: "StartupXYZ",
+        plan: "pro",
+        state: "active",
+        billingEmail: null,
+        subscriptionId: null,
+        expiresOn: new Date(Date.now() + 45 * 24 * 60 * 60 * 1000).toISOString(),
+        daysUntilExpiry: 45,
+      },
+    ],
+  },
+  pilot: {
+    next7Days: [
+      {
+        tenantId: "tenant-004",
+        tenantName: "New Startup",
+        plan: "trial",
+        state: "active",
+        billingEmail: null,
+        subscriptionId: null,
+        expiresOn: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString(),
+        daysUntilExpiry: 2,
+      },
+    ],
+    next30Days: [
+      {
+        tenantId: "tenant-005",
+        tenantName: "Early Stage Co",
+        plan: "trial",
+        state: "active",
+        billingEmail: "founder@earlystage.com",
+        subscriptionId: null,
+        expiresOn: new Date(Date.now() + 20 * 24 * 60 * 60 * 1000).toISOString(),
+        daysUntilExpiry: 20,
+      },
+    ],
+    next60Days: [],
+  },
+} satisfies PlanExpirationDigestEmailProps;
 
 export default PlanExpirationDigestEmail;

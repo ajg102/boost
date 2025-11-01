@@ -6,7 +6,7 @@
   "types": "./src/index.ts",
   "scripts": {
     "build": "tsc --emitDeclarationOnly",
-    "dev": "tsc --emitDeclarationOnly --watch",
+    "dev": "email dev --port 3001 --dir ./src/templates",
     "lint": "eslint . --ext .ts,.tsx",
     "type-check": "tsc --noEmit"
   },
@@ -21,8 +21,10 @@
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
+    "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "react-email": "^4.3.1",
     "typescript": "^5.3.0"
   }
 }

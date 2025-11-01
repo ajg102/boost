@@ -5,7 +5,9 @@
     "outDir": "./dist",
     "jsx": "react-jsx",
     "types": ["node"],
-    "moduleResolution": "bundler"
+    "moduleResolution": "bundler",
+    "declaration": true,
+    "noEmit": false
   },
   "include": ["src/**/*"],
   "exclude": ["node_modules"]

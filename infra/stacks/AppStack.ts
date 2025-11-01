@@ -1,11 +1,11 @@
 // packages/infra/stacks/AppStack.ts
 import { CfnOutput, Duration, Fn, RemovalPolicy, Stack, StackProps } from "aws-cdk-lib";
-import * as events from "aws-cdk-lib/aws-events";
-import * as targets from "aws-cdk-lib/aws-events-targets";
 import * as acm from "aws-cdk-lib/aws-certificatemanager";
 import * as cloudfront from "aws-cdk-lib/aws-cloudfront";
 import { FlowLogDestination, Port, SecurityGroup, SubnetType, Vpc } from "aws-cdk-lib/aws-ec2";
 import * as ecs from "aws-cdk-lib/aws-ecs";
+import * as events from "aws-cdk-lib/aws-events";
+import * as targets from "aws-cdk-lib/aws-events-targets";
 import * as iam from "aws-cdk-lib/aws-iam";
 import * as lambda from "aws-cdk-lib/aws-lambda";
 import * as lambdaEventSources from "aws-cdk-lib/aws-lambda-event-sources";
@@ -222,44 +222,30 @@ export class AppStack extends Stack {
       "tsconfig.json"
     );
 
-    const scheduledTasksFunction = new lambdaNode.NodejsFunction(
-      this,
-      `ScheduledTasks-${stage}`,
-      {
-        entry: path.join(
-          __dirname,
-          "..",
-          "..",
-          "..",
-          "apps",
-          "scheduled-tasks",
-          "src",
-          "index.ts"
-        ),
-        runtime: lambda.Runtime.NODEJS_20_X,
-        functionName: `${PREFIX}-scheduled-tasks-${stage.toLowerCase()}`,
-        memorySize: 768,
-        timeout: Duration.seconds(90),
-        vpc,
-        securityGroups: [appSg],
-        bundling: {
-          externalModules: lambdaExternalModules,
-          minify: false,
-          target: "node20",
-          tsconfig: scheduledTsconfig,
-        },
-        logRetention:
-          stage === "prod" ? logs.RetentionDays.ONE_MONTH : logs.RetentionDays.ONE_WEEK,
-        environment: {
-          ...baseLambdaEnv,
-          PG_PASSWORD: params.pgPasswordParam.stringValue,
-          RESEND_API_KEY: params.resendApiKeyParam.stringValue,
-          ADMIN_NOTIFICATION_EMAILS: process.env.ADMIN_NOTIFICATION_EMAILS ?? "",
-          SCHEDULED_DATA_BUCKET_NAME: scheduledDataBucket.bucketName,
-          SNS_ALERT_TOPIC_ARN: Fn.importValue(`AlertTopicArn-${stage}`),
-        },
-      }
-    );
+    const scheduledTasksFunction = new lambdaNode.NodejsFunction(this, `ScheduledTasks-${stage}`, {
+      entry: path.join(__dirname, "..", "..", "..", "apps", "scheduled-tasks", "src", "index.ts"),
+      runtime: lambda.Runtime.NODEJS_20_X,
+      functionName: `${PREFIX}-scheduled-tasks-${stage.toLowerCase()}`,
+      memorySize: 768,
+      timeout: Duration.seconds(90),
+      vpc,
+      securityGroups: [appSg],
+      bundling: {
+        externalModules: lambdaExternalModules,
+        minify: false,
+        target: "node20",
+        tsconfig: scheduledTsconfig,
+      },
+      logRetention: stage === "prod" ? logs.RetentionDays.ONE_MONTH : logs.RetentionDays.ONE_WEEK,
+      environment: {
+        ...baseLambdaEnv,
+        PG_PASSWORD: params.pgPasswordParam.stringValue,
+        RESEND_API_KEY: params.resendApiKeyParam.stringValue,
+        ADMIN_NOTIFICATION_EMAILS: process.env.ADMIN_NOTIFICATION_EMAILS ?? "",
+        SCHEDULED_DATA_BUCKET_NAME: scheduledDataBucket.bucketName,
+        SNS_ALERT_TOPIC_ARN: Fn.importValue(`AlertTopicArn-${stage}`),
+      },
+    });
 
     scheduledDataBucket.grantReadWrite(scheduledTasksFunction);
 
@@ -295,8 +281,7 @@ export class AppStack extends Stack {
 
     new events.Rule(this, `WeeklySummarySchedule-${stage}`, {
       description: `Weekly tenant activity summary for ${stage}`,
-      schedule: events.Schedule.cron({ weekDay: "MON", hour: "8", minute: "0" }),
-      timeZone: events.TimeZone.AMERICA_NEW_YORK,
+      schedule: events.Schedule.cron({ weekDay: "MON", hour: "12", minute: "0" }),
       targets: [
         new targets.LambdaFunction(scheduledTasksFunction, {
           event: events.RuleTargetInput.fromObject({ task: "WEEKLY_ACTIVITY_SUMMARY" }),

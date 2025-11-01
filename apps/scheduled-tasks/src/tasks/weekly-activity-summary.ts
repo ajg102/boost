@@ -1,13 +1,14 @@
 import { EMPTY_UUID } from "@boost/config";
 import { knex } from "@boost/db";
-import { logger } from "@boost/logger";
-import type { TenantPaymentCurrent } from "@boost/types";
 import {
+  WeeklyActivityEventStat,
   WeeklyActivitySummaryEmail,
   type WeeklyActivitySummaryEmailProps,
   type WeeklyActivityTenantSummary,
   renderEmail,
 } from "@boost/emails";
+import { logger } from "@boost/logger";
+import type { TenantPaymentCurrent } from "@boost/types";
 import { getBaseConfig } from "../lib/config";
 import { sendEmail } from "../lib/email";
 import { StorageService } from "../lib/storage";
@@ -88,8 +89,12 @@ export async function runWeeklyActivitySummaryTask() {
 
   const startedRows = await db("journey_session")
     .select("tenant_id")
-    .select(db.raw("SUM(CASE WHEN started_at >= ? THEN 1 ELSE 0 END) AS started_last_7", [weekStart]))
-    .select(db.raw("SUM(CASE WHEN started_at >= ? THEN 1 ELSE 0 END) AS started_last_30", [monthStart]))
+    .select(
+      db.raw("SUM(CASE WHEN started_at >= ? THEN 1 ELSE 0 END) AS started_last_7", [weekStart])
+    )
+    .select(
+      db.raw("SUM(CASE WHEN started_at >= ? THEN 1 ELSE 0 END) AS started_last_30", [monthStart])
+    )
     .where("tenant_id", "!=", EMPTY_UUID)
     .andWhere("started_at", ">=", monthStart)
     .groupBy("tenant_id");
@@ -104,8 +109,14 @@ export async function runWeeklyActivitySummaryTask() {
 
   const completedRows = await db("journey_session")
     .select("tenant_id")
-    .select(db.raw("SUM(CASE WHEN completed_at >= ? THEN 1 ELSE 0 END) AS completed_last_7", [weekStart]))
-    .select(db.raw("SUM(CASE WHEN completed_at >= ? THEN 1 ELSE 0 END) AS completed_last_30", [monthStart]))
+    .select(
+      db.raw("SUM(CASE WHEN completed_at >= ? THEN 1 ELSE 0 END) AS completed_last_7", [weekStart])
+    )
+    .select(
+      db.raw("SUM(CASE WHEN completed_at >= ? THEN 1 ELSE 0 END) AS completed_last_30", [
+        monthStart,
+      ])
+    )
     .where("tenant_id", "!=", EMPTY_UUID)
     .whereNotNull("completed_at")
     .andWhere("completed_at", ">=", monthStart)
