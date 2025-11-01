@@ -75,6 +75,12 @@ importers:
       '@boost/logger':
         specifier: workspace:*
         version: link:../../packages/logger
+      react:
+        specifier: ^19.0.0
+        version: 19.1.0
+      react-dom:
+        specifier: ^19.0.0
+        version: 19.1.0(react@19.1.0)
       resend:
         specifier: ^4.0.1
         version: 4.8.0(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
