@@ -10,11 +10,14 @@ export interface SendEmailParams {
   from?: string;
 }
 
-const DEFAULT_FROM = "alerts@getboost.tech";
+const DEFAULT_FROM = "noreply@getboost.tech";
 
 export async function sendEmail({ to, subject, text, html, resendApiKey, from }: SendEmailParams) {
   if (!resendApiKey) {
-    logger.warn({ message: "Skipping email send because RESEND_API_KEY is not configured", subject });
+    logger.warn({
+      message: "Skipping email send because RESEND_API_KEY is not configured",
+      subject,
+    });
     return { skipped: true } as const;
   }
 
