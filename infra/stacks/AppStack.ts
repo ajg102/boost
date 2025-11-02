@@ -237,6 +237,7 @@ export class AppStack extends Stack {
         ),
         minify: false,
         target: "node20",
+        format: lambdaNode.OutputFormat.CJS,
         tsconfig: scheduledTsconfig,
       },
       logRetention: stage === "prod" ? logs.RetentionDays.ONE_MONTH : logs.RetentionDays.ONE_WEEK,
