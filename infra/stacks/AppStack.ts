@@ -4,6 +4,8 @@ import * as acm from "aws-cdk-lib/aws-certificatemanager";
 import * as cloudfront from "aws-cdk-lib/aws-cloudfront";
 import { FlowLogDestination, Port, SecurityGroup, SubnetType, Vpc } from "aws-cdk-lib/aws-ec2";
 import * as ecs from "aws-cdk-lib/aws-ecs";
+import * as events from "aws-cdk-lib/aws-events";
+import * as targets from "aws-cdk-lib/aws-events-targets";
 import * as iam from "aws-cdk-lib/aws-iam";
 import * as lambda from "aws-cdk-lib/aws-lambda";
 import * as lambdaEventSources from "aws-cdk-lib/aws-lambda-event-sources";
@@ -51,6 +53,19 @@ export class AppStack extends Stack {
       bucketName: `${PREFIX}-logs-${stage.toLowerCase()}`,
       objectOwnership: ObjectOwnership.OBJECT_WRITER,
       lifecycleRules: [{ expiration: Duration.days(30) }],
+      removalPolicy: stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
+      autoDeleteObjects: stage !== "prod",
+    });
+
+    // ───────────────────────────────────────────────────────────────────────────
+    // Scheduled task output bucket
+    // ───────────────────────────────────────────────────────────────────────────
+    const scheduledDataBucket = new s3.Bucket(this, `ScheduledData-${stage}`, {
+      enforceSSL: true,
+      bucketName: `${PREFIX}-scheduled-data-${stage.toLowerCase()}`,
+      objectOwnership: ObjectOwnership.OBJECT_WRITER,
+      lifecycleRules: [{ expiration: Duration.days(60) }],
+      blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
       removalPolicy: stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
       autoDeleteObjects: stage !== "prod",
     });
@@ -128,6 +143,22 @@ export class AppStack extends Stack {
       },
     });
 
+    const lambdaExternalModules = [
+      "mysql2",
+      "better-sqlite3",
+      "pg-query-stream",
+      "oracledb",
+      "mysql",
+      "tedious",
+      "sqlite3",
+      "@boost/web",
+      "@boost/infra",
+      "next",
+      "react",
+      "react-dom",
+      "turbo",
+    ];
+
     const eventsConsumer = new lambdaNode.NodejsFunction(this, `EventsConsumer-${stage}`, {
       entry: path.join(__dirname, "..", "..", "..", "apps", "metrics-worker", "index.ts"),
       runtime: lambda.Runtime.NODEJS_20_X,
@@ -138,23 +169,7 @@ export class AppStack extends Stack {
       securityGroups: [appSg],
       bundling: {
         // Only bundle what's actually imported by the worker
-        externalModules: [
-          // Database drivers that aren't needed for PostgreSQL-only Lambda
-          "mysql2",
-          "better-sqlite3",
-          "pg-query-stream",
-          "oracledb",
-          "mysql",
-          "tedious",
-          "sqlite3",
-          // Exclude web app dependencies
-          "@boost/web",
-          "@boost/infra",
-          "next",
-          "react",
-          "react-dom",
-          "turbo",
-        ],
+        externalModules: lambdaExternalModules,
         minify: false,
         target: "node20",
         tsconfig: path.join(__dirname, "..", "..", "..", "apps", "metrics-worker", "tsconfig.json"),
@@ -182,6 +197,99 @@ export class AppStack extends Stack {
       logGroupName: `/aws/lambda/${eventsConsumer.functionName}`,
       retention: stage === "prod" ? logs.RetentionDays.ONE_MONTH : logs.RetentionDays.ONE_WEEK,
       removalPolicy: stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
+    });
+
+    // ───────────────────────────────────────────────────────────────────────────
+    // Scheduled tasks
+    // ───────────────────────────────────────────────────────────────────────────
+    const baseLambdaEnv = {
+      STAGE: stage,
+      PG_HOST: process.env.PG_HOST ?? "",
+      PG_PORT: process.env.PG_PORT ?? "5432",
+      PG_USER: process.env.PG_USER ?? "",
+      PG_DATABASE: "boost",
+      LOG_LEVEL: process.env.LOG_LEVEL ?? (stage === "prod" ? "info" : "debug"),
+      AWS_NODEJS_CONNECTION_REUSE_ENABLED: "1",
+    };
+
+    const scheduledTsconfig = path.join(
+      __dirname,
+      "..",
+      "..",
+      "..",
+      "apps",
+      "scheduled-tasks",
+      "tsconfig.json"
+    );
+
+    const scheduledTasksFunction = new lambdaNode.NodejsFunction(this, `ScheduledTasks-${stage}`, {
+      entry: path.join(__dirname, "..", "..", "..", "apps", "scheduled-tasks", "src", "index.ts"),
+      runtime: lambda.Runtime.NODEJS_20_X,
+      functionName: `${PREFIX}-scheduled-tasks-${stage.toLowerCase()}`,
+      memorySize: 768,
+      timeout: Duration.seconds(90),
+      vpc,
+      securityGroups: [appSg],
+      bundling: {
+        // React and react-dom need to be bundled for React Email rendering
+        externalModules: lambdaExternalModules.filter(
+          (mod) => mod !== "react" && mod !== "react-dom"
+        ),
+        minify: false,
+        target: "node20",
+        format: lambdaNode.OutputFormat.CJS,
+        tsconfig: scheduledTsconfig,
+      },
+      logRetention: stage === "prod" ? logs.RetentionDays.ONE_MONTH : logs.RetentionDays.ONE_WEEK,
+      environment: {
+        ...baseLambdaEnv,
+        PG_PASSWORD: params.pgPasswordParam.stringValue,
+        RESEND_API_KEY: params.resendApiKeyParam.stringValue,
+        SCHEDULED_DATA_BUCKET_NAME: scheduledDataBucket.bucketName,
+        SNS_ALERT_TOPIC_ARN: Fn.importValue(`AlertTopicArn-${stage}`),
+      },
+    });
+
+    scheduledDataBucket.grantReadWrite(scheduledTasksFunction);
+
+    params.pgPasswordParam.grantRead(scheduledTasksFunction);
+    params.resendApiKeyParam.grantRead(scheduledTasksFunction);
+
+    scheduledTasksFunction.addToRolePolicy(
+      new iam.PolicyStatement({
+        actions: ["sns:Publish"],
+        resources: [Fn.importValue(`AlertTopicArn-${stage}`)],
+      })
+    );
+
+    new events.Rule(this, `PlanExpirationSchedule-${stage}`, {
+      description: `Daily plan expiration notifications for ${stage}`,
+      schedule: events.Schedule.cron({ minute: "0", hour: "13" }),
+      targets: [
+        new targets.LambdaFunction(scheduledTasksFunction, {
+          event: events.RuleTargetInput.fromObject({ task: "PLAN_EXPIRATION" }),
+        }),
+      ],
+    });
+
+    new events.Rule(this, `VerificationCleanupSchedule-${stage}`, {
+      description: `Daily verification token cleanup for ${stage}`,
+      schedule: events.Schedule.cron({ minute: "15", hour: "6" }),
+      targets: [
+        new targets.LambdaFunction(scheduledTasksFunction, {
+          event: events.RuleTargetInput.fromObject({ task: "VERIFICATION_TOKEN_CLEANUP" }),
+        }),
+      ],
+    });
+
+    new events.Rule(this, `WeeklySummarySchedule-${stage}`, {
+      description: `Weekly tenant activity summary for ${stage}`,
+      schedule: events.Schedule.cron({ weekDay: "MON", hour: "12", minute: "0" }),
+      targets: [
+        new targets.LambdaFunction(scheduledTasksFunction, {
+          event: events.RuleTargetInput.fromObject({ task: "WEEKLY_ACTIVITY_SUMMARY" }),
+        }),
+      ],
     });
 
     // ───────────────────────────────────────────────────────────────────────────
@@ -448,6 +556,12 @@ function handler(event) {
       value: assetsBucket.bucketArn,
       exportName: `AssetsBucketArn-${stage}`,
       description: "S3 bucket ARN for storing journey PDFs and other assets",
+    });
+
+    new CfnOutput(this, `ScheduledDataBucketName-${stage}`, {
+      value: scheduledDataBucket.bucketName,
+      exportName: `ScheduledDataBucketName-${stage}`,
+      description: "S3 bucket name for storing scheduled task outputs",
     });
   }
 }
