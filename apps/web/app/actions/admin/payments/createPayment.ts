@@ -70,12 +70,11 @@ type CreatePaymentInput = z.infer<typeof createPaymentSchema>;
  */
 export async function createPayment(input: CreatePaymentInput) {
   const maybeAdminSession = await getAdminSession();
+  if (maybeAdminSession instanceof AppError) {
+    redirect("/admin/login");
+  }
   return safeAction(
     async () => {
-      if (maybeAdminSession instanceof AppError) {
-        redirect("/admin/login");
-      }
-
       const db = knex();
 
       // Validate input with Zod schema
@@ -124,7 +123,7 @@ export async function createPayment(input: CreatePaymentInput) {
     {
       params: input,
       metricName: "action.admin.createPayment",
-      session: maybeAdminSession instanceof AppError ? null : maybeAdminSession,
+      session: maybeAdminSession,
     }
   );
 }

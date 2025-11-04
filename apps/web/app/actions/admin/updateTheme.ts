@@ -15,12 +15,11 @@ import getAdminSession from "services/auth/getAdminSession";
  */
 export async function updateTheme(theme: TenantThemeSchema) {
   const maybeAdminSession = await getAdminSession();
+  if (maybeAdminSession instanceof AppError) {
+    redirect("/admin/login");
+  }
   return safeAction(
     async () => {
-      if (maybeAdminSession instanceof AppError) {
-        redirect("/admin/login");
-      }
-
       const db = knex();
       const parsedTheme = tenantThemeSchema.parse(theme);
 
@@ -66,7 +65,7 @@ export async function updateTheme(theme: TenantThemeSchema) {
     {
       params: theme,
       metricName: "action.admin.updateTheme",
-      session: maybeAdminSession instanceof AppError ? null : maybeAdminSession,
+      session: maybeAdminSession,
     }
   );
 }

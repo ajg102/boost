@@ -43,12 +43,11 @@ async function removeOtherLogoVariants(
 
 export async function uploadTenantLogo(formData: FormData) {
   const maybeAdminSession = await getAdminSession();
+  if (maybeAdminSession instanceof AppError) {
+    redirect("/admin/login");
+  }
   return safeAction(
     async () => {
-      if (maybeAdminSession instanceof AppError) {
-        redirect("/admin/login");
-      }
-
       const tenantId = formData.get("tenantId");
       const file = formData.get("file");
 
@@ -143,7 +142,7 @@ export async function uploadTenantLogo(formData: FormData) {
     {
       params: { tenantId: formData.get("tenantId") },
       metricName: "action.admin.uploadTenantLogo",
-      session: maybeAdminSession instanceof AppError ? null : maybeAdminSession,
+      session: maybeAdminSession,
     }
   );
 }

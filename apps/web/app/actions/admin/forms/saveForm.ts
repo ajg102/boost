@@ -229,12 +229,11 @@ export async function createForm(input: {
   description?: string | null;
 }) {
   const maybeAdminSession = await getAdminSession();
+  if (maybeAdminSession instanceof AppError) {
+    redirect("/admin/login");
+  }
   return safeAction(
     async () => {
-      if (maybeAdminSession instanceof AppError) {
-        redirect("/admin/login");
-      }
-
       const db = knex();
       const dao = initDao(db);
       const tenant = await dao.tenant.getTenantById(input.tenantId);
@@ -268,7 +267,7 @@ export async function createForm(input: {
     {
       params: input,
       metricName: "action.admin.createForm",
-      session: maybeAdminSession instanceof AppError ? null : maybeAdminSession,
+      session: maybeAdminSession,
     }
   );
 }
@@ -291,12 +290,11 @@ export async function createVersion(input: {
   fromPreviousId?: string;
 }) {
   const maybeAdminSession = await getAdminSession();
+  if (maybeAdminSession instanceof AppError) {
+    redirect("/admin/login");
+  }
   return safeAction(
     async () => {
-      if (maybeAdminSession instanceof AppError) {
-        redirect("/admin/login");
-      }
-
       const db = knex();
       const result = await db.transaction(async (trx) => {
         const dao = initDao(trx);
@@ -363,7 +361,7 @@ export async function createVersion(input: {
     {
       params: input,
       metricName: "action.admin.createVersion",
-      session: maybeAdminSession instanceof AppError ? null : maybeAdminSession,
+      session: maybeAdminSession,
     }
   );
 }
@@ -382,14 +380,13 @@ export async function createVersion(input: {
  */
 export async function saveForm(input: SaveFormInput) {
   const maybeAdminSession = await getAdminSession();
+  if (maybeAdminSession instanceof AppError) {
+    redirect("/admin/login");
+  }
   return safeAction(
     async () => {
-      if (maybeAdminSession instanceof AppError) {
-        redirect("/admin/login");
-      }
-
       // Validate input against the new zod schema
-      saveFormSchema.safeParse(input);
+      const validatedInput = saveFormSchema.parse(input);
 
       const db = knex();
 
@@ -398,12 +395,12 @@ export async function saveForm(input: SaveFormInput) {
 
         let baseForm: Form | undefined;
 
-        if (input.formId) {
-          baseForm = await dao.form.getById(input.formId, trx);
+        if (validatedInput.formId) {
+          baseForm = await dao.form.getById(validatedInput.formId, trx);
           if (!baseForm) throw AppError.notFound("Form not found");
 
           // Verify tenant ownership to prevent cross-tenant edits
-          if (baseForm.tenant_id !== input.tenantId) {
+          if (baseForm.tenant_id !== validatedInput.tenantId) {
             throw AppError.forbidden("Access denied: Form does not belong to the specified tenant");
           }
         }
@@ -411,28 +408,28 @@ export async function saveForm(input: SaveFormInput) {
         // Determine target form to update or clone
         let targetForm: Form;
         if (!baseForm) {
-          if (!input.slug) throw AppError.badRequest("slug is required for new forms");
+          if (!validatedInput.slug) throw AppError.badRequest("slug is required for new forms");
           // New slug folder: create version 1 draft
           const [created] = await trx<Form>("form")
             .insert({
-              tenant_id: input.tenantId as TenantId,
-              slug: input.slug,
-              title: input.title,
-              description: input.description ?? null,
+              tenant_id: validatedInput.tenantId as TenantId,
+              slug: validatedInput.slug,
+              title: validatedInput.title,
+              description: validatedInput.description ?? null,
               version: 1,
               state: "draft",
               schema_json: {},
             })
             .returning("*");
           targetForm = created;
-        } else if (input.breakingChange) {
+        } else if (validatedInput.breakingChange) {
           // Clone to new draft version +1
           const [created] = await trx<Form>("form")
             .insert({
               tenant_id: baseForm.tenant_id as TenantId,
               slug: baseForm.slug,
-              title: input.title ?? baseForm.title,
-              description: input.description ?? baseForm.description,
+              title: validatedInput.title ?? baseForm.title,
+              description: validatedInput.description ?? baseForm.description,
               version: (baseForm.version || 0) + 1,
               state: "draft",
               schema_json: baseForm.schema_json,
@@ -443,7 +440,10 @@ export async function saveForm(input: SaveFormInput) {
           // Non-breaking: update in-place
           const [updated] = await trx<Form>("form")
             .where({ id: baseForm.id })
-            .update({ title: input.title, description: input.description ?? null })
+            .update({
+              title: validatedInput.title,
+              description: validatedInput.description ?? null,
+            })
             .returning("*");
           targetForm = updated;
 
@@ -452,15 +452,15 @@ export async function saveForm(input: SaveFormInput) {
         }
 
         // Insert questions for new forms and breaking changes
-        if (!input.formId || input.breakingChange) {
+        if (!validatedInput.formId || validatedInput.breakingChange) {
           // Note: We always use sequential positions (0, 1, 2, 3...) for new forms
           // The frontend ensures questions are in the correct order
 
           // Track used question keys to prevent duplicates
           const usedQuestionKeys = new Set<string>();
 
-          for (let i = 0; i < input.questions.length; i++) {
-            const q = input.questions[i];
+          for (let i = 0; i < validatedInput.questions.length; i++) {
+            const q = validatedInput.questions[i];
             const position = i; // Always use sequential positions to avoid gaps
 
             const candidateKey = (q as any).question_key ?? generateQuestionKey(q.label, position);
@@ -501,7 +501,7 @@ export async function saveForm(input: SaveFormInput) {
     {
       params: input as unknown as Record<string, unknown>,
       metricName: "action.admin.saveForm",
-      session: maybeAdminSession instanceof AppError ? null : maybeAdminSession,
+      session: maybeAdminSession,
     }
   );
 }

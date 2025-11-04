@@ -23,20 +23,19 @@ export interface PublishFormInput {
  */
 export async function publishForm(input: PublishFormInput) {
   const maybeAdminSession = await getAdminSession();
+  if (maybeAdminSession instanceof AppError) {
+    redirect("/admin/login");
+  }
   return safeAction(
     async () => {
-      if (maybeAdminSession instanceof AppError) {
-        redirect("/admin/login");
-      }
-
       // Validate input against the zod schema
-      publishFormSchema.safeParse(input);
+      const validatedInput = publishFormSchema.parse(input);
 
       const db = knex();
       await db.transaction(async (trx) => {
         const dao = initDao(trx);
-        const forms = await dao.form.getByTenantId(input.tenantId);
-        const toPublish = forms.find((f) => f.id === input.formId);
+        const forms = await dao.form.getByTenantId(validatedInput.tenantId);
+        const toPublish = forms.find((f) => f.id === validatedInput.formId);
         if (!toPublish) throw AppError.notFound("Form not found");
 
         // Unpublish any other published form with same slug
@@ -60,7 +59,7 @@ export async function publishForm(input: PublishFormInput) {
     {
       params: input as unknown as Record<string, unknown>,
       metricName: "action.admin.publishForm",
-      session: maybeAdminSession instanceof AppError ? null : maybeAdminSession,
+      session: maybeAdminSession,
     }
   );
 }

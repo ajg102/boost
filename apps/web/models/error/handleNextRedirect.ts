@@ -1,16 +1,14 @@
 const handleNextRedirect = async (e: unknown) => {
-  try {
-    const mod = await import("next/dist/client/components/redirect");
-    if ((mod as any).isRedirectError?.(e)) {
-      throw e;
-    }
-  } catch {}
-  try {
-    const mod = await import("next/dist/client/components/not-found");
-    if ((mod as any).isNotFoundError?.(e)) {
-      throw e;
-    }
-  } catch {}
+  // Detect Next.js control-flow errors by inspecting the digest property
+  if (
+    e &&
+    typeof e === "object" &&
+    typeof (e as any).digest === "string" &&
+    (((e as any).digest as string).startsWith("NEXT_REDIRECT") ||
+      ((e as any).digest as string).startsWith("NEXT_NOT_FOUND"))
+  ) {
+    throw e;
+  }
 };
 
 export default handleNextRedirect;

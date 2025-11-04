@@ -536,7 +536,7 @@ function handler(event) {
     // Outputs
     // ───────────────────────────────────────────────────────────────────────────
     new CfnOutput(this, `NextUrl-${stage}`, {
-      value: nextjs.url,
+      value: `https://${apexForEnv}`,
       exportName: `NextUrl-${stage}`,
     });
 

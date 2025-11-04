@@ -2,7 +2,7 @@
 
 import { INTAKE } from "@boost/config";
 import { initDao, knex } from "@boost/db";
-import { Form, Tenant, TenantBrand } from "@boost/types";
+import { Form, FormFieldType, Tenant, TenantBrand } from "@boost/types";
 import { AppError, safeAction } from "models/error";
 import type { Err, Ok } from "models/error/types";
 import { revalidatePath } from "next/cache";
@@ -56,12 +56,11 @@ export async function onboardTenant(
   input: OnboardTenantInput
 ): Promise<Ok<OnboardTenantResult> | Err> {
   const maybeAdminSession = await getAdminSession();
+  if (maybeAdminSession instanceof AppError) {
+    redirect("/admin/login");
+  }
   return safeAction<OnboardTenantResult>(
     async () => {
-      if (maybeAdminSession instanceof AppError) {
-        redirect("/admin/login");
-      }
-
       const validatedInput = onboardTenantSchema.parse(input);
       const db = knex();
       const result = await db.transaction(async (trx) => {
@@ -142,7 +141,7 @@ export async function onboardTenant(
           return {
             form_id: intakeForm.id,
             position: field.position,
-            type: field.type as "text" | "textarea" | "select" | "checkbox" | "radio",
+            type: field.type as FormFieldType,
             label: field.label,
             placeholder: field.placeholder,
             required: field.required,
@@ -168,7 +167,7 @@ export async function onboardTenant(
     {
       params: input,
       metricName: "action.admin.onboardTenant",
-      session: maybeAdminSession instanceof AppError ? null : maybeAdminSession,
+      session: maybeAdminSession,
     }
   );
 }

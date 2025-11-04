@@ -9,11 +9,11 @@ import getAdminSession from "services/auth/getAdminSession";
 
 const updateProgram = async (input: ProgramSchema) => {
   const maybeAdminSession = await getAdminSession();
+  if (maybeAdminSession instanceof AppError) {
+    redirect("/admin/login");
+  }
   return safeAction(
     async () => {
-      if (maybeAdminSession instanceof AppError) {
-        redirect("/admin/login");
-      }
       const parsedInput = programSchema.parse(input);
 
       let agentConfig: any;
@@ -51,7 +51,7 @@ const updateProgram = async (input: ProgramSchema) => {
     {
       params: input,
       metricName: "action.admin.updateProgram",
-      session: maybeAdminSession instanceof AppError ? null : maybeAdminSession,
+      session: maybeAdminSession,
     }
   );
 };

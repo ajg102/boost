@@ -31,18 +31,17 @@ export interface FormsBySlug {
  */
 export async function listForms(input: ListFormsInput) {
   const maybeAdminSession = await getAdminSession();
+  if (maybeAdminSession instanceof AppError) {
+    redirect("/admin/login");
+  }
   return safeAction(
     async () => {
-      if (maybeAdminSession instanceof AppError) {
-        redirect("/admin/login");
-      }
-
       // Validate input against the zod schema
-      listFormsSchema.safeParse(input);
+      const validatedInput = listFormsSchema.parse(input);
 
       const dao = initDao(knex());
 
-      const forms = await dao.form.getByTenantId(input.tenantId);
+      const forms = await dao.form.getByTenantId(validatedInput.tenantId);
       const formsBySlug = new Map<string, Form[]>();
       for (const f of forms) {
         const arr = formsBySlug.get(f.slug) || [];
@@ -73,7 +72,7 @@ export async function listForms(input: ListFormsInput) {
     {
       params: input as unknown as Record<string, unknown>,
       metricName: "action.admin.listForms",
-      session: maybeAdminSession instanceof AppError ? null : maybeAdminSession,
+      session: maybeAdminSession,
     }
   );
 }

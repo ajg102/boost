@@ -24,12 +24,11 @@ export interface UpdateAiPreferencesInput {
  */
 export async function updateAiPreferences(input: UpdateAiPreferencesInput) {
   const maybeAdminSession = await getAdminSession();
+  if (maybeAdminSession instanceof AppError) {
+    redirect("/admin/login");
+  }
   return safeAction(
     async () => {
-      if (maybeAdminSession instanceof AppError) {
-        redirect("/admin/login");
-      }
-
       const parsedPreferences = aiPreferencesSchema.parse(input.preferences);
       const db = knex();
       const result = await db.transaction(async (trx) => {
@@ -57,7 +56,7 @@ export async function updateAiPreferences(input: UpdateAiPreferencesInput) {
     {
       params: input as unknown as Record<string, unknown>,
       metricName: "action.admin.updateAiPreferences",
-      session: maybeAdminSession instanceof AppError ? null : maybeAdminSession,
+      session: maybeAdminSession,
     }
   );
 }

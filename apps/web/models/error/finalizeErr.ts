@@ -1,5 +1,6 @@
 import { ProgramId, TenantId } from "@boost/types";
 import { toClientError } from ".";
+import { buildSafeMetricsProps } from "./sanitize-metrics";
 import { Err, FinalizeResponseOptions, InternalError } from "./types";
 
 const DEFAULT_TENANT_ID = "00000000-0000-0000-0000-000000000000" as TenantId;
@@ -34,19 +35,27 @@ function serializeUnknown(u: unknown) {
 export function finalizeErr(e: InternalError, options?: FinalizeResponseOptions): Err {
   // Metrics
   if (options?.emitMetric) {
+    // Normalize tenant_id: check both snake_case and camelCase, fallback to empty uuid
+    const tenantId =
+      (options.meta?.tenant_id as TenantId | undefined) ??
+      (options.meta?.tenantId as TenantId | undefined) ??
+      DEFAULT_TENANT_ID;
+
+    // Normalize program_id: check both snake_case and camelCase, fallback to null
+    const programId =
+      (options.meta?.program_id as ProgramId | undefined) ??
+      (options.meta?.programId as ProgramId | undefined) ??
+      null;
+
     options
       .emitMetric({
         name: options.metricName,
-        props: {
-          ...(options.tags ?? {}),
-          ...(options.meta ?? {}),
-          durationMs: options.durationMs,
-        },
-        program_id: (options.meta?.program_id ?? null) as ProgramId | null,
+        props: buildSafeMetricsProps(options.tags, options.meta, options.durationMs),
+        program_id: programId,
         user_id: options.session?.user?.id ?? null,
         correlation_id: options.correlationId,
         request_id: options.correlationId,
-        tenant_id: (options.meta?.tenant_id ?? DEFAULT_TENANT_ID) as TenantId,
+        tenant_id: tenantId,
         ts: options.meta?.startedAt ?? new Date(),
       })
       .catch((e) => {

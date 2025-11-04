@@ -41,12 +41,11 @@ function extractLogoKey(logoUrl: string, tenantId: string) {
 
 export async function deleteTenantLogo(formData: FormData) {
   const maybeAdminSession = await getAdminSession();
+  if (maybeAdminSession instanceof AppError) {
+    redirect("/admin/login");
+  }
   return safeAction(
     async () => {
-      if (maybeAdminSession instanceof AppError) {
-        redirect("/admin/login");
-      }
-
       const tenantId = formData.get("tenantId");
       if (typeof tenantId !== "string" || tenantId.trim().length === 0) {
         return AppError.validation({ tenantId: "Tenant identifier is required" });
@@ -99,7 +98,7 @@ export async function deleteTenantLogo(formData: FormData) {
     {
       params: { tenantId: formData.get("tenantId") },
       metricName: "action.admin.deleteTenantLogo",
-      session: maybeAdminSession instanceof AppError ? null : maybeAdminSession,
+      session: maybeAdminSession,
     }
   );
 }

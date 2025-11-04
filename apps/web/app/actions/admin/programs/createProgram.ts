@@ -30,11 +30,11 @@ type CreateProgramInput = z.infer<typeof createProgramSchema>;
  */
 export async function createProgram(input: CreateProgramInput) {
   const maybeAdminSession = await getAdminSession();
+  if (maybeAdminSession instanceof AppError) {
+    redirect("/admin/login");
+  }
   return safeAction(
     async () => {
-      if (maybeAdminSession instanceof AppError) {
-        redirect("/admin/login");
-      }
       const db = knex();
 
       const result = await db.transaction<Program | AppError>(async (trx) => {
@@ -62,7 +62,7 @@ export async function createProgram(input: CreateProgramInput) {
     {
       params: input,
       metricName: "action.admin.createProgram",
-      session: maybeAdminSession instanceof AppError ? null : maybeAdminSession,
+      session: maybeAdminSession,
     }
   );
 }
