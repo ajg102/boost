@@ -78,8 +78,6 @@ export async function onboardTenant(
           {
             slug: validatedInput.slug,
             display_name: validatedInput.displayName,
-            plan: validatedInput.plan,
-            state: validatedInput.state,
             tenant_email: validatedInput.tenantEmails || [],
             country_code: validatedInput.country_code,
             region_code: validatedInput.region_code,

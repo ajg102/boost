@@ -12,8 +12,6 @@ import type { Knex } from "knex";
 export interface CreateTenantParams {
   slug: string;
   display_name: string;
-  plan: TenantPlan;
-  state: TenantState;
   tenant_email?: string[];
   country_code: string;
   region_code: string;
