@@ -1,5 +1,11 @@
+import { Session } from "next-auth";
 import { NextRequest } from "next/server";
+import { v4 } from "uuid";
 import { ZodError } from "zod";
+import emitMetric from "./emitMetric";
+import { finalizeErr } from "./finalizeErr";
+import { finalizeOk } from "./finalizeOk";
+import handleNextRedirect from "./handleNextRedirect";
 import {
   ClientError,
   Err,
@@ -45,7 +51,7 @@ export function makeError(
     message: init.message,
     status,
     safeMessage: init.safeMessage ?? defaultSafeMessage(status),
-    correlationId: init.correlationId,
+    correlationId: init.correlationId ?? v4(),
     fieldErrors: init.fieldErrors,
     tags: init.tags,
     details: init.details,
@@ -71,62 +77,6 @@ export function toClientError(
     status: e.status,
     correlationId: opts?.includeCorrelationId ? e.correlationId : undefined,
     fieldErrors: e.fieldErrors,
-  };
-}
-
-/**
- * Convert an InternalError into a client-safe Err envelope and optionally emit a metric and a structured server log.
- *
- * @param e - The internal error to finalize
- * @param options.emitMetric - Optional metric emitter to record an error metric
- * @param options.logger - Optional server logger to use for structured logging
- * @param options.includeCorrelationId - If true, include the error's correlationId in the client-facing payload
- * @param options.meta - Optional metadata to attach to the returned Err envelope
- * @returns An Err envelope with `ok: false`, a client-safe error payload (code, status, safe message, and optional correlationId), and the provided `meta` when present
- */
-export function finalizeErr(
-  e: InternalError,
-  options?: {
-    emitMetric?: MetricEmitter;
-    logger?: ServerLogger;
-    includeCorrelationId?: boolean;
-    meta?: Record<string, unknown>;
-  }
-): Err {
-  // Metrics
-  if (options?.emitMetric) {
-    options.emitMetric({
-      name: e.metricName ?? `action.error.${e.code.toLowerCase()}`,
-      count: 1,
-      tags: {
-        code: e.code,
-        status: e.status,
-        ...(e.tags ?? {}),
-        correlationId: e.correlationId,
-      },
-    });
-  }
-
-  const logger = require("@boost/logger").logger;
-
-  // Structured log (no secrets to client)
-  logger.error({
-    level: "error",
-    code: e.code,
-    status: e.status,
-    message: e.message,
-    safeMessage: e.safeMessage,
-    correlationId: e.correlationId,
-    tags: e.tags,
-    details: e.details,
-    cause: serializeUnknown(e.cause),
-    stack: e.stack,
-  });
-
-  return {
-    ok: false,
-    error: toClientError(e, { includeCorrelationId: options?.includeCorrelationId }),
-    meta: options?.meta,
   };
 }
 
@@ -170,36 +120,6 @@ export function fromZodError(
     details: { zodIssues: zerr.issues },
     cause: zerr,
   });
-}
-
-/**
- * Create an Ok envelope for `data`, optionally emitting a success metric.
- *
- * If `options.emitMetric` is provided a metric will be emitted (uses `options.metricName` or `"action.success"`).
- *
- * @param data - The payload to include in the Ok envelope
- * @param options - Optional settings for metric emission and envelope meta
- * @returns An Ok envelope containing `data` and optional `meta`
- */
-export function finalizeOk<T>(
-  data: T,
-  options?: {
-    emitMetric?: MetricEmitter;
-    metricName?: string;
-    meta?: Record<string, unknown>;
-    tags?: Record<string, string | number | boolean | null | undefined>;
-    durationMs?: number;
-  }
-): Ok<T> {
-  if (options?.emitMetric) {
-    options.emitMetric({
-      name: options.metricName ?? "action.success",
-      count: 1,
-      durationMs: options.durationMs,
-      tags: options.tags,
-    });
-  }
-  return ok(data, options?.meta);
 }
 
 /**
@@ -248,23 +168,6 @@ function defaultSafeMessage(status: number): string {
   if (status === 403) return "You don’t have access to perform this action.";
   if (status === 401) return "You need to sign in to continue.";
   return "Request could not be completed.";
-}
-
-/**
- * Produce a safe, loggable representation of an unknown value.
- *
- * @param u - The value to serialize for logging or metrics
- * @returns If `u` is an `Error`, an object with `name`, `message`, and `stack`; otherwise a JSON-compatible value when possible, or `String(u)` as a fallback.
- */
-function serializeUnknown(u: unknown) {
-  if (u instanceof Error) {
-    return { name: u.name, message: u.message, stack: u.stack };
-  }
-  try {
-    return JSON.parse(JSON.stringify(u));
-  } catch {
-    return String(u);
-  }
 }
 
 // ===============================
@@ -448,14 +351,20 @@ export class AppError {
     includeCorrelationId?: boolean;
     meta?: Record<string, unknown>;
   }): Err {
-    return finalizeErr(this.internal, options);
+    return finalizeErr(this.internal, {
+      metricName: this.internal.metricName || "unknown.error",
+      correlationId: this.internal.correlationId,
+      emitMetric: emitMetric,
+    });
   }
 
   /** Convert to a Next.js Response with proper error handling */
   toResponse(): Response {
     const internal = this.toInternal();
     const err = finalizeErr(internal, {
-      includeCorrelationId: true,
+      correlationId: internal.correlationId,
+      metricName: this.internal.metricName || "unknown.error",
+      emitMetric: emitMetric,
     });
 
     return new Response(JSON.stringify(err), {
@@ -508,8 +417,10 @@ type SafeActionOptions = {
   logger?: ServerLogger;
   includeCorrelationId?: boolean;
   onError?: (e: InternalError) => void;
-  metricNameSuccess?: string;
+  metricName?: string;
   tags?: Record<string, string | number | boolean | null | undefined>;
+  params?: Record<string, unknown>;
+  session?: Session | null;
 };
 
 type SafeApiRouteOptions = {
@@ -517,10 +428,11 @@ type SafeApiRouteOptions = {
   logger?: ServerLogger;
   includeCorrelationId?: boolean;
   onError?: (e: InternalError) => void;
-  metricNameSuccess?: string;
+  metricName?: string;
   tags?: Record<string, string | number | boolean | null | undefined>;
   successStatus?: number;
   errorStatus?: number;
+  session?: Session | null;
 };
 
 /**
@@ -539,55 +451,38 @@ export async function safeAction<T>(
 ): Promise<Ok<T> | Err> {
   const startedAt = Date.now();
 
-  // Get correlation id from headers if available (server-only)
-  let correlationId: string | undefined;
-  try {
-    const mod = await import("next/headers");
-    const maybeHeaders: any = (mod as any).headers?.();
-    if (maybeHeaders) {
-      if (typeof maybeHeaders.then === "function") {
-        const hdrs = await maybeHeaders;
-        correlationId = hdrs?.get?.("x-request-id") ?? undefined;
-      } else {
-        correlationId = maybeHeaders?.get?.("x-request-id") ?? undefined;
-      }
-    }
-  } catch {
-    // ignore if not in a server action context
-  }
+  const correlationId = v4();
+
+  const baseOptions = {
+    emitMetric: emitMetric,
+    tags: { ...(options?.tags ?? {}), correlationId },
+    session: options?.session,
+    metricName: options?.metricName ? `${options.metricName}` : "action",
+    correlationId,
+    meta: { ...(options?.params ?? {}) },
+  };
 
   try {
     const data = await handler();
     const durationMs = Date.now() - startedAt;
     if (data instanceof AppError) {
       return finalizeErr(data.toInternal(), {
-        emitMetric: options?.emitMetric,
-        logger: options?.logger,
-        includeCorrelationId: options?.includeCorrelationId ?? true,
-        meta: { durationMs },
+        ...baseOptions,
+        metricName: baseOptions.metricName + ".error",
+        durationMs,
+        meta: { ...baseOptions.meta, startedAt: new Date(startedAt) },
       });
     }
 
     return finalizeOk(data, {
-      emitMetric: options?.emitMetric,
-      metricName: options?.metricNameSuccess ?? "action.success",
+      ...baseOptions,
+      metricName: baseOptions.metricName + ".ok",
       durationMs,
-      tags: { ...(options?.tags ?? {}), correlationId },
+      meta: { ...baseOptions.meta, startedAt: new Date(startedAt) },
     });
   } catch (e) {
     // Allow Next.js control-flow errors to bubble (redirect/notFound)
-    try {
-      const mod = await import("next/dist/client/components/redirect");
-      if ((mod as any).isRedirectError?.(e)) {
-        throw e;
-      }
-    } catch {}
-    try {
-      const mod = await import("next/dist/client/components/not-found");
-      if ((mod as any).isNotFoundError?.(e)) {
-        throw e;
-      }
-    } catch {}
+    await handleNextRedirect(e);
     // Fallback: detect by digest prefix when helpers are unavailable
     if (
       e &&
@@ -650,10 +545,10 @@ export async function safeAction<T>(
     }
     options?.onError?.(internal);
     return finalizeErr(internal, {
-      emitMetric: options?.emitMetric,
-      logger: options?.logger,
-      includeCorrelationId: options?.includeCorrelationId ?? true,
-      meta: { durationMs: Date.now() - startedAt },
+      ...baseOptions,
+      metricName: baseOptions.metricName + ".error",
+      durationMs: Date.now() - startedAt,
+      meta: { ...baseOptions.meta, startedAt: new Date(startedAt) },
     });
   }
 }
@@ -674,7 +569,16 @@ export async function safeApiRoute<T>(
   const startedAt = Date.now();
 
   // Get correlation id from request headers
-  const correlationId = request.headers.get("x-request-id") ?? undefined;
+  const correlationId = request.headers.get("x-request-id") ?? v4();
+
+  const baseOptions = {
+    emitMetric: emitMetric,
+    tags: { ...(options?.tags ?? {}), correlationId },
+    session: options?.session,
+    metricName: options?.metricName ? `${options.metricName}` : "api",
+    correlationId,
+    meta: {},
+  };
 
   try {
     const data = await handler(request);
@@ -684,10 +588,10 @@ export async function safeApiRoute<T>(
       const internal = data.toInternal();
       options?.onError?.(internal);
       const err = finalizeErr(internal, {
-        emitMetric: options?.emitMetric,
-        logger: options?.logger,
-        includeCorrelationId: options?.includeCorrelationId ?? true,
-        meta: { durationMs },
+        ...baseOptions,
+        metricName: baseOptions.metricName + ".error",
+        durationMs: Date.now() - startedAt,
+        meta: { ...baseOptions.meta, startedAt: new Date(startedAt) },
       });
 
       return new Response(JSON.stringify(err), {
@@ -701,10 +605,10 @@ export async function safeApiRoute<T>(
 
     // Success case
     finalizeOk(data, {
-      emitMetric: options?.emitMetric,
-      metricName: options?.metricNameSuccess ?? "api.success",
+      ...baseOptions,
+      metricName: baseOptions.metricName + ".ok",
       durationMs,
-      tags: { ...(options?.tags ?? {}), correlationId },
+      meta: { ...baseOptions.meta, startedAt: new Date(startedAt) },
     });
 
     return new Response(JSON.stringify({ ok: true, data }), {
@@ -716,18 +620,7 @@ export async function safeApiRoute<T>(
     });
   } catch (e) {
     // Allow Next.js control-flow errors to bubble (redirect/notFound)
-    try {
-      const mod = await import("next/dist/client/components/redirect");
-      if ((mod as any).isRedirectError?.(e)) {
-        throw e;
-      }
-    } catch {}
-    try {
-      const mod = await import("next/dist/client/components/not-found");
-      if ((mod as any).isNotFoundError?.(e)) {
-        throw e;
-      }
-    } catch {}
+    await handleNextRedirect(e);
     // Fallback: detect by digest prefix when helpers are unavailable
     if (
       e &&
@@ -791,10 +684,10 @@ export async function safeApiRoute<T>(
     }
     options?.onError?.(internal);
     const err = finalizeErr(internal, {
-      emitMetric: options?.emitMetric,
-      logger: options?.logger,
-      includeCorrelationId: options?.includeCorrelationId ?? true,
-      meta: { durationMs: Date.now() - startedAt },
+      ...baseOptions,
+      metricName: baseOptions.metricName + ".error",
+      durationMs: Date.now() - startedAt,
+      meta: { ...baseOptions.meta, startedAt: new Date(startedAt) },
     });
 
     return new Response(JSON.stringify(err), {

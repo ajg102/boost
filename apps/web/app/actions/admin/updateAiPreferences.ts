@@ -23,34 +23,41 @@ export interface UpdateAiPreferencesInput {
  * @returns The updated tenant record on success, or an `AppError` describing the failure (for example, not found or validation error).
  */
 export async function updateAiPreferences(input: UpdateAiPreferencesInput) {
-  return safeAction(async () => {
-    const maybeAdminSession = await getAdminSession();
-    if (maybeAdminSession instanceof AppError) {
-      redirect("/admin/login");
-    }
-
-    const parsedPreferences = aiPreferencesSchema.parse(input.preferences);
-    const db = knex();
-    const result = await db.transaction(async (trx) => {
-      const dao = initDao(trx);
-      const tenant = await dao.tenant.getTenantById(input.tenantId);
-
-      if (!tenant) {
-        return AppError.notFound("Tenant not found");
+  const maybeAdminSession = await getAdminSession();
+  return safeAction(
+    async () => {
+      if (maybeAdminSession instanceof AppError) {
+        redirect("/admin/login");
       }
 
-      const updatedTenant = await dao.tenant.updateTenant(input.tenantId, {
-        ai_prefs_json: parsedPreferences,
+      const parsedPreferences = aiPreferencesSchema.parse(input.preferences);
+      const db = knex();
+      const result = await db.transaction(async (trx) => {
+        const dao = initDao(trx);
+        const tenant = await dao.tenant.getTenantById(input.tenantId);
+
+        if (!tenant) {
+          return AppError.notFound("Tenant not found");
+        }
+
+        const updatedTenant = await dao.tenant.updateTenant(input.tenantId, {
+          ai_prefs_json: parsedPreferences,
+        });
+
+        return updatedTenant;
       });
 
-      return updatedTenant;
-    });
+      if (result instanceof AppError) {
+        return result;
+      }
 
-    if (result instanceof AppError) {
+      revalidatePath(`/admin/${input.tenantId}/agent`);
       return result;
+    },
+    {
+      params: input as unknown as Record<string, unknown>,
+      metricName: "action.admin.updateAiPreferences",
+      session: maybeAdminSession instanceof AppError ? null : maybeAdminSession,
     }
-
-    revalidatePath(`/admin/${input.tenantId}/agent`);
-    return result;
-  });
+  );
 }

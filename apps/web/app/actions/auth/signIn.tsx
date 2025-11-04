@@ -17,17 +17,23 @@ import { redirect } from "next/navigation";
  * @returns The value returned by the `safeAction` wrapper
  */
 export async function signInWithEmail(data: { email: string; redirectTo?: string }) {
-  return safeAction(async () => {
-    const { email, redirectTo = "/" } = data;
-    const db = knex();
-    const user = await db("user").where("email", email).andWhere("is_anonymous", false).first();
-    if (!user) {
-      return redirect("/auth/create-account");
+  return safeAction(
+    async () => {
+      const { email, redirectTo = "/" } = data;
+      const db = knex();
+      const user = await db("user").where("email", email).andWhere("is_anonymous", false).first();
+      if (!user) {
+        return redirect("/auth/create-account");
+      }
+      const baseUrl = appEnvSchema.NEXT_PUBLIC_APEX_DOMAIN;
+      const port = appEnvSchema.APP_ENV === "local" ? ":3000" : "";
+      const protocol = appEnvSchema.APP_ENV === "local" ? "http" : "https";
+      const absoluteRedirectTo = `${protocol}://${baseUrl}${port}${redirectTo}`;
+      await signIn("resend", { email, redirectTo: absoluteRedirectTo });
+    },
+    {
+      params: data,
+      metricName: "action.auth.signIn",
     }
-    const baseUrl = appEnvSchema.NEXT_PUBLIC_APEX_DOMAIN;
-    const port = appEnvSchema.APP_ENV === "local" ? ":3000" : "";
-    const protocol = appEnvSchema.APP_ENV === "local" ? "http" : "https";
-    const absoluteRedirectTo = `${protocol}://${baseUrl}${port}${redirectTo}`;
-    await signIn("resend", { email, redirectTo: absoluteRedirectTo });
-  });
+  );
 }

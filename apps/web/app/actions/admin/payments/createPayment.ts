@@ -69,55 +69,62 @@ type CreatePaymentInput = z.infer<typeof createPaymentSchema>;
  * Create a new payment record for a tenant with SCD2 logic
  */
 export async function createPayment(input: CreatePaymentInput) {
-  return safeAction(async () => {
-    const maybeAdminSession = await getAdminSession();
-    if (maybeAdminSession instanceof AppError) {
-      redirect("/admin/login");
-    }
-
-    const db = knex();
-
-    // Validate input with Zod schema
-    let validatedInput: CreatePaymentInput;
-    try {
-      validatedInput = createPaymentSchema.parse(input);
-    } catch (error) {
-      if (error instanceof z.ZodError) {
-        return AppError.fromZod(error);
+  const maybeAdminSession = await getAdminSession();
+  return safeAction(
+    async () => {
+      if (maybeAdminSession instanceof AppError) {
+        redirect("/admin/login");
       }
-      throw error;
+
+      const db = knex();
+
+      // Validate input with Zod schema
+      let validatedInput: CreatePaymentInput;
+      try {
+        validatedInput = createPaymentSchema.parse(input);
+      } catch (error) {
+        if (error instanceof z.ZodError) {
+          return AppError.fromZod(error);
+        }
+        throw error;
+      }
+
+      const result = await db.transaction(async (trx) => {
+        const dao = initDao(trx);
+
+        const tenant = await dao.tenant.getTenantById(validatedInput.tenant_id);
+        if (!tenant) return AppError.notFound("Tenant not found");
+
+        const payment = await dao.tenant.createPayment(
+          {
+            tenant_id: validatedInput.tenant_id as TenantId,
+            plan: validatedInput.plan,
+            state: validatedInput.state,
+            subscription_id: validatedInput.subscription_id ?? null,
+            payment_provider: validatedInput.payment_provider ?? null,
+            billing_email: validatedInput.billing_email ?? null,
+            payment_status: validatedInput.payment_status ?? null,
+            current_period_start: dateStringToDate(validatedInput.current_period_start),
+            current_period_end: dateStringToDate(validatedInput.current_period_end),
+            canceled_at: dateStringToDate(validatedInput.canceled_at),
+            trial_end: dateStringToDate(validatedInput.trial_end),
+            valid_from: dateStringToDateOptional(validatedInput.valid_from),
+          },
+          trx
+        );
+
+        return payment;
+      });
+
+      if (result instanceof AppError) return result;
+      revalidatePath(`/admin`, "layout");
+      revalidatePath(`/admin/payments`);
+      return result;
+    },
+    {
+      params: input,
+      metricName: "action.admin.createPayment",
+      session: maybeAdminSession instanceof AppError ? null : maybeAdminSession,
     }
-
-    const result = await db.transaction(async (trx) => {
-      const dao = initDao(trx);
-
-      const tenant = await dao.tenant.getTenantById(validatedInput.tenant_id);
-      if (!tenant) return AppError.notFound("Tenant not found");
-
-      const payment = await dao.tenant.createPayment(
-        {
-          tenant_id: validatedInput.tenant_id as TenantId,
-          plan: validatedInput.plan,
-          state: validatedInput.state,
-          subscription_id: validatedInput.subscription_id ?? null,
-          payment_provider: validatedInput.payment_provider ?? null,
-          billing_email: validatedInput.billing_email ?? null,
-          payment_status: validatedInput.payment_status ?? null,
-          current_period_start: dateStringToDate(validatedInput.current_period_start),
-          current_period_end: dateStringToDate(validatedInput.current_period_end),
-          canceled_at: dateStringToDate(validatedInput.canceled_at),
-          trial_end: dateStringToDate(validatedInput.trial_end),
-          valid_from: dateStringToDateOptional(validatedInput.valid_from),
-        },
-        trx
-      );
-
-      return payment;
-    });
-
-    if (result instanceof AppError) return result;
-    revalidatePath(`/admin`, "layout");
-    revalidatePath(`/admin/payments`);
-    return result;
-  });
+  );
 }

@@ -21,37 +21,42 @@ const bugReportSchema = z.object({
  * @returns An object with `success: true` and a submission message on success; on error, an error object with an HTTP status is returned to the client.
  */
 export async function POST(req: NextRequest) {
-  const result = await safeAction(async () => {
-    // …rest of safeAction callback…
-    const body = await req.json();
-    const validatedData = bugReportSchema.parse(body);
+  const session = await auth();
+  const body = await req.json();
+  const result = await safeAction(
+    async () => {
+      const validatedData = bugReportSchema.parse(body);
 
-    const session = await auth();
+      // Send email alert
+      const alertService = getAlertService();
+      await alertService.sendBugReportAlert({
+        message: validatedData.message,
+        userId: session?.user.id,
+        userAgent: validatedData.userAgent,
+        url: validatedData.url,
+        metadata: validatedData.metadata,
+      });
 
-    // Send email alert
-    const alertService = getAlertService();
-    await alertService.sendBugReportAlert({
-      message: validatedData.message,
-      userId: session?.user.id,
-      userAgent: validatedData.userAgent,
-      url: validatedData.url,
-      metadata: validatedData.metadata,
-    });
+      // Log the bug report for record keeping
+      console.log("Bug report received:", {
+        message: validatedData.message,
+        userId: session?.user.id,
+        userAgent: validatedData.userAgent,
+        url: validatedData.url,
+        timestamp: new Date().toISOString(),
+      });
 
-    // Log the bug report for record keeping
-    console.log("Bug report received:", {
-      message: validatedData.message,
-      userId: session?.user.id,
-      userAgent: validatedData.userAgent,
-      url: validatedData.url,
-      timestamp: new Date().toISOString(),
-    });
-
-    return {
-      success: true,
-      message: "Bug report submitted successfully",
-    };
-  });
+      return {
+        success: true,
+        message: "Bug report submitted successfully",
+      };
+    },
+    {
+      params: body,
+      metricName: "api.bugReport",
+      session,
+    }
+  );
 
   if (isErr(result)) {
     return NextResponse.json(result.error, { status: result.error.status });

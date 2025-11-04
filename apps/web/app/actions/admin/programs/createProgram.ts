@@ -29,33 +29,40 @@ type CreateProgramInput = z.infer<typeof createProgramSchema>;
  * @returns The created `Program`, or an `AppError` when the tenant is not found or another error occurs
  */
 export async function createProgram(input: CreateProgramInput) {
-  return safeAction(async () => {
-    const maybeAdminSession = await getAdminSession();
-    if (maybeAdminSession instanceof AppError) {
-      redirect("/admin/login");
+  const maybeAdminSession = await getAdminSession();
+  return safeAction(
+    async () => {
+      if (maybeAdminSession instanceof AppError) {
+        redirect("/admin/login");
+      }
+      const db = knex();
+
+      const result = await db.transaction<Program | AppError>(async (trx) => {
+        const validatedInput = createProgramSchema.parse(input);
+        const dao = initDao(trx);
+
+        const tenant = await dao.tenant.getTenantById(validatedInput.tenantId);
+        if (!tenant) return AppError.notFound("Tenant not found");
+
+        const created = await dao.program.create(
+          {
+            name: validatedInput.name,
+            slug: validatedInput.slug,
+            tenant_id: tenant.id,
+          },
+          trx
+        );
+        return created;
+      });
+      if (result instanceof AppError) return result;
+      revalidatePath(`/admin`, "layout");
+      revalidatePath(`/admin/${result.tenant_id}/programs`);
+      return result;
+    },
+    {
+      params: input,
+      metricName: "action.admin.createProgram",
+      session: maybeAdminSession instanceof AppError ? null : maybeAdminSession,
     }
-    const db = knex();
-
-    const result = await db.transaction<Program | AppError>(async (trx) => {
-      const validatedInput = createProgramSchema.parse(input);
-      const dao = initDao(trx);
-
-      const tenant = await dao.tenant.getTenantById(validatedInput.tenantId);
-      if (!tenant) return AppError.notFound("Tenant not found");
-
-      const created = await dao.program.create(
-        {
-          name: validatedInput.name,
-          slug: validatedInput.slug,
-          tenant_id: tenant.id,
-        },
-        trx
-      );
-      return created;
-    });
-    if (result instanceof AppError) return result;
-    revalidatePath(`/admin`, "layout");
-    revalidatePath(`/admin/${result.tenant_id}/programs`);
-    return result;
-  });
+  );
 }

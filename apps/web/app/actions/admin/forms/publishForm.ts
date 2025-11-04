@@ -22,38 +22,45 @@ export interface PublishFormInput {
  * @throws {AppError} If the target form cannot be found
  */
 export async function publishForm(input: PublishFormInput) {
-  return safeAction(async () => {
-    const maybeAdminSession = await getAdminSession();
-    if (maybeAdminSession instanceof AppError) {
-      redirect("/admin/login");
-    }
-
-    // Validate input against the zod schema
-    publishFormSchema.safeParse(input);
-
-    const db = knex();
-    await db.transaction(async (trx) => {
-      const dao = initDao(trx);
-      const forms = await dao.form.getByTenantId(input.tenantId);
-      const toPublish = forms.find((f) => f.id === input.formId);
-      if (!toPublish) throw AppError.notFound("Form not found");
-
-      // Unpublish any other published form with same slug
-      const sameSlug = forms.filter((f) => f.slug === toPublish.slug && f.id !== toPublish.id);
-      const publishedSameSlug = sameSlug.filter((f) => f.state === "published");
-      if (publishedSameSlug.length > 0) {
-        await dao.form.updateStateForIds(
-          publishedSameSlug.map((f) => f.id),
-          "draft",
-          trx
-        );
+  const maybeAdminSession = await getAdminSession();
+  return safeAction(
+    async () => {
+      if (maybeAdminSession instanceof AppError) {
+        redirect("/admin/login");
       }
 
-      // Publish target form
-      await dao.form.updateState(toPublish.id, "published", trx);
-    });
+      // Validate input against the zod schema
+      publishFormSchema.safeParse(input);
 
-    revalidatePath("/admin/forms", "page");
-    return { ok: true };
-  });
+      const db = knex();
+      await db.transaction(async (trx) => {
+        const dao = initDao(trx);
+        const forms = await dao.form.getByTenantId(input.tenantId);
+        const toPublish = forms.find((f) => f.id === input.formId);
+        if (!toPublish) throw AppError.notFound("Form not found");
+
+        // Unpublish any other published form with same slug
+        const sameSlug = forms.filter((f) => f.slug === toPublish.slug && f.id !== toPublish.id);
+        const publishedSameSlug = sameSlug.filter((f) => f.state === "published");
+        if (publishedSameSlug.length > 0) {
+          await dao.form.updateStateForIds(
+            publishedSameSlug.map((f) => f.id),
+            "draft",
+            trx
+          );
+        }
+
+        // Publish target form
+        await dao.form.updateState(toPublish.id, "published", trx);
+      });
+
+      revalidatePath("/admin/forms", "page");
+      return { ok: true };
+    },
+    {
+      params: input as unknown as Record<string, unknown>,
+      metricName: "action.admin.publishForm",
+      session: maybeAdminSession instanceof AppError ? null : maybeAdminSession,
+    }
+  );
 }

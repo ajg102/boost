@@ -24,6 +24,7 @@ export const runtime = "nodejs";
  * @returns A Response with HTTP 201 on successful create/update; returns AppError responses for error cases (400 when no session, 404 when form, field, or journey session are not found).
  */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ formId: string }> }) {
+  const userSession = await auth();
   return safeApiRoute(
     req,
     async (req) => {
@@ -32,7 +33,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ for
       const dao = initDao(db);
 
       // Get user session from tenant-specific cookie
-      const userSession = await auth();
       if (!userSession) {
         return AppError.badRequest("No session found");
       }
@@ -94,7 +94,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ for
           created_at: db.fn.now(), // Update timestamp on conflict
         });
     },
-    { successStatus: 201, includeCorrelationId: true }
+    {
+      successStatus: 201,
+      includeCorrelationId: true,
+      metricName: "api.forms.field",
+      session: userSession,
+    }
   );
 }
 

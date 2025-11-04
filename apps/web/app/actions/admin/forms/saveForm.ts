@@ -228,42 +228,49 @@ export async function createForm(input: {
   title: string;
   description?: string | null;
 }) {
-  return safeAction(async () => {
-    const maybeAdminSession = await getAdminSession();
-    if (maybeAdminSession instanceof AppError) {
-      redirect("/admin/login");
+  const maybeAdminSession = await getAdminSession();
+  return safeAction(
+    async () => {
+      if (maybeAdminSession instanceof AppError) {
+        redirect("/admin/login");
+      }
+
+      const db = knex();
+      const dao = initDao(db);
+      const tenant = await dao.tenant.getTenantById(input.tenantId);
+      if (!tenant) throw AppError.notFound("Tenant not found");
+      const result = await db.transaction(async (trx) => {
+        const dao = initDao(trx);
+        const [created] = await trx<Form>("form")
+          .insert({
+            tenant_id: input.tenantId as TenantId,
+            slug: input.slug,
+            title: input.title,
+            description: input.description ?? null,
+            version: 1,
+            state: "draft",
+            schema_json: {},
+          })
+          .returning("*");
+
+        // Fetch questions (will be empty for new forms)
+        const questions = await dao.formFields.getByFormId(created.id);
+
+        return {
+          ...created,
+          questions,
+        } as FormWithQuestions;
+      });
+      revalidatePath(`/admin`, "layout");
+      revalidatePath(`/admin/${tenant.id}/forms`, "layout");
+      return result;
+    },
+    {
+      params: input,
+      metricName: "action.admin.createForm",
+      session: maybeAdminSession instanceof AppError ? null : maybeAdminSession,
     }
-
-    const db = knex();
-    const dao = initDao(db);
-    const tenant = await dao.tenant.getTenantById(input.tenantId);
-    if (!tenant) throw AppError.notFound("Tenant not found");
-    const result = await db.transaction(async (trx) => {
-      const dao = initDao(trx);
-      const [created] = await trx<Form>("form")
-        .insert({
-          tenant_id: input.tenantId as TenantId,
-          slug: input.slug,
-          title: input.title,
-          description: input.description ?? null,
-          version: 1,
-          state: "draft",
-          schema_json: {},
-        })
-        .returning("*");
-
-      // Fetch questions (will be empty for new forms)
-      const questions = await dao.formFields.getByFormId(created.id);
-
-      return {
-        ...created,
-        questions,
-      } as FormWithQuestions;
-    });
-    revalidatePath(`/admin`, "layout");
-    revalidatePath(`/admin/${tenant.id}/forms`, "layout");
-    return result;
-  });
+  );
 }
 
 /**
@@ -283,75 +290,82 @@ export async function createVersion(input: {
   slug: string;
   fromPreviousId?: string;
 }) {
-  return safeAction(async () => {
-    const maybeAdminSession = await getAdminSession();
-    if (maybeAdminSession instanceof AppError) {
-      redirect("/admin/login");
+  const maybeAdminSession = await getAdminSession();
+  return safeAction(
+    async () => {
+      if (maybeAdminSession instanceof AppError) {
+        redirect("/admin/login");
+      }
+
+      const db = knex();
+      const result = await db.transaction(async (trx) => {
+        const dao = initDao(trx);
+        const tenant = await dao.tenant.getTenantById(input.tenantId, trx);
+        if (!tenant) throw AppError.notFound("Tenant not found");
+        const allForms = await dao.form.getByTenantIdAndSlug(tenant.id, input.slug, trx);
+        if (allForms.length === 0) throw AppError.notFound("Form not found");
+        let previousForm = allForms.find((f) => f.state === "published");
+
+        if (input.fromPreviousId) {
+          previousForm = await dao.form.getById(input.fromPreviousId, trx);
+        }
+
+        if (!previousForm) throw AppError.notFound("Previous form not found");
+
+        const [created] = await trx<Form>("form")
+          .insert({
+            tenant_id: tenant.id as TenantId,
+            slug: input.slug,
+            title: previousForm?.title,
+            description: previousForm?.description ?? null,
+            version: allForms.length + 1,
+            state: "draft",
+            schema_json: input?.fromPreviousId ? previousForm?.schema_json : {},
+          })
+          .returning("*");
+
+        if (input?.fromPreviousId) {
+          const fields = await dao.formFields.getByFormId(input.fromPreviousId as FormId, trx);
+
+          // Track used question keys to prevent duplicates
+          const usedQuestionKeys = new Set<string>();
+
+          const formattedFields = fields.map((f, i) => {
+            const candidateKey = f.question_key ?? generateQuestionKey(f.label, i);
+            const finalQuestionKey = validateAndReserveQuestionKey(
+              candidateKey,
+              usedQuestionKeys,
+              () => generateQuestionKey(f.label, i)
+            );
+
+            return {
+              ...f,
+              id: v4() as FormFieldId,
+              question_key: finalQuestionKey,
+              form_id: created.id as FormId,
+            };
+          });
+          await trx<FormField>("form_field").insert(formattedFields);
+        }
+
+        // Fetch questions for the created form
+        const questions = await dao.formFields.getByFormId(created.id);
+
+        return {
+          ...created,
+          questions,
+        } as FormWithQuestions;
+      });
+
+      revalidatePath(`/admin/${input.tenantId}/forms/${input.slug}`, "layout");
+      return result;
+    },
+    {
+      params: input,
+      metricName: "action.admin.createVersion",
+      session: maybeAdminSession instanceof AppError ? null : maybeAdminSession,
     }
-
-    const db = knex();
-    const result = await db.transaction(async (trx) => {
-      const dao = initDao(trx);
-      const tenant = await dao.tenant.getTenantById(input.tenantId, trx);
-      if (!tenant) throw AppError.notFound("Tenant not found");
-      const allForms = await dao.form.getByTenantIdAndSlug(tenant.id, input.slug, trx);
-      if (allForms.length === 0) throw AppError.notFound("Form not found");
-      let previousForm = allForms.find((f) => f.state === "published");
-
-      if (input.fromPreviousId) {
-        previousForm = await dao.form.getById(input.fromPreviousId, trx);
-      }
-
-      if (!previousForm) throw AppError.notFound("Previous form not found");
-
-      const [created] = await trx<Form>("form")
-        .insert({
-          tenant_id: tenant.id as TenantId,
-          slug: input.slug,
-          title: previousForm?.title,
-          description: previousForm?.description ?? null,
-          version: allForms.length + 1,
-          state: "draft",
-          schema_json: input?.fromPreviousId ? previousForm?.schema_json : {},
-        })
-        .returning("*");
-
-      if (input?.fromPreviousId) {
-        const fields = await dao.formFields.getByFormId(input.fromPreviousId as FormId, trx);
-
-        // Track used question keys to prevent duplicates
-        const usedQuestionKeys = new Set<string>();
-
-        const formattedFields = fields.map((f, i) => {
-          const candidateKey = f.question_key ?? generateQuestionKey(f.label, i);
-          const finalQuestionKey = validateAndReserveQuestionKey(
-            candidateKey,
-            usedQuestionKeys,
-            () => generateQuestionKey(f.label, i)
-          );
-
-          return {
-            ...f,
-            id: v4() as FormFieldId,
-            question_key: finalQuestionKey,
-            form_id: created.id as FormId,
-          };
-        });
-        await trx<FormField>("form_field").insert(formattedFields);
-      }
-
-      // Fetch questions for the created form
-      const questions = await dao.formFields.getByFormId(created.id);
-
-      return {
-        ...created,
-        questions,
-      } as FormWithQuestions;
-    });
-
-    revalidatePath(`/admin/${input.tenantId}/forms/${input.slug}`, "layout");
-    return result;
-  });
+  );
 }
 
 /**
@@ -367,120 +381,127 @@ export async function createVersion(input: {
  * @throws AppError.badRequest if required input is missing (for example, `slug` when creating a new form).
  */
 export async function saveForm(input: SaveFormInput) {
-  return safeAction(async () => {
-    const maybeAdminSession = await getAdminSession();
-    if (maybeAdminSession instanceof AppError) {
-      redirect("/admin/login");
+  const maybeAdminSession = await getAdminSession();
+  return safeAction(
+    async () => {
+      if (maybeAdminSession instanceof AppError) {
+        redirect("/admin/login");
+      }
+
+      // Validate input against the new zod schema
+      saveFormSchema.safeParse(input);
+
+      const db = knex();
+
+      const result = await db.transaction(async (trx) => {
+        const dao = initDao(trx);
+
+        let baseForm: Form | undefined;
+
+        if (input.formId) {
+          baseForm = await dao.form.getById(input.formId, trx);
+          if (!baseForm) throw AppError.notFound("Form not found");
+
+          // Verify tenant ownership to prevent cross-tenant edits
+          if (baseForm.tenant_id !== input.tenantId) {
+            throw AppError.forbidden("Access denied: Form does not belong to the specified tenant");
+          }
+        }
+
+        // Determine target form to update or clone
+        let targetForm: Form;
+        if (!baseForm) {
+          if (!input.slug) throw AppError.badRequest("slug is required for new forms");
+          // New slug folder: create version 1 draft
+          const [created] = await trx<Form>("form")
+            .insert({
+              tenant_id: input.tenantId as TenantId,
+              slug: input.slug,
+              title: input.title,
+              description: input.description ?? null,
+              version: 1,
+              state: "draft",
+              schema_json: {},
+            })
+            .returning("*");
+          targetForm = created;
+        } else if (input.breakingChange) {
+          // Clone to new draft version +1
+          const [created] = await trx<Form>("form")
+            .insert({
+              tenant_id: baseForm.tenant_id as TenantId,
+              slug: baseForm.slug,
+              title: input.title ?? baseForm.title,
+              description: input.description ?? baseForm.description,
+              version: (baseForm.version || 0) + 1,
+              state: "draft",
+              schema_json: baseForm.schema_json,
+            })
+            .returning("*");
+          targetForm = created;
+        } else {
+          // Non-breaking: update in-place
+          const [updated] = await trx<Form>("form")
+            .where({ id: baseForm.id })
+            .update({ title: input.title, description: input.description ?? null })
+            .returning("*");
+          targetForm = updated;
+
+          // Smart update of form fields - preserve existing IDs and question_keys
+          await updateFormFields(trx, targetForm.id, input.questions);
+        }
+
+        // Insert questions for new forms and breaking changes
+        if (!input.formId || input.breakingChange) {
+          // Note: We always use sequential positions (0, 1, 2, 3...) for new forms
+          // The frontend ensures questions are in the correct order
+
+          // Track used question keys to prevent duplicates
+          const usedQuestionKeys = new Set<string>();
+
+          for (let i = 0; i < input.questions.length; i++) {
+            const q = input.questions[i];
+            const position = i; // Always use sequential positions to avoid gaps
+
+            const candidateKey = (q as any).question_key ?? generateQuestionKey(q.label, position);
+            const finalQuestionKey = validateAndReserveQuestionKey(
+              candidateKey,
+              usedQuestionKeys,
+              () => generateQuestionKey(q.label, position)
+            );
+
+            await dao.formFields.create(
+              {
+                form_id: targetForm.id,
+                position, // Use sequential position
+                type: q.type,
+                label: q.label,
+                placeholder: (q as any).placeholder ?? null,
+                required: q.required,
+                options: (q as any).options ?? null,
+                question_key: finalQuestionKey,
+              },
+              trx
+            );
+          }
+        }
+
+        // Fetch the questions for the target form to return complete FormWithQuestions
+        const questions = await dao.formFields.getByFormId(targetForm.id);
+
+        return {
+          ...targetForm,
+          questions,
+        } as FormWithQuestions;
+      });
+
+      revalidatePath("/admin/forms", "page");
+      return result;
+    },
+    {
+      params: input as unknown as Record<string, unknown>,
+      metricName: "action.admin.saveForm",
+      session: maybeAdminSession instanceof AppError ? null : maybeAdminSession,
     }
-
-    // Validate input against the new zod schema
-    saveFormSchema.safeParse(input);
-
-    const db = knex();
-
-    const result = await db.transaction(async (trx) => {
-      const dao = initDao(trx);
-
-      let baseForm: Form | undefined;
-
-      if (input.formId) {
-        baseForm = await dao.form.getById(input.formId, trx);
-        if (!baseForm) throw AppError.notFound("Form not found");
-
-        // Verify tenant ownership to prevent cross-tenant edits
-        if (baseForm.tenant_id !== input.tenantId) {
-          throw AppError.forbidden("Access denied: Form does not belong to the specified tenant");
-        }
-      }
-
-      // Determine target form to update or clone
-      let targetForm: Form;
-      if (!baseForm) {
-        if (!input.slug) throw AppError.badRequest("slug is required for new forms");
-        // New slug folder: create version 1 draft
-        const [created] = await trx<Form>("form")
-          .insert({
-            tenant_id: input.tenantId as TenantId,
-            slug: input.slug,
-            title: input.title,
-            description: input.description ?? null,
-            version: 1,
-            state: "draft",
-            schema_json: {},
-          })
-          .returning("*");
-        targetForm = created;
-      } else if (input.breakingChange) {
-        // Clone to new draft version +1
-        const [created] = await trx<Form>("form")
-          .insert({
-            tenant_id: baseForm.tenant_id as TenantId,
-            slug: baseForm.slug,
-            title: input.title ?? baseForm.title,
-            description: input.description ?? baseForm.description,
-            version: (baseForm.version || 0) + 1,
-            state: "draft",
-            schema_json: baseForm.schema_json,
-          })
-          .returning("*");
-        targetForm = created;
-      } else {
-        // Non-breaking: update in-place
-        const [updated] = await trx<Form>("form")
-          .where({ id: baseForm.id })
-          .update({ title: input.title, description: input.description ?? null })
-          .returning("*");
-        targetForm = updated;
-
-        // Smart update of form fields - preserve existing IDs and question_keys
-        await updateFormFields(trx, targetForm.id, input.questions);
-      }
-
-      // Insert questions for new forms and breaking changes
-      if (!input.formId || input.breakingChange) {
-        // Note: We always use sequential positions (0, 1, 2, 3...) for new forms
-        // The frontend ensures questions are in the correct order
-
-        // Track used question keys to prevent duplicates
-        const usedQuestionKeys = new Set<string>();
-
-        for (let i = 0; i < input.questions.length; i++) {
-          const q = input.questions[i];
-          const position = i; // Always use sequential positions to avoid gaps
-
-          const candidateKey = (q as any).question_key ?? generateQuestionKey(q.label, position);
-          const finalQuestionKey = validateAndReserveQuestionKey(
-            candidateKey,
-            usedQuestionKeys,
-            () => generateQuestionKey(q.label, position)
-          );
-
-          await dao.formFields.create(
-            {
-              form_id: targetForm.id,
-              position, // Use sequential position
-              type: q.type,
-              label: q.label,
-              placeholder: (q as any).placeholder ?? null,
-              required: q.required,
-              options: (q as any).options ?? null,
-              question_key: finalQuestionKey,
-            },
-            trx
-          );
-        }
-      }
-
-      // Fetch the questions for the target form to return complete FormWithQuestions
-      const questions = await dao.formFields.getByFormId(targetForm.id);
-
-      return {
-        ...targetForm,
-        questions,
-      } as FormWithQuestions;
-    });
-
-    revalidatePath("/admin/forms", "page");
-    return result;
-  });
+  );
 }

@@ -29,71 +29,78 @@ export async function startJourney(input: {
   tenantId: string;
   tenantSlug: string;
 }) {
-  return safeAction(async () => {
-    const session = await auth();
-    const { entryFormId, newJourney, tenantId, tenantSlug } = schema.parse(input);
-    if (!session || session.user.isAnonymous) {
-      const baseUrl = appEnvSchema.NEXT_PUBLIC_APEX_DOMAIN;
-      const port = appEnvSchema.APP_ENV === "local" ? ":3000" : "";
-      const protocol = appEnvSchema.APP_ENV === "local" ? "http" : "https";
-      const returnUrl = `${protocol}://${tenantSlug}.${baseUrl}${port}/intake`;
-      const url = new URL(`${protocol}://${baseUrl}${port}/auth/create-account`);
-      url.searchParams.set("returnUrl", returnUrl);
-      redirect(url.toString());
-    }
-
-    const db = knex();
-
-    // Use transaction to ensure atomicity and avoid race conditions
-    return db.transaction(async (trx) => {
-      const dao = initDao(trx);
-      // Verify the form exists and belongs to the session's tenant
-      const form = await dao.form.getById(entryFormId, trx);
-
-      if (!form || form.tenant_id !== tenantId) {
-        return AppError.notFound("Form not found or access denied");
+  const session = await auth();
+  return safeAction(
+    async () => {
+      const { entryFormId, newJourney, tenantId, tenantSlug } = schema.parse(input);
+      if (!session || session.user.isAnonymous) {
+        const baseUrl = appEnvSchema.NEXT_PUBLIC_APEX_DOMAIN;
+        const port = appEnvSchema.APP_ENV === "local" ? ":3000" : "";
+        const protocol = appEnvSchema.APP_ENV === "local" ? "http" : "https";
+        const returnUrl = `${protocol}://${tenantSlug}.${baseUrl}${port}/intake`;
+        const url = new URL(`${protocol}://${baseUrl}${port}/auth/create-account`);
+        url.searchParams.set("returnUrl", returnUrl);
+        redirect(url.toString());
       }
 
-      if (form.state !== "published") {
-        return AppError.badRequest("Cannot start journey with archived form");
-      }
+      const db = knex();
 
-      // Use upsert to create or get existing active journey session
-      // This prevents race conditions where multiple concurrent requests
-      // could create duplicate active sessions
-      const journey = await dao.journeySession.upsertActiveSession(
-        {
-          user_id: session.user.id as UserId,
-          tenant_id: form.tenant_id as TenantId,
-          entry_form_id: entryFormId as FormId,
-        },
-        trx
-      );
+      // Use transaction to ensure atomicity and avoid race conditions
+      return db.transaction(async (trx) => {
+        const dao = initDao(trx);
+        // Verify the form exists and belongs to the session's tenant
+        const form = await dao.form.getById(entryFormId, trx);
 
-      // Check if this is a new journey or existing one
-      // We can determine this by checking if the journey was just created
-      // (started_at is very recent) or if newJourney flag is set
+        if (!form || form.tenant_id !== tenantId) {
+          return AppError.notFound("Form not found or access denied");
+        }
 
-      const isNewJourney =
-        newJourney ||
-        (journey.started_at &&
-          new Date().getTime() - new Date(journey.started_at).getTime() < 1000); // Within 1 second
+        if (form.state !== "published") {
+          return AppError.badRequest("Cannot start journey with archived form");
+        }
 
-      if (!isNewJourney) {
-        // TODO: Return the journey session and answers
+        // Use upsert to create or get existing active journey session
+        // This prevents race conditions where multiple concurrent requests
+        // could create duplicate active sessions
+        const journey = await dao.journeySession.upsertActiveSession(
+          {
+            user_id: session.user.id as UserId,
+            tenant_id: form.tenant_id as TenantId,
+            entry_form_id: entryFormId as FormId,
+          },
+          trx
+        );
+
+        // Check if this is a new journey or existing one
+        // We can determine this by checking if the journey was just created
+        // (started_at is very recent) or if newJourney flag is set
+
+        const isNewJourney =
+          newJourney ||
+          (journey.started_at &&
+            new Date().getTime() - new Date(journey.started_at).getTime() < 1000); // Within 1 second
+
+        if (!isNewJourney) {
+          // TODO: Return the journey session and answers
+          return {
+            journey_session: journey,
+
+            answers: {},
+            isNewJourney: false,
+          };
+        }
+
         return {
           journey_session: journey,
-
           answers: {},
-          isNewJourney: false,
+          isNewJourney: true,
         };
-      }
-
-      return {
-        journey_session: journey,
-        answers: {},
-        isNewJourney: true,
-      };
-    });
-  });
+      });
+    },
+    {
+      params: input,
+      metricName: "action.journey.startJourney",
+      session,
+    }
+  );
 }
