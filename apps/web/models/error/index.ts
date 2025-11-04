@@ -481,17 +481,20 @@ export async function safeAction<T>(
       meta: { ...baseOptions.meta, startedAt: new Date(startedAt) },
     });
   } catch (e) {
-    // Allow Next.js control-flow errors to bubble (redirect/notFound)
-    await handleNextRedirect(e);
-    // Fallback: detect by digest prefix when helpers are unavailable
-    if (
-      e &&
-      typeof e === "object" &&
-      typeof (e as any).digest === "string" &&
-      (((e as any).digest as string).startsWith("NEXT_REDIRECT") ||
-        ((e as any).digest as string).startsWith("NEXT_NOT_FOUND"))
-    ) {
-      throw e;
+    // Check if this is a Next.js control-flow error (redirect/notFound)
+    const { isRedirect, error } = await handleNextRedirect(e);
+
+    if (isRedirect) {
+      // Emit metrics before rethrowing redirect
+      const durationMs = Date.now() - startedAt;
+      finalizeOk(null, {
+        ...baseOptions,
+        metricName: baseOptions.metricName + ".redirect",
+        durationMs,
+        meta: { ...baseOptions.meta, startedAt: new Date(startedAt) },
+      });
+      // Allow Next.js control-flow errors to bubble (redirect/notFound)
+      throw error;
     }
 
     let appErr = fromUnknown(e).withCorrelationId(correlationId);
@@ -619,17 +622,20 @@ export async function safeApiRoute<T>(
       },
     });
   } catch (e) {
-    // Allow Next.js control-flow errors to bubble (redirect/notFound)
-    await handleNextRedirect(e);
-    // Fallback: detect by digest prefix when helpers are unavailable
-    if (
-      e &&
-      typeof e === "object" &&
-      typeof (e as any).digest === "string" &&
-      (((e as any).digest as string).startsWith("NEXT_REDIRECT") ||
-        ((e as any).digest as string).startsWith("NEXT_NOT_FOUND"))
-    ) {
-      throw e;
+    // Check if this is a Next.js control-flow error (redirect/notFound)
+    const { isRedirect, error } = await handleNextRedirect(e);
+
+    if (isRedirect) {
+      // Emit metrics before rethrowing redirect
+      const durationMs = Date.now() - startedAt;
+      finalizeOk(null, {
+        ...baseOptions,
+        metricName: baseOptions.metricName + ".redirect",
+        durationMs,
+        meta: { ...baseOptions.meta, startedAt: new Date(startedAt) },
+      });
+      // Allow Next.js control-flow errors to bubble (redirect/notFound)
+      throw error;
     }
 
     let appErr = fromUnknown(e).withCorrelationId(correlationId);

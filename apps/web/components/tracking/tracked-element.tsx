@@ -17,6 +17,7 @@ interface TrackedElementProps extends ClickTrackingProps {
   className?: string;
   onClick?: (event: MouseEvent) => void;
   tenantId?: string; // Optional tenant id for tenant-specific tracking
+  programId?: string; // Optional program id for program-specific tracking
   userId?: string; // Optional user ID override
   sessionId?: string; // Optional user session ID override
   [key: string]: any;
@@ -57,6 +58,7 @@ export const TrackedElement = forwardRef<HTMLElement, TrackedElementProps>(
       onClick,
       className,
       tenantId,
+      programId,
       userId,
       sessionId,
       ...props
@@ -81,8 +83,9 @@ export const TrackedElement = forwardRef<HTMLElement, TrackedElementProps>(
             element_text:
               elementText || elementRef.current.textContent?.trim().substring(0, 100) || null,
             url: url || (elementRef.current as HTMLAnchorElement).href || null,
-            // Add tenant slug if provided as prop
+            // Add tenant id if provided as prop
             ...(tenantId && { tenant_id: tenantId }),
+            ...(programId && { program_id: programId }),
             // Add user session ID if provided as prop
             ...(userId && { user_id: userId }),
             ...(sessionId && { session_id: sessionId }),

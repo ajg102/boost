@@ -6,6 +6,7 @@ export interface TrackingEvent {
   session_id?: string | null;
   user_id?: string | null;
   tenant_id?: string | null;
+  program_id?: string | null;
   name: string;
   props?: Record<string, any>;
   props_json?: Record<string, any>;
@@ -38,6 +39,8 @@ export interface TrackingConfig {
   userId?: string | null;
   /** Default tenant ID */
   tenantId?: string | null;
+  /** Default program ID */
+  programId?: string | null;
   /** Whether to enable optimistic sending */
   optimistic?: boolean;
   /** Retry configuration */
