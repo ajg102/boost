@@ -29,90 +29,98 @@ type CreateAccountFormData = z.infer<typeof createAccountSchema>;
  * @returns On success, an object with `success: true`, the `user` record, and a human-facing `message`; on failure, an `AppError` describing the issue (e.g., unauthorized, conflict, forbidden, or internal)
  */
 export async function signUp(input: CreateAccountFormData) {
-  return safeAction(async () => {
-    const validatedInput = createAccountSchema.parse(input);
-    const session = await auth();
-    if (!session) {
-      return AppError.unauthorized();
-    }
+  const session = await auth();
+  return safeAction(
+    async () => {
+      const validatedInput = createAccountSchema.parse(input);
 
-    const { email, firstName, lastName } = validatedInput;
-    const fullName = `${firstName} ${lastName}`;
-    const db = knex();
-    // Handle anonymous user signup (happy path)
-    if (session.user.isAnonymous) {
-      // Check if email already exists
-      const existingUser = await db("user")
-        .where("email", email)
-        .where("is_anonymous", false)
-        .first();
-
-      if (existingUser) {
-        return AppError.conflict("Unable to create account. Please try signing in instead.", {
-          safeMessage: "Unable to create account. Please try signing in instead.",
-          details: { email },
-        });
+      if (!session) {
+        return AppError.unauthorized();
       }
 
-      // Update the anonymous user to become a verified user
-      const [updatedUser] = await db("user")
-        .where("id", session.user.id)
-        .update({
-          email,
-          first_name: firstName,
-          last_name: lastName,
-          name: fullName,
-          is_anonymous: false,
-          updated_at: db.fn.now(),
-        })
-        .returning("*");
+      const { email, firstName, lastName } = validatedInput;
+      const fullName = `${firstName} ${lastName}`;
+      const db = knex();
+      // Handle anonymous user signup (happy path)
+      if (session.user.isAnonymous) {
+        // Check if email already exists
+        const existingUser = await db("user")
+          .where("email", email)
+          .where("is_anonymous", false)
+          .first();
 
-      return {
-        success: true,
-        user: updatedUser,
-        message: "Account created successfully!",
-      };
-    }
+        if (existingUser) {
+          return AppError.conflict("Unable to create account. Please try signing in instead.", {
+            safeMessage: "Unable to create account. Please try signing in instead.",
+            details: { email },
+          });
+        }
 
-    // Handle verified user attempting to sign up again
-    if (!session.user.isAnonymous) {
-      // Fetch the full user data to access first_name and last_name
-      const currentUser = await db("user").where("id", session.user.id).first();
+        // Update the anonymous user to become a verified user
+        const [updatedUser] = await db("user")
+          .where("id", session.user.id)
+          .update({
+            email,
+            first_name: firstName,
+            last_name: lastName,
+            name: fullName,
+            is_anonymous: false,
+            updated_at: db.fn.now(),
+          })
+          .returning("*");
 
-      if (!currentUser) {
-        return AppError.unauthorized("User not found");
-      }
-
-      // Check if they're trying to use the same email and name
-      if (
-        currentUser.email === email &&
-        currentUser.first_name === firstName &&
-        currentUser.last_name === lastName
-      ) {
         return {
           success: true,
-          user: currentUser,
-          message: "You already have an account with these details.",
+          user: updatedUser,
+          message: "Account created successfully!",
         };
       }
 
-      // Different email or name - potential security concern
-      return AppError.forbidden(
-        "You already have an account. If you need to update your information, please contact support.",
-        {
-          safeMessage:
-            "You already have an account. If you need to update your information, please contact support.",
-          details: {
-            currentEmail: currentUser.email,
-            attemptedEmail: email,
-            currentName: `${currentUser.first_name} ${currentUser.last_name}`,
-            attemptedName: fullName,
-          },
-        }
-      );
-    }
+      // Handle verified user attempting to sign up again
+      if (!session.user.isAnonymous) {
+        // Fetch the full user data to access first_name and last_name
+        const currentUser = await db("user").where("id", session.user.id).first();
 
-    // This should never happen given the constraints above
-    return AppError.internal("Unexpected error during signup");
-  });
+        if (!currentUser) {
+          return AppError.unauthorized("User not found");
+        }
+
+        // Check if they're trying to use the same email and name
+        if (
+          currentUser.email === email &&
+          currentUser.first_name === firstName &&
+          currentUser.last_name === lastName
+        ) {
+          return {
+            success: true,
+            user: currentUser,
+            message: "You already have an account with these details.",
+          };
+        }
+
+        // Different email or name - potential security concern
+        return AppError.forbidden(
+          "You already have an account. If you need to update your information, please contact support.",
+          {
+            safeMessage:
+              "You already have an account. If you need to update your information, please contact support.",
+            details: {
+              currentEmail: currentUser.email,
+              attemptedEmail: email,
+              currentName: `${currentUser.first_name} ${currentUser.last_name}`,
+              attemptedName: fullName,
+            },
+          }
+        );
+      }
+
+      // This should never happen given the constraints above
+      return AppError.internal("Unexpected error during signup");
+    },
+    {
+      params: input,
+      metricName: "action.auth.signUp",
+      session,
+    }
+  );
 }
