@@ -53,6 +53,18 @@ export function FormField({ field }: FormFieldProps) {
           if (field.type === "boolean") {
             return value === true || `${field.label} is required`;
           }
+          if (field.type === "select") {
+            // Check if "Other" is selected but no text provided
+            if (value && typeof value === "object" && value !== null && "other" in value) {
+              const otherText = (value as { other: string }).other?.trim() || "";
+              return otherText.length > 0 || `${field.label} is required`;
+            }
+            // Check if no value is selected
+            return (
+              (value !== null && value !== undefined && value !== "") ||
+              `${field.label} is required`
+            );
+          }
           return true;
         },
       }}
@@ -88,21 +100,71 @@ function renderFieldByType(field: DbFormField, formField: any) {
     case "textarea":
       return <Textarea placeholder={field.placeholder} className="min-h-[100px]" {...formField} />;
 
-    case "select":
+    case "select": {
+      const otherOptionValue = field.options?.find((option) => {
+        const lower = option.toLowerCase();
+        return lower.includes("other") && lower.includes("specify");
+      });
+
+      // Determine if "Other" is currently selected
+      const currentValue = formField.value;
+      const isOtherSelected =
+        typeof currentValue === "object" && currentValue !== null && "other" in currentValue
+          ? true
+          : currentValue === otherOptionValue;
+
+      // Get the display value for the select
+      const selectDisplayValue =
+        isOtherSelected &&
+        typeof currentValue === "object" &&
+        currentValue !== null &&
+        "other" in currentValue
+          ? otherOptionValue
+          : typeof currentValue === "string"
+          ? currentValue
+          : "";
+
       return (
-        <Select value={formField.value} onValueChange={formField.onChange}>
-          <SelectTrigger className="w-full">
-            <SelectValue placeholder={field.placeholder} />
-          </SelectTrigger>
-          <SelectContent>
-            {field.options?.map((option) => (
-              <SelectItem key={option} value={option}>
-                {option}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <div className="space-y-3">
+          <Select
+            value={selectDisplayValue}
+            onValueChange={(value) => {
+              if (value === otherOptionValue) {
+                // When "Other" is selected, initialize with empty other text
+                formField.onChange({ other: "" });
+              } else {
+                // When a regular option is selected, store as string
+                formField.onChange(value);
+              }
+            }}
+          >
+            <SelectTrigger className="w-full">
+              <SelectValue placeholder={field.placeholder} />
+            </SelectTrigger>
+            <SelectContent>
+              {field.options?.map((option) => (
+                <SelectItem key={option} value={option}>
+                  {option}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {otherOptionValue && isOtherSelected && (
+            <Input
+              placeholder="Please specify"
+              value={
+                typeof currentValue === "object" && currentValue !== null && "other" in currentValue
+                  ? (currentValue as { other: string }).other || ""
+                  : ""
+              }
+              onChange={(e) => {
+                formField.onChange({ other: e.target.value });
+              }}
+            />
+          )}
+        </div>
       );
+    }
 
     case "multiselect":
     case "checkbox":
