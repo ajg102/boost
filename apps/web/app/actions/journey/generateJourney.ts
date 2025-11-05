@@ -63,7 +63,7 @@ export async function generateJourney(input: z.infer<typeof schema>) {
       };
       const scrubbedAnswers = scrubFormAnswers(formAnswers, piiPrefs);
 
-      const inputSnapshot = { prefs, programs, answers: scrubbedAnswers };
+      const inputSnapshot = { prefs, programs, answers: formAnswers };
       const hash = hashInput(inputSnapshot);
 
       const attrs = attrsSchema.safeParse(journeySession.attrs_json);

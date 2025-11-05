@@ -1,3 +1,4 @@
+import removePII from "@coffeeandfun/remove-pii";
 import { Session } from "next-auth";
 import { NextRequest } from "next/server";
 import { v4 } from "uuid";
@@ -451,13 +452,18 @@ export async function safeAction<T>(
 
   const correlationId = v4();
 
+  // Sanitize params for metrics only (not included in client response)
+  const params = removePII(JSON.stringify(options?.params ?? {}));
+  const sanitizedParams = JSON.parse(params);
+
   const baseOptions = {
     emitMetric: emitMetric,
     tags: { ...(options?.tags ?? {}), correlationId },
     session: options?.session,
     metricName: options?.metricName ? `${options.metricName}` : "action",
     correlationId,
-    meta: { ...(options?.params ?? {}) },
+    meta: {},
+    sanitizedParams,
   };
 
   try {
@@ -630,7 +636,7 @@ export async function safeApiRoute<T>(
         ...baseOptions,
         metricName: baseOptions.metricName + ".redirect",
         durationMs,
-        meta: { ...baseOptions.meta, startedAt: new Date(startedAt) },
+        meta: { startedAt: new Date(startedAt) },
       });
       // Allow Next.js control-flow errors to bubble (redirect/notFound)
       throw error;

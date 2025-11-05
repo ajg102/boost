@@ -1,6 +1,5 @@
 import { ProgramId, TenantId } from "@boost/types";
 import { toClientError } from ".";
-import { buildSafeMetricsProps } from "./sanitize-metrics";
 import { Err, FinalizeResponseOptions, InternalError } from "./types";
 
 const DEFAULT_TENANT_ID = "00000000-0000-0000-0000-000000000000" as TenantId;
@@ -47,20 +46,28 @@ export function finalizeErr(e: InternalError, options?: FinalizeResponseOptions)
       (options.meta?.programId as ProgramId | undefined) ??
       null;
 
-    options
-      .emitMetric({
+    try {
+      const emitPromise = options.emitMetric({
         name: options.metricName,
-        props: buildSafeMetricsProps(options.tags, options.meta, options.durationMs),
+        props: {
+          ...options.tags,
+          ...options.meta,
+          ...(options.sanitizedParams ?? {}),
+          durationMs: options.durationMs,
+        },
         program_id: programId,
         user_id: options.session?.user?.id ?? null,
         correlation_id: options.correlationId,
         request_id: options.correlationId,
         tenant_id: tenantId,
         ts: options.meta?.startedAt ?? new Date(),
-      })
-      .catch((e) => {
+      });
+      void emitPromise.catch((e) => {
         console.error("Failed to emit metric:", e);
       });
+    } catch (e) {
+      console.error("Failed to emit metric:", e);
+    }
   }
 
   const logger = require("@boost/logger").logger;

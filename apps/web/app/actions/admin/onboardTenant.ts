@@ -87,6 +87,15 @@ export async function onboardTenant(
           trx
         );
 
+        await dao.tenant.createPayment(
+          {
+            tenant_id: tenant.id,
+            plan: validatedInput.plan,
+            state: validatedInput.state,
+          },
+          trx
+        );
+
         // 2. Create default tenant brand
         const tenantBrand = await dao.tenantBrand.create(
           {

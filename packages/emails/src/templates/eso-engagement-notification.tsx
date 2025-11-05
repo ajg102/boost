@@ -149,7 +149,8 @@ export const ESOEngagementNotification = ({
                   <strong>Founder:</strong> {submitterName}
                 </Text>
                 <Text className="text-base text-foreground mb-1">
-                  <strong>Email:</strong> <Link href={`mailto:${submitterEmail}`}>{submitterEmail}</Link>
+                  <strong>Email:</strong>{" "}
+                  <Link href={`mailto:${submitterEmail}`}>{submitterEmail}</Link>
                 </Text>
                 <Text className="text-base text-foreground mb-0">
                   <strong>Submitted:</strong> {submissionDate}
@@ -176,7 +177,11 @@ export const ESOEngagementNotification = ({
 
           <Section className="text-center mb-8">
             <Button
-              href={`mailto:${submitterEmail}?subject=Re: Your ESO Engagement Request&body=Hi ${submitterName},%0D%0A%0D%0AThank you for your interest in our programs. I'd love to connect with you to discuss how we can support your entrepreneurial journey.%0D%0A%0D%0ABest regards,`}
+              href={`mailto:${submitterEmail}?subject=${encodeURIComponent(
+                "Re: Your ESO Engagement Request"
+              )}&body=${encodeURIComponent(
+                `Hi ${submitterName},\r\n\r\nThank you for your interest in our programs. I'd love to connect with you to discuss how we can support your entrepreneurial journey.\r\n\r\nBest regards,`
+              )}`}
               className="bg-success hover:bg-success/90 text-white px-6 py-3 rounded-lg font-medium"
             >
               📧 Reply to Founder
@@ -206,13 +211,17 @@ export const ESOEngagementNotification = ({
               {milestones.map((milestone, index) => (
                 <li key={index} className="flex items-start">
                   <span
-                    className={`mr-2 font-bold ${milestone.completed ? "text-success" : "text-gray-400"}`}
+                    className={`mr-2 font-bold ${
+                      milestone.completed ? "text-success" : "text-gray-400"
+                    }`}
                   >
                     {milestone.completed ? "✓" : "○"}
                   </span>
                   <div>
                     <span
-                      className={`font-medium ${milestone.completed ? "text-success" : "text-foreground"}`}
+                      className={`font-medium ${
+                        milestone.completed ? "text-success" : "text-foreground"
+                      }`}
                     >
                       {milestone.title}
                     </span>

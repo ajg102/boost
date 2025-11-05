@@ -83,4 +83,6 @@ export type FinalizeResponseOptions = {
   tags?: Record<string, string | number | boolean | null | undefined>;
   durationMs?: number;
   session?: Session | null;
+  /** Sanitized params for metrics only (not included in client response) */
+  sanitizedParams?: Record<string, unknown>;
 };
