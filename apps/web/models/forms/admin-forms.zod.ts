@@ -43,24 +43,25 @@ const commonFormFields = {
   breakingChange: z.boolean(),
 };
 
-// Schema for creating new forms - requires slug, excludes formId
+// Schema for creating new forms - requires slug, formId should not be present
 const createFormSchema = z.object({
-  tenantId: z.string(),
+  tenantId: z.uuid(),
   slug: z.string().min(1, "Slug is required"),
-  formId: z.undefined(), // Explicitly mark formId as undefined for create operations
   ...commonFormFields,
 });
 
 // Schema for updating existing forms - requires formId, makes slug optional
 const updateFormSchema = z.object({
-  tenantId: z.string(),
-  formId: z.string(),
+  tenantId: z.uuid(),
+  formId: z.uuid(),
   slug: z.string().min(1, "Slug is required").optional(),
   ...commonFormFields,
 });
 
 // Union schema that handles both create and update operations
-export const saveFormSchema = z.discriminatedUnion("formId", [createFormSchema, updateFormSchema]);
+// Using z.union() instead of z.discriminatedUnion() because formId can be missing/undefined
+// Order matters: updateFormSchema must come first since it's more specific (requires formId to be a string)
+export const saveFormSchema = z.union([updateFormSchema, createFormSchema]);
 
 export const publishFormSchema = z.object({
   tenantId: z.string(),

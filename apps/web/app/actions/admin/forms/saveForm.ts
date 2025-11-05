@@ -395,7 +395,8 @@ export async function saveForm(input: SaveFormInput) {
 
         let baseForm: Form | undefined;
 
-        if (validatedInput.formId) {
+        // Type guard: check if formId exists to narrow union type
+        if ("formId" in validatedInput && validatedInput.formId) {
           baseForm = await dao.form.getById(validatedInput.formId, trx);
           if (!baseForm) throw AppError.notFound("Form not found");
 
@@ -452,7 +453,7 @@ export async function saveForm(input: SaveFormInput) {
         }
 
         // Insert questions for new forms and breaking changes
-        if (!validatedInput.formId || validatedInput.breakingChange) {
+        if (!("formId" in validatedInput) || validatedInput.breakingChange) {
           // Note: We always use sequential positions (0, 1, 2, 3...) for new forms
           // The frontend ensures questions are in the correct order
 
@@ -463,7 +464,7 @@ export async function saveForm(input: SaveFormInput) {
             const q = validatedInput.questions[i];
             const position = i; // Always use sequential positions to avoid gaps
 
-            const candidateKey = (q as any).question_key ?? generateQuestionKey(q.label, position);
+            const candidateKey = q.question_key ?? generateQuestionKey(q.label, position);
             const finalQuestionKey = validateAndReserveQuestionKey(
               candidateKey,
               usedQuestionKeys,
@@ -476,9 +477,9 @@ export async function saveForm(input: SaveFormInput) {
                 position, // Use sequential position
                 type: q.type,
                 label: q.label,
-                placeholder: (q as any).placeholder ?? null,
+                placeholder: q.placeholder ?? null,
                 required: q.required,
-                options: (q as any).options ?? null,
+                options: q.options ?? null,
                 question_key: finalQuestionKey,
               },
               trx
