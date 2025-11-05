@@ -22,7 +22,12 @@ const bugReportSchema = z.object({
  */
 export async function POST(req: NextRequest) {
   const session = await auth();
-  const body = await req.json();
+  let body: Record<string, unknown>;
+  try {
+    body = await req.json();
+  } catch (error) {
+    return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
+  }
   const result = await safeAction(
     async () => {
       const validatedData = bugReportSchema.parse(body);

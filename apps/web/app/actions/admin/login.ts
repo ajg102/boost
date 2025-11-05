@@ -17,7 +17,9 @@ export async function loginAdmin(data: { email: string; password: string }) {
       await signIn("admin", { ...data, redirectTo: "/admin" });
     },
     {
-      params: data,
+      params: {
+        email: data.email,
+      },
       metricName: "action.admin.login",
       session,
     }

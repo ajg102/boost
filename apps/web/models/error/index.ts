@@ -413,7 +413,6 @@ export function fromUnknown(err: unknown, init?: Omit<AppErrorInit, "code" | "me
 // =====================================
 
 type SafeActionOptions = {
-  emitMetric?: MetricEmitter;
   logger?: ServerLogger;
   includeCorrelationId?: boolean;
   onError?: (e: InternalError) => void;
@@ -424,7 +423,6 @@ type SafeActionOptions = {
 };
 
 type SafeApiRouteOptions = {
-  emitMetric?: MetricEmitter;
   logger?: ServerLogger;
   includeCorrelationId?: boolean;
   onError?: (e: InternalError) => void;

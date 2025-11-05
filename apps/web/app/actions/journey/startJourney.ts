@@ -1,10 +1,12 @@
 "use server";
 
 import { appEnvSchema } from "@boost/config/web";
-import { FormId, initDao, knex, TenantId, UserId } from "@boost/db";
+import { initDao, knex } from "@boost/db";
+import { FormId, TenantId, UserId } from "@boost/types";
 import { auth } from "auth";
 import { AppError, safeAction } from "models/error";
 import { redirect } from "next/navigation";
+import formatAnswer from "services/forms/format-answer";
 import * as z from "zod";
 
 const schema = z.object({
@@ -81,11 +83,18 @@ export async function startJourney(input: {
             new Date().getTime() - new Date(journey.started_at).getTime() < 1000); // Within 1 second
 
         if (!isNewJourney) {
-          // TODO: Return the journey session and answers
+          const answers: Record<string, unknown> = {};
+
+          const data = await db("form_answer")
+            .where("journey_session_id", journey.id)
+            .where("tenant_id", form.tenant_id)
+            .where("form_id", form.id)
+            .select("*");
+
+          data.forEach((answer) => formatAnswer(answer, answers));
           return {
             journey_session: journey,
-
-            answers: {},
+            answers,
             isNewJourney: false,
           };
         }

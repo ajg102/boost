@@ -17,9 +17,18 @@ const updateProgram = async (input: ProgramSchema) => {
       const parsedInput = programSchema.parse(input);
 
       let agentConfig: any;
-      try {
-        agentConfig = JSON.parse(parsedInput.agent_config_json as string) ?? {};
-      } catch {
+      const configValue = parsedInput.agent_config_json;
+
+      if (typeof configValue === "string") {
+        try {
+          agentConfig = JSON.parse(configValue) ?? {};
+        } catch {
+          agentConfig = {};
+        }
+      } else if (configValue !== null && typeof configValue === "object") {
+        // Create a shallow copy to avoid mutating the original input
+        agentConfig = { ...configValue };
+      } else {
         agentConfig = {};
       }
 
