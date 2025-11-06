@@ -265,6 +265,7 @@ export class AppStack extends Stack {
     new events.Rule(this, `PlanExpirationSchedule-${stage}`, {
       description: `Daily plan expiration notifications for ${stage}`,
       schedule: events.Schedule.cron({ minute: "0", hour: "13" }),
+      enabled: stage !== "dev",
       targets: [
         new targets.LambdaFunction(scheduledTasksFunction, {
           event: events.RuleTargetInput.fromObject({ task: "PLAN_EXPIRATION" }),
@@ -285,6 +286,7 @@ export class AppStack extends Stack {
     new events.Rule(this, `WeeklySummarySchedule-${stage}`, {
       description: `Weekly tenant activity summary for ${stage}`,
       schedule: events.Schedule.cron({ weekDay: "MON", hour: "12", minute: "0" }),
+      enabled: stage === "prod",
       targets: [
         new targets.LambdaFunction(scheduledTasksFunction, {
           event: events.RuleTargetInput.fromObject({ task: "WEEKLY_ACTIVITY_SUMMARY" }),
@@ -420,7 +422,7 @@ function handler(event) {
               ASSETS_BUCKET_NAME: assetsBucket.bucketName,
               RATE_LIMIT_TABLE_NAME: "boost-global-rate-limit",
               DISABLE_ENGAGEMENT_NOTIFICATIONS: "false",
-              LOG_LEVEL: process.env.LOG_LEVEL ?? (stage === "prod" ? "info" : "debug"),
+              LOG_LEVEL: process.env.LOG_LEVEL ?? (stage === "dev" ? "debug" : "info"),
               SNS_ALERT_TOPIC_ARN: Fn.importValue(`AlertTopicArn-${stage}`),
               AUTH_TRUST_HOST: "1",
               AUTH_URL: `https://${apexForEnv}`,

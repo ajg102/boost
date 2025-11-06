@@ -148,7 +148,7 @@ async function updateFormFields(
           type: newQ.type,
           label: newQ.label,
           placeholder: newQ.placeholder ?? null,
-          required: newQ.required,
+          required: newQ.required ?? false,
           options: newQ.options ?? null,
           // Keep existing question_key for analytics continuity
         },
@@ -171,7 +171,7 @@ async function updateFormFields(
           type: newQ.type, // Map multiselect to checkbox
           label: newQ.label,
           placeholder: newQ.placeholder ?? null,
-          required: newQ.required,
+          required: newQ.required ?? false,
           options: newQ.options ?? null,
           question_key: finalQuestionKey,
         },
@@ -385,6 +385,7 @@ export async function saveForm(input: SaveFormInput) {
   }
   return safeAction(
     async () => {
+      console.log("input", input);
       // Validate input against the new zod schema
       const validatedInput = saveFormSchema.parse(input);
 
@@ -478,7 +479,7 @@ export async function saveForm(input: SaveFormInput) {
                 type: q.type,
                 label: q.label,
                 placeholder: q.placeholder ?? null,
-                required: q.required,
+                required: q.required ?? false,
                 options: q.options ?? null,
                 question_key: finalQuestionKey,
               },

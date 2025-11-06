@@ -26,62 +26,6 @@ interface FormFieldProps {
 }
 
 /**
- * Normalized shape for select field values.
- * Always use this shape to avoid type inconsistencies.
- */
-type SelectFieldValue = {
-  value: string;
-  other?: string;
-};
-
-/**
- * Normalizes a select field value to the standard shape.
- * Handles legacy formats: string, { other: string }, and the new { value: string, other?: string }
- */
-function normalizeSelectValue(value: unknown): SelectFieldValue {
-  // Handle null/undefined
-  if (value === null || value === undefined) {
-    return { value: "" };
-  }
-
-  // Handle string (legacy format for normal selections)
-  if (typeof value === "string") {
-    return { value };
-  }
-
-  // Handle object
-  if (typeof value === "object" && value !== null) {
-    // Legacy format: { other: string }
-    if ("other" in value && !("value" in value)) {
-      return {
-        value: "",
-        other:
-          typeof (value as { other: unknown }).other === "string"
-            ? (value as { other: string }).other
-            : undefined,
-      };
-    }
-
-    // Normalized format: { value: string, other?: string }
-    if ("value" in value) {
-      return {
-        value:
-          typeof (value as { value: unknown }).value === "string"
-            ? (value as { value: string }).value
-            : "",
-        other:
-          "other" in value && typeof (value as { other: unknown }).other === "string"
-            ? (value as { other: string }).other
-            : undefined,
-      };
-    }
-  }
-
-  // Fallback to empty value
-  return { value: "" };
-}
-
-/**
  * Renders a form field bound to react-hook-form and displayed with shadcn UI primitives.
  *
  * Binds the field to form state using `field.question_key` as the form name and applies validation:
@@ -108,19 +52,6 @@ export function FormField({ field }: FormFieldProps) {
           }
           if (field.type === "boolean") {
             return value === true || `${field.label} is required`;
-          }
-          if (field.type === "select") {
-            const normalized = normalizeSelectValue(value);
-            // Check if value is empty
-            if (!normalized.value || normalized.value.trim() === "") {
-              return `${field.label} is required`;
-            }
-            // If "Other" option is selected, check that other text is provided
-            if (normalized.other !== undefined) {
-              const otherText = normalized.other.trim();
-              return otherText.length > 0 || `${field.label} is required`;
-            }
-            return true;
           }
           return true;
         },
@@ -157,69 +88,22 @@ function renderFieldByType(field: DbFormField, formField: any) {
     case "textarea":
       return <Textarea placeholder={field.placeholder} className="min-h-[100px]" {...formField} />;
 
-    case "select": {
-      // Guard: ensure options is an array before proceeding
-      if (!Array.isArray(field.options)) {
-        return null;
-      }
-
-      // Find the "Other" option using explicit, deterministic matching
-      const otherOptionValue = field.options.find((option) => {
-        // Exact match to canonical string
-        if (option === "Other (please specify)") {
-          return true;
-        }
-        // Prefix-based matching for clear naming convention
-        if (typeof option === "string" && option.startsWith("__OTHER__")) {
-          return true;
-        }
-        return false;
-      });
-
-      // Normalize the current value to always use { value: string, other?: string }
-      const normalized = normalizeSelectValue(formField.value);
-
-      // Determine if "Other" option is selected
-      const isOtherSelected = normalized.value === otherOptionValue;
-
+    case "select":
       return (
-        <div className="space-y-3">
-          <Select
-            value={normalized.value}
-            onValueChange={(selectedValue) => {
-              if (selectedValue === otherOptionValue) {
-                // When "Other" is selected, initialize with empty other text
-                formField.onChange({ value: selectedValue, other: "" });
-              } else {
-                // When a regular option is selected, store only value
-                formField.onChange({ value: selectedValue });
-              }
-            }}
-          >
-            <SelectTrigger className="w-full">
-              <SelectValue placeholder={field.placeholder} />
-            </SelectTrigger>
-            <SelectContent>
-              {field.options.map((option) => (
-                <SelectItem key={option} value={option}>
-                  {option}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {otherOptionValue && isOtherSelected && (
-            <Input
-              placeholder="Please specify"
-              value={normalized.other || ""}
-              onChange={(e) => {
-                // Update the normalized shape with new other text
-                formField.onChange({ value: normalized.value, other: e.target.value });
-              }}
-            />
-          )}
-        </div>
+        <Select value={formField.value} onValueChange={formField.onChange}>
+          <SelectTrigger className="w-full">
+            <SelectValue placeholder={field.placeholder} />
+          </SelectTrigger>
+          <SelectContent>
+            {field.options?.map((option) => (
+              <SelectItem key={option} value={option}>
+                {option}
+              </SelectItem>
+            ))}
+            <SelectItem value="__OTHER__">Other (Please Specify)</SelectItem>
+          </SelectContent>
+        </Select>
       );
-    }
 
     case "multiselect":
     case "checkbox":

@@ -160,7 +160,9 @@ export const ESOEngagementNotification = ({
           </Section>
 
           <Section className="bg-white border border-gray-200 rounded-lg p-6 mb-6 text-left">
-            <Heading className="text-lg text-primary mb-4">Recommended Programs</Heading>
+            <Heading className="text-lg text-primary mb-4">
+              Recommended Programs ({matchedPrograms.length})
+            </Heading>
             <ul className="text-base text-foreground space-y-3">
               {matchedPrograms.map((program, index) => (
                 <li key={index} className="last:mb-0">

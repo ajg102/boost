@@ -2,17 +2,15 @@ import { formFieldType, formState } from "@boost/types";
 import { z } from "zod";
 
 export const formFieldSchema = z.object({
-  id: z.string(),
-  form_id: z.string(),
-  position: z.number(),
-  type: formFieldType,
-  label: z.string().min(1, "Label is required"),
-  placeholder: z.string().nullable(),
-  required: z.boolean(),
-  options: z.array(z.string()).nullable(),
-  created_at: z.date(),
-  updated_at: z.date(),
+  id: z.uuid().optional(),
   question_key: z.string(),
+  form_id: z.uuid(),
+  position: z.number().optional(),
+  type: formFieldType,
+  label: z.string(),
+  placeholder: z.string().optional().nullable(),
+  required: z.boolean().optional(),
+  options: z.string().array().optional().nullable(),
 });
 
 export const formSchema = z.object({
