@@ -2,17 +2,15 @@ import { formFieldType, formState } from "@boost/types";
 import { z } from "zod";
 
 export const formFieldSchema = z.object({
-  id: z.string(),
-  form_id: z.string(),
-  position: z.number(),
-  type: formFieldType,
-  label: z.string().min(1, "Label is required"),
-  placeholder: z.string().nullable(),
-  required: z.boolean(),
-  options: z.array(z.string()).nullable(),
-  created_at: z.date(),
-  updated_at: z.date(),
+  id: z.uuid().optional(),
   question_key: z.string(),
+  form_id: z.uuid(),
+  position: z.number().optional(),
+  type: formFieldType,
+  label: z.string(),
+  placeholder: z.string().optional().nullable(),
+  required: z.boolean().optional(),
+  options: z.string().array().optional().nullable(),
 });
 
 export const formSchema = z.object({
@@ -43,25 +41,25 @@ const commonFormFields = {
   breakingChange: z.boolean(),
 };
 
-// Schema for creating new forms - requires slug, excludes formId
-const createFormSchema = z
-  .object({
-    tenantId: z.string(),
-    slug: z.string().min(1, "Slug is required"),
-    ...commonFormFields,
-  })
-  .strict(); // strict() ensures no additional properties like formId
+// Schema for creating new forms - requires slug, formId should not be present
+const createFormSchema = z.object({
+  tenantId: z.uuid(),
+  slug: z.string().min(1, "Slug is required"),
+  ...commonFormFields,
+});
 
 // Schema for updating existing forms - requires formId, makes slug optional
 const updateFormSchema = z.object({
-  tenantId: z.string(),
-  formId: z.string(),
+  tenantId: z.uuid(),
+  formId: z.uuid(),
   slug: z.string().min(1, "Slug is required").optional(),
   ...commonFormFields,
 });
 
 // Union schema that handles both create and update operations
-export const saveFormSchema = z.union([createFormSchema, updateFormSchema]);
+// Using z.union() instead of z.discriminatedUnion() because formId can be missing/undefined
+// Order matters: updateFormSchema must come first since it's more specific (requires formId to be a string)
+export const saveFormSchema = z.union([updateFormSchema, createFormSchema]);
 
 export const publishFormSchema = z.object({
   tenantId: z.string(),

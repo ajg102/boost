@@ -8,7 +8,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import getTenants from "services/tenants/getTenants";
 
-// TODO: make sure we are getting the APEX set
 interface AdminOverviewPageProps {
   params: Promise<{ tenantId: string }>;
 }

@@ -104,6 +104,7 @@ function TenantFormWizard({ intakeForm, initialAnswers }: TenantFormWizardProps)
   }, [initialAnswers, form]);
 
   const goToField = (index: number) => {
+    setSummary(false);
     setCurrentStep(index);
     setStateParam(keyAt(index));
   };

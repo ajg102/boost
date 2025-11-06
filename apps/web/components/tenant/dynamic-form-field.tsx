@@ -100,6 +100,7 @@ function renderFieldByType(field: DbFormField, formField: any) {
                 {option}
               </SelectItem>
             ))}
+            <SelectItem value="__OTHER__">Other (Please Specify)</SelectItem>
           </SelectContent>
         </Select>
       );

@@ -40,59 +40,65 @@ function extractLogoKey(logoUrl: string, tenantId: string) {
 }
 
 export async function deleteTenantLogo(formData: FormData) {
-  return safeAction(async () => {
-    const maybeAdminSession = await getAdminSession();
-    if (maybeAdminSession instanceof AppError) {
-      redirect("/admin/login");
-    }
+  const maybeAdminSession = await getAdminSession();
+  if (maybeAdminSession instanceof AppError) {
+    redirect("/admin/login");
+  }
+  return safeAction(
+    async () => {
+      const tenantId = formData.get("tenantId");
+      if (typeof tenantId !== "string" || tenantId.trim().length === 0) {
+        return AppError.validation({ tenantId: "Tenant identifier is required" });
+      }
 
-    const tenantId = formData.get("tenantId");
-    if (typeof tenantId !== "string" || tenantId.trim().length === 0) {
-      return AppError.validation({ tenantId: "Tenant identifier is required" });
-    }
+      const dao = initDao(knex());
+      const tenant = await dao.tenant.getTenantById(tenantId);
 
-    const dao = initDao(knex());
-    const tenant = await dao.tenant.getTenantById(tenantId);
+      if (!tenant) {
+        return AppError.notFound("Tenant not found");
+      }
 
-    if (!tenant) {
-      return AppError.notFound("Tenant not found");
-    }
+      const brand = await dao.tenantBrand.getByTenantId(tenantId as TenantId);
+      if (!brand || !brand.logo_url) {
+        return AppError.notFound("No logo configured for this tenant");
+      }
 
-    const brand = await dao.tenantBrand.getByTenantId(tenantId as TenantId);
-    if (!brand || !brand.logo_url) {
-      return AppError.notFound("No logo configured for this tenant");
-    }
+      const keyInfo = extractLogoKey(brand.logo_url, tenantId);
+      if (!keyInfo) {
+        return AppError.internal("Unable to resolve logo location");
+      }
 
-    const keyInfo = extractLogoKey(brand.logo_url, tenantId);
-    if (!keyInfo) {
-      return AppError.internal("Unable to resolve logo location");
-    }
+      const bucketName = appEnvSchema.ASSETS_BUCKET_NAME;
+      if (!bucketName) {
+        return AppError.dependency("Asset storage is not configured");
+      }
 
-    const bucketName = appEnvSchema.ASSETS_BUCKET_NAME;
-    if (!bucketName) {
-      return AppError.dependency("Asset storage is not configured");
-    }
-
-    const deletion = await deleteFromS3({
-      bucketName,
-      key: keyInfo.key,
-    });
-
-    if (!deletion.success) {
-      return AppError.dependency("Unable to delete tenant logo", {
-        details: { reason: deletion.error },
+      const deletion = await deleteFromS3({
+        bucketName,
+        key: keyInfo.key,
       });
+
+      if (!deletion.success) {
+        return AppError.dependency("Unable to delete tenant logo", {
+          details: { reason: deletion.error },
+        });
+      }
+
+      const updatedBrand = await dao.tenantBrand.updateTenantBrand(tenantId as TenantId, {
+        logo_url: null,
+      });
+
+      revalidatePath("/admin", "layout");
+      revalidatePath(`/admin/${tenant.id}/overview`);
+      revalidatePath(`/admin/${tenant.id}/theme`);
+      revalidatePath(`/t/${tenant.slug}`, "layout");
+
+      return { tenantBrand: updatedBrand ?? null, logoUrl: null };
+    },
+    {
+      params: { tenantId: formData.get("tenantId") },
+      metricName: "action.admin.deleteTenantLogo",
+      session: maybeAdminSession,
     }
-
-    const updatedBrand = await dao.tenantBrand.updateTenantBrand(tenantId as TenantId, {
-      logo_url: null,
-    });
-
-    revalidatePath("/admin", "layout");
-    revalidatePath(`/admin/${tenant.id}/overview`);
-    revalidatePath(`/admin/${tenant.id}/theme`);
-    revalidatePath(`/t/${tenant.slug}`, "layout");
-
-    return { tenantBrand: updatedBrand ?? null, logoUrl: null };
-  });
+  );
 }
