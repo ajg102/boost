@@ -1,5 +1,6 @@
 "use client";
 
+import getClientBaseUrl from "lib/client-base-url";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import type { QueuedEvent, TrackingConfig, TrackingEvent, TrackingHookReturn } from "./types";
 
@@ -43,14 +44,17 @@ export function useTracking(config: TrackingConfig = {}): TrackingHookReturn {
   const flushTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const isProcessingRef = useRef(false);
 
-  const finalConfig = useMemo(() => {
+  const clientBaseUrl = getClientBaseUrl();
+
+  const finalConfig: Required<TrackingConfig> = useMemo(() => {
     return {
       ...DEFAULT_CONFIG,
       ...config,
       retry: { ...DEFAULT_CONFIG.retry, ...(config.retry ?? {}) },
       batch: { ...DEFAULT_CONFIG.batch, ...(config.batch ?? {}) },
+      apiUrl: `${clientBaseUrl}${config.apiUrl ?? DEFAULT_CONFIG.apiUrl}`,
     };
-  }, [config]);
+  }, [config, clientBaseUrl]);
 
   // Process the event queue
   const processQueue = useCallback(async () => {
@@ -162,6 +166,8 @@ export function useTracking(config: TrackingConfig = {}): TrackingHookReturn {
         props: properties,
         ts: new Date().toISOString(),
       };
+
+      if (!event.session_id || !event.user_id) return;
 
       if (finalConfig.optimistic) {
         addToQueue(event);

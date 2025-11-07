@@ -1,13 +1,67 @@
 import { logger } from "@boost/logger";
 import { auth } from "auth";
-import { resolveHost, UnknownHostError } from "lib/host";
+import { getBaseUrl, resolveHost, UnknownHostError } from "lib/host";
 import { NextRequest, NextResponse } from "next/server";
 import { v4 } from "uuid";
 
 const isMaintenanceMode = process.env.GLOBAL_APP_DISABLED === "true";
 
 /**
- * Controls routing, authentication, and maintenance behaviour by resolving host context and session state.
+ * Adds CORS headers to a NextResponse, allowing requests from subdomains to the apex domain.
+ * If the Origin header matches a subdomain of the same apex, it echoes back the Origin.
+ * Otherwise, it uses the base URL (apex domain).
+ */
+function addCorsHeaders(req: NextRequest, response: NextResponse): NextResponse {
+  const origin = req.headers.get("origin");
+
+  // If there's an Origin header, check if it's from a subdomain of the same apex
+  if (origin) {
+    try {
+      const resolved = resolveHost(req);
+      const originUrl = new URL(origin);
+      const originHost = originUrl.host.toLowerCase();
+      const apexHost = resolved.apex.toLowerCase();
+
+      // Remove port from comparison if present (for localhost:3000, lvh.me:3000 cases)
+      const originHostNoPort = originHost.split(":")[0];
+      const apexHostNoPort = apexHost.split(":")[0];
+
+      // Check if the origin is from the same apex (either apex itself or a subdomain)
+      // Match exact apex or subdomain.apex pattern
+      if (
+        originHost === apexHost ||
+        originHostNoPort === apexHostNoPort ||
+        originHostNoPort.endsWith("." + apexHostNoPort)
+      ) {
+        // Echo back the origin to allow the cross-origin request
+        response.headers.set("Access-Control-Allow-Origin", origin);
+        response.headers.set("Access-Control-Allow-Credentials", "true");
+      } else {
+        // Fallback to base URL for other origins
+        response.headers.set("Access-Control-Allow-Origin", getBaseUrl());
+        response.headers.set("Access-Control-Allow-Credentials", "true");
+      }
+    } catch (e) {
+      // If host resolution fails, use base URL as fallback
+      response.headers.set("Access-Control-Allow-Origin", getBaseUrl());
+      response.headers.set("Access-Control-Allow-Credentials", "true");
+    }
+  } else {
+    // No origin header (same-origin request), use base URL
+    response.headers.set("Access-Control-Allow-Origin", getBaseUrl());
+    response.headers.set("Access-Control-Allow-Credentials", "true");
+  }
+
+  response.headers.set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS, PATCH");
+  response.headers.set(
+    "Access-Control-Allow-Headers",
+    "Content-Type, Authorization, X-Requested-With"
+  );
+  return response;
+}
+
+/**
+ * Controls routing, authentication, and maintenance behavior by resolving host context and session state.
  *
  * Uses the resolved host (apex vs subdomain and tenant slug), the request pathname, and the current session
  * to decide whether to allow the request, rewrite it to tenant or bootstrap routes, or redirect to
@@ -18,7 +72,12 @@ const isMaintenanceMode = process.env.GLOBAL_APP_DISABLED === "true";
  * maintenance mode, public/bypass paths, host resolution, and session presence.
  */
 export default async function middleware(req: NextRequest) {
-  if (req.method === "OPTIONS") return NextResponse.next();
+  // Handle CORS preflight requests
+  if (req.method === "OPTIONS") {
+    const response = new NextResponse(null, { status: 200 });
+    return addCorsHeaders(req, response);
+  }
+
   const requestId = v4();
   const { pathname } = req.nextUrl;
 
@@ -29,7 +88,7 @@ export default async function middleware(req: NextRequest) {
     if (e instanceof UnknownHostError) {
       // Gracefully fall back: pass through (or 308 to your apex if you prefer)
       logger.warn({ where: "middleware:unknown-host", host: e.host, requestId });
-      return NextResponse.next();
+      return addCorsHeaders(req, NextResponse.next());
     }
     throw e;
   }
@@ -38,11 +97,11 @@ export default async function middleware(req: NextRequest) {
   // --- Maintenance handling ---
   if (pathname.startsWith("/maintenance")) {
     logger.debug({ where: "middleware:maintenance", requestId });
-    if (isMaintenanceMode) return NextResponse.next();
-    return NextResponse.rewrite(new URL("/not-found", resolved.origin));
+    if (isMaintenanceMode) return addCorsHeaders(req, NextResponse.next());
+    return addCorsHeaders(req, NextResponse.rewrite(new URL("/not-found", resolved.origin)));
   }
   if (isMaintenanceMode) {
-    return NextResponse.redirect(new URL("/maintenance", resolved.origin));
+    return addCorsHeaders(req, NextResponse.redirect(new URL("/maintenance", resolved.origin)));
   }
 
   // canonicalize www.* → apex
@@ -51,7 +110,7 @@ export default async function middleware(req: NextRequest) {
       `${resolved.pathname}${req.nextUrl.search}`,
       `${req.nextUrl.protocol}//${resolved.apex}`
     );
-    return NextResponse.redirect(u, 308);
+    return addCorsHeaders(req, NextResponse.redirect(u, 308));
   }
 
   // --- Public / bypass paths ---
@@ -60,11 +119,11 @@ export default async function middleware(req: NextRequest) {
     !pathname.startsWith("/auth/account")
   ) {
     logger.debug({ where: "middleware:api-auth", requestId });
-    return NextResponse.next();
+    return addCorsHeaders(req, NextResponse.next());
   }
   if (pathname.startsWith("/admin")) {
     logger.debug({ where: "middleware:admin", requestId });
-    return NextResponse.next();
+    return addCorsHeaders(req, NextResponse.next());
   }
 
   // --- Get session once ---
@@ -80,7 +139,7 @@ export default async function middleware(req: NextRequest) {
       const u = new URL("/auth/bootstrap", apexUrl);
       u.searchParams.set("redirectTo", resolved.href);
       logger.debug({ where: "subdomain:redirect->bootstrap", to: u.toString(), requestId });
-      return NextResponse.redirect(u);
+      return addCorsHeaders(req, NextResponse.redirect(u));
     }
 
     if (hasSession && pathname.startsWith("/auth")) {
@@ -91,7 +150,7 @@ export default async function middleware(req: NextRequest) {
         to: apexUrl.toString(),
         requestId,
       });
-      return NextResponse.redirect(apexUrl);
+      return addCorsHeaders(req, NextResponse.redirect(apexUrl));
     }
 
     // 2) Authed (or already on /auth) → map to /t/[tenant]/** via REWRITE
@@ -102,9 +161,9 @@ export default async function middleware(req: NextRequest) {
       );
       resolved.searchParams.forEach((v, k) => u.searchParams.set(k, v));
       logger.debug({ where: "subdomain:rewrite->tenant", to: u.toString(), requestId });
-      return NextResponse.rewrite(u);
+      return addCorsHeaders(req, NextResponse.rewrite(u));
     }
-    return NextResponse.next();
+    return addCorsHeaders(req, NextResponse.next());
   }
 
   // APEX
@@ -112,16 +171,16 @@ export default async function middleware(req: NextRequest) {
     const u = new URL("/auth/bootstrap", resolved.origin);
     u.searchParams.set("redirectTo", resolved.href);
     logger.debug({ where: "apex:redirect->bootstrap", to: u.toString(), requestId });
-    return NextResponse.redirect(u);
+    return addCorsHeaders(req, NextResponse.redirect(u));
   }
 
-  return NextResponse.next();
+  return addCorsHeaders(req, NextResponse.next());
 }
 
 export const config = {
   matcher: [
-    // Run on "pages", skip API, Next internals, static assets
-    "/((?!api/|_next/|static/|assets/|favicon\\.ico|robots\\.txt|sitemap\\.xml|manifest\\.json|site\\.webmanifest|apple-touch-icon\\.png|android-chrome-.*|.*\\.(?:png|jpg|jpeg|gif|svg|ico|webp|avif|css|js|mjs|map|txt|woff2?|ttf|eot|pdf|mp4|webm)$).*)",
+    // Run on all routes including API, skip Next internals, static assets
+    "/((?!_next/|static/|assets/|favicon\\.ico|robots\\.txt|sitemap\\.xml|manifest\\.json|site\\.webmanifest|apple-touch-icon\\.png|android-chrome-.*|.*\\.(?:png|jpg|jpeg|gif|svg|ico|webp|avif|css|js|mjs|map|txt|woff2?|ttf|eot|pdf|mp4|webm)$).*)",
   ],
   runtime: "nodejs",
 };

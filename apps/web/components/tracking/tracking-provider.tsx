@@ -38,6 +38,10 @@ export function TrackingProvider({ children, config = {} }: TrackingProviderProp
 
   const tracking = useTracking(sessionConfig);
 
+  if (!sessionConfig.sessionId || !sessionConfig.userId) {
+    return null;
+  }
+
   const contextValue: TrackingContextValue = {
     ...tracking,
     config: sessionConfig,
