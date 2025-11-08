@@ -42,7 +42,7 @@ export default function ErrorPage({ error, reset }: ErrorPageProps) {
           </button>
 
           <button
-            onClick={() => (window.location.href = "/")}
+            onClick={() => typeof window !== "undefined" && (window.location.href = "/")}
             className="w-full bg-gray-200 hover:bg-gray-300 text-gray-800 font-medium py-2 px-4 rounded-md transition-colors"
           >
             Go to Home
