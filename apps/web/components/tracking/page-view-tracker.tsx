@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTrackingContext } from "./tracking-provider";
 
 /**
@@ -9,15 +9,47 @@ import { useTrackingContext } from "./tracking-provider";
  *
  * The tracker deduplicates consecutive identical locations, captures key performance metrics when
  * available, and defers to the shared tracking queue for efficient delivery.
+ *
+ * Waits for DOM content to be loaded or window to be loaded to ensure session is available.
  */
 export function PageViewTracker() {
   const { track } = useTrackingContext();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const lastLocationRef = useRef<string | null>(null);
+  const [isDocumentReady, setIsDocumentReady] = useState(false);
 
+  // Wait for DOM content loaded or window loaded
   useEffect(() => {
-    if (!pathname) {
+    if (typeof window === "undefined" || typeof document === "undefined") {
+      return;
+    }
+
+    // Check if document is already loaded
+    if (document.readyState === "complete" || document.readyState === "interactive") {
+      setIsDocumentReady(true);
+      return;
+    }
+
+    // Set up event listeners for DOMContentLoaded or load
+    const handleReady = () => {
+      setIsDocumentReady(true);
+    };
+
+    // Listen for DOMContentLoaded (fires when DOM is ready)
+    document.addEventListener("DOMContentLoaded", handleReady);
+    // Listen for load (fires when all resources are loaded)
+    window.addEventListener("load", handleReady);
+
+    return () => {
+      document.removeEventListener("DOMContentLoaded", handleReady);
+      window.removeEventListener("load", handleReady);
+    };
+  }, []);
+
+  // Track page view when document is ready and pathname changes
+  useEffect(() => {
+    if (!isDocumentReady || !pathname) {
       return;
     }
 
@@ -54,7 +86,7 @@ export function PageViewTracker() {
     track("page_view", props).catch((error) => {
       console.error("Failed to record page view", error);
     });
-  }, [pathname, searchParams, track]);
+  }, [pathname, searchParams, track, isDocumentReady]);
 
   return null;
 }

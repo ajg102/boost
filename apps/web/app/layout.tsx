@@ -1,10 +1,8 @@
-import type { Metadata, Viewport } from "next";
-
-import { Toaster } from "components/ui/sonner";
-
 import { ThemeProvider } from "components/theme-provider";
 import { TrackingProvider } from "components/tracking";
 import { FloatingBugReport } from "components/ui/floating-bug-report";
+import { Toaster } from "components/ui/sonner";
+import type { Metadata, Viewport } from "next";
 import { SessionProvider } from "next-auth/react";
 import "./globals.css";
 

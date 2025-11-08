@@ -13,6 +13,20 @@ export const formFieldSchema = z.object({
   options: z.string().array().optional().nullable(),
 });
 
+// Schema for form fields in save operations (matches SaveFormInput interface)
+// Questions don't include form_id (it's set server-side) and question_key is optional
+// id can be a UUID (for existing fields) or a temporary string (for new fields)
+const saveFormFieldSchema = z.object({
+  id: z.union([z.uuid(), z.string()]).optional(),
+  question_key: z.string().optional().nullable(),
+  position: z.number().optional(),
+  type: formFieldType,
+  label: z.string(),
+  placeholder: z.string().optional().nullable(),
+  required: z.boolean().optional(),
+  options: z.string().array().optional().nullable(),
+});
+
 export const formSchema = z.object({
   id: z.string(),
   tenant_id: z.string(),
@@ -36,9 +50,9 @@ export const formBuilderSchema = z.object({
 // Common field validations shared between create and update schemas
 const commonFormFields = {
   title: z.string().min(1, "Title is required"),
-  description: z.string(),
-  questions: z.array(formFieldSchema),
-  breakingChange: z.boolean(),
+  description: z.string().nullable().optional(),
+  questions: z.array(saveFormFieldSchema),
+  breakingChange: z.boolean().optional(),
 };
 
 // Schema for creating new forms - requires slug, formId should not be present
