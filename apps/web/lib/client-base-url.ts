@@ -1,5 +1,5 @@
 const getClientBaseUrl = () => {
-  switch (process.env.NEXT_PUBLIC_APP_ENV) {
+  switch (process.env.NEXT_PUBLIC_APP_ENV as "dev" | "stg" | "prod" | "local") {
     case "local":
       return "http://lvh.me:3000";
     case "prod":
@@ -9,7 +9,7 @@ const getClientBaseUrl = () => {
     case "dev":
       return "https://dev.getboost.tech";
     default:
-      return "http://lvh.me:3000";
+      return window.location.origin;
   }
 };
 

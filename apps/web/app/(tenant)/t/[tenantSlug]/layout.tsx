@@ -3,7 +3,7 @@ import { BoostBadge } from "components/boost-badge";
 import { TenantHeader } from "components/tenant/tenant-header";
 import { ThemeProvider } from "components/theme-provider";
 import { TrackingProvider } from "components/tracking";
-import { PageViewTracker } from "components/tracking/page-view-tracker";
+// import { PageViewTracker } from "components/tracking/page-view-tracker";
 import { tenantToTheme } from "lib/theme-config";
 import { notFound } from "next/navigation";
 import React from "react";
@@ -32,7 +32,6 @@ const Layout = async ({ children, params }: LayoutProps) => {
 
   return (
     <TrackingProvider config={{ tenantId: tenant.id }}>
-      <PageViewTracker />
       <ThemeProvider initialTheme={theme} tenant={tenant}>
         <main className="flex-1 min-h-screen flex flex-col">
           <TenantHeader />

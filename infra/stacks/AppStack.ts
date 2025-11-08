@@ -419,6 +419,7 @@ function handler(event) {
               PG_DATABASE: "boost",
               EVENTS_QUEUE_URL: eventsQ.queueUrl,
               NEXT_PUBLIC_APEX_DOMAIN: apexForEnv,
+              NEXT_PUBLIC_APP_ENV: stage,
               ASSETS_BUCKET_NAME: assetsBucket.bucketName,
               RATE_LIMIT_TABLE_NAME: "boost-global-rate-limit",
               DISABLE_ENGAGEMENT_NOTIFICATIONS: "false",

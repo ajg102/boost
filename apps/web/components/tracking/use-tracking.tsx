@@ -167,8 +167,6 @@ export function useTracking(config: TrackingConfig = {}): TrackingHookReturn {
         ts: new Date().toISOString(),
       };
 
-      if (!event.session_id || !event.user_id) return;
-
       if (finalConfig.optimistic) {
         addToQueue(event);
       } else {

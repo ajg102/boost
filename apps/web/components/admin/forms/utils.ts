@@ -60,7 +60,7 @@ export function uniqueQuestionKey(existing: FormFieldWithKey[], base: string) {
 /**
  * Determines whether changes between two form-field sets constitute a breaking change.
  *
- * Evaluates differences that would break existing data or integrations: a new required field, a removed field, a changed question identity, a changed field type, a changed required flag, or changed selectable options.
+ * Evaluates differences that would break existing data or integrations: a new field (any new field changes the schema), a removed field, a changed question identity, a changed field type, a changed required flag, or changed selectable options.
  *
  * @param original - The previously saved set of form fields (each may include `question_key` or `id`)
  * @param current - The current/edited set of form fields to compare against `original`
@@ -79,8 +79,8 @@ export function isBreakingChange(original: FormFieldWithKey[], current: FormFiel
     currentKeys.add(k);
     const prev = byKey.get(k);
     if (!prev) {
-      if (q.required) return true;
-      continue;
+      // Any new field is considered breaking as it changes the form schema
+      return true;
     }
     // Check if the ID has changed - this indicates a question was deleted and replaced
     if (prev.id !== q.id) return true;
