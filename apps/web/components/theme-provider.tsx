@@ -42,8 +42,7 @@ export function ThemeProvider({
   initialTheme?: TenantThemeSchema;
   tenant?: Tenant;
 }) {
-  const [theme, setTheme] = useState<TenantThemeSchema>(defaultTheme);
-  const [isLoading, setIsLoading] = useState(true);
+  const [theme, setTheme] = useState<TenantThemeSchema>(initialTheme ?? defaultTheme);
 
   useEffect(() => {
     if (!initialTheme) return;
@@ -53,7 +52,7 @@ export function ThemeProvider({
       JSON.stringify({ ...initialTheme, id: undefined }) !==
         JSON.stringify({ ...theme, id: undefined });
     if (changed) setTheme(initialTheme);
-    setIsLoading(false);
+
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialTheme]);
 
@@ -76,17 +75,7 @@ export function ThemeProvider({
     if (styleElement) {
       styleElement.innerHTML = generateCSSVariables(theme);
     }
-
-    setIsLoading(false);
   }, [theme]);
-
-  if (!theme || isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary"></div>
-      </div>
-    );
-  }
 
   return (
     <ThemeContext.Provider value={{ theme, setTheme, tenant }}>

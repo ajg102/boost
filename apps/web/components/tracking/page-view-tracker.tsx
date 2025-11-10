@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTrackingContext } from "./tracking-provider";
 
 /**
@@ -48,7 +48,7 @@ export function PageViewTracker() {
   }, []);
 
   // Track page view when document is ready and pathname changes
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!isDocumentReady || !pathname) {
       return;
     }

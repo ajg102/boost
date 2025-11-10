@@ -10,8 +10,8 @@ import { useEffect } from "react";
 function TenantPage() {
   const router = useRouter();
   useEffect(() => {
-    router.push("/intake");
-  }, []);
+    void router.push("/intake");
+  }, [router]);
   return null;
 }
 

@@ -41,6 +41,7 @@ const DEFAULT_CONFIG: Required<TrackingConfig> = {
 export function useTracking(config: TrackingConfig = {}): TrackingHookReturn {
   const queueRef = useRef<QueuedEvent[]>([]);
   const flushTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const retryTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const isProcessingRef = useRef(false);
 
   const finalConfig: Required<TrackingConfig> = useMemo(() => {
@@ -94,7 +95,13 @@ export function useTracking(config: TrackingConfig = {}): TrackingHookReturn {
           finalConfig.retry.delayMs *
           Math.pow(finalConfig.retry.backoffMultiplier, failedEvents[0].retryCount - 1);
 
-        setTimeout(() => {
+        // Clear any existing retry timeout
+        if (retryTimeoutRef.current) {
+          clearTimeout(retryTimeoutRef.current);
+        }
+
+        retryTimeoutRef.current = setTimeout(() => {
+          retryTimeoutRef.current = null;
           queueRef.current.unshift(...failedEvents);
           processQueue();
         }, delay);
@@ -215,6 +222,11 @@ export function useTracking(config: TrackingConfig = {}): TrackingHookReturn {
     return () => {
       if (flushTimeoutRef.current) {
         clearTimeout(flushTimeoutRef.current);
+        flushTimeoutRef.current = null;
+      }
+      if (retryTimeoutRef.current) {
+        clearTimeout(retryTimeoutRef.current);
+        retryTimeoutRef.current = null;
       }
       // Flush remaining events
       if (queueRef.current.length > 0) {

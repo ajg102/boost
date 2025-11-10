@@ -82,11 +82,23 @@
   --sidebar-accent-foreground: oklch(0.2962 0.01 260.7091);
   --sidebar-border: oklch(0.915 0.0138 78.2593);
   --sidebar-ring: oklch(0.3282 0.0685 253.2006);
-  --font-sans: var(--headingFont, Poppins, ui-sans-serif, sans-serif, system-ui);
+  --font-sans: var(
+    --headingFont,
+    var(--font-poppins, Poppins),
+    ui-sans-serif,
+    sans-serif,
+    system-ui
+  );
   --font-serif: var(--bodyFont, Merriweather, serif);
   --font-mono: var(--bodyFont, Roboto Mono, monospace);
-  --headingFont: var(--headingFont, Poppins, ui-sans-serif, sans-serif, system-ui);
-  --bodyFont: var(--bodyFont, Poppins, ui-sans-serif, sans-serif, system-ui);
+  --headingFont: var(
+    --headingFont,
+    var(--font-poppins, Poppins),
+    ui-sans-serif,
+    sans-serif,
+    system-ui
+  );
+  --bodyFont: var(--bodyFont, var(--font-poppins, Poppins), ui-sans-serif, sans-serif, system-ui);
   --radius: 0.5rem;
   --shadow-2xs: 0px 4px 8px 0px hsl(0 0% 0% / 0.03);
   --shadow-xs: 0px 4px 8px 0px hsl(0 0% 0% / 0.03);
@@ -133,7 +145,13 @@
   --sidebar-accent-foreground: oklch(0.9674 0.0013 286.3752);
   --sidebar-border: oklch(0.2739 0.0055 286.0326);
   --sidebar-ring: oklch(0.6231 0.188 259.8145);
-  --font-sans: var(--headingFont, Poppins, ui-sans-serif, sans-serif, system-ui);
+  --font-sans: var(
+    --headingFont,
+    var(--font-poppins, Poppins),
+    ui-sans-serif,
+    sans-serif,
+    system-ui
+  );
   --font-serif: var(--bodyFont, Merriweather, serif);
   --font-mono: var(--bodyFont, Roboto Mono, monospace);
   --radius: 0.5rem;
@@ -226,17 +244,11 @@ body {
     var(--color-boost-gold) 180deg,
     var(--color-boost-blue) 360deg
   );
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
-  animation:
-    boost-rotate 4s linear infinite,
-    boost-pulse 4s ease-in-out infinite;
+  animation: boost-rotate 4s linear infinite, boost-pulse 4s ease-in-out infinite;
   pointer-events: none;
   z-index: 0;
   box-shadow: 0 0 10px var(--color-boost-blue);

@@ -1,4 +1,5 @@
 import { SQSClient, SendMessageBatchCommand } from "@aws-sdk/client-sqs";
+import { appEnvSchema } from "@boost/config/web";
 import { auth } from "auth";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -53,6 +54,10 @@ export async function POST(req: NextRequest) {
     for (let i = 0; i < items.length; i += 10) {
       const slice = items.slice(i, i + 10);
       batches.push({ Entries: slice.map((e: any, j: number) => toEntry(e, i + j)) });
+    }
+
+    if (appEnvSchema.APP_ENV === "local") {
+      return NextResponse.json({ ok: true, enqueued: items.length });
     }
 
     let enqueued = 0;

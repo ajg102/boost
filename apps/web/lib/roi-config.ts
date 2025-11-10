@@ -7,7 +7,8 @@
 
 export const ROI_CONFIG = {
   // Pricing Configuration
-  BOOST_MONTHLY_COST: 10000, // Monthly cost of Boost subscription
+  BOOST_YEARLY_COST: 5000, // Base yearly cost of Boost subscription
+  BOOST_PER_SUBMISSION_COST: 5, // Cost per submission/entrepreneur
 
   // Base Labor Cost Configuration (for small organizations)
   BASE_STAFF_HOURLY_RATE: 45, // Base hourly rate for small organizations
@@ -21,6 +22,7 @@ export const ROI_CONFIG = {
   TIME_REDUCTION_PERCENTAGE: 0.6, // 60% reduction in intake process time
   ENGAGEMENT_INCREASE_PERCENTAGE: 0.25, // 25% increase in entrepreneur engagement
   RETENTION_INCREASE_PERCENTAGE: 0.15, // 15% increase in entrepreneur retention
+  YEAR_2_GROWTH_FACTOR: 0.2, // 20% growth in entrepreneurs supported in year 2
 
   // Complexity Scaling Factors
   COMPLEXITY_FACTORS: {
@@ -31,7 +33,7 @@ export const ROI_CONFIG = {
 
   // Additional Configuration Options
   DEFAULT_VALUES: {
-    ENTREPRENEURS_PER_MONTH: 50,
+    ENTREPRENEURS_PER_YEAR: 600,
     AVG_INTAKE_TIME_HOURS: 4,
     NUMBER_OF_PROGRAMS: 5,
   },
@@ -49,7 +51,7 @@ export const ROI_CONFIG = {
  * @returns A complexity score between 0 and 1, where higher values indicate greater organizational complexity.
  */
 export function calculateComplexity(
-  entrepreneursPerMonth: number,
+  entrepreneursPerYear: number,
   avgIntakeTimeHours: number,
   numberOfPrograms: number,
   config = ROI_CONFIG
@@ -59,7 +61,7 @@ export function calculateComplexity(
   // Normalize inputs to 0-1 scale for fair comparison
   const normalizedPrograms = Math.min(numberOfPrograms / 10, 1); // Cap at 10 programs
   const normalizedIntakeTime = Math.min(avgIntakeTimeHours / 8, 1); // Cap at 8 hours
-  const normalizedEntrepreneurs = Math.min(entrepreneursPerMonth / 100, 1); // Cap at 100 entrepreneurs
+  const normalizedEntrepreneurs = Math.min(entrepreneursPerYear / 1200, 1); // Cap at 1200 entrepreneurs per year
 
   // Calculate weighted complexity score
   const complexity =
@@ -111,29 +113,30 @@ export function calculateHourlyRate(complexity: number, config = ROI_CONFIG): nu
 /**
  * Compute ROI and related organizational metrics from intake volume, intake time, and program count.
  *
- * @param entrepreneursPerMonth - Number of entrepreneurs processed per month
+ * @param entrepreneursPerYear - Number of entrepreneurs processed per year
  * @param avgIntakeTimeHours - Average intake time per entrepreneur in hours
  * @param numberOfPrograms - Number of programs offered
  * @param config - Optional configuration object overriding defaults
  * @returns An object containing:
  *  - staffHoursSaved: Yearly staff hours saved (rounded)
- *  - yearlySavings: Yearly monetary savings based on estimated hourly rate (rounded)
+ *  - year1Savings: Year 1 monetary savings (savings - total cost including base + per submission) (rounded)
+ *  - year2Savings: Year 2 monetary savings (savings - per submission cost only, with growth factored in) (rounded)
  *  - timeToPayback: Months required to pay back subscription cost (rounded to configured decimal places)
- *  - engagementIncrease: Estimated monthly engagement increase (rounded)
- *  - retentionIncrease: Estimated monthly retention increase (rounded)
+ *  - engagementIncrease: Estimated yearly engagement increase (rounded)
+ *  - retentionIncrease: Estimated yearly retention increase (rounded)
  *  - estimatedEmployees: Estimated number of employees (integer)
  *  - hourlyRate: Estimated hourly staff rate (integer)
  *  - complexity: Normalized complexity score (0–1, rounded to two decimals)
  */
 export function calculateROI(
-  entrepreneursPerMonth: number,
+  entrepreneursPerYear: number,
   avgIntakeTimeHours: number,
   numberOfPrograms: number,
   config = ROI_CONFIG
 ) {
   // Calculate organizational complexity
   const complexity = calculateComplexity(
-    entrepreneursPerMonth,
+    entrepreneursPerYear,
     avgIntakeTimeHours,
     numberOfPrograms,
     config
@@ -143,27 +146,46 @@ export function calculateROI(
   const estimatedEmployees = estimateEmployeeCount(complexity, config);
   const hourlyRate = calculateHourlyRate(complexity, config);
 
-  // Calculate staff hours saved per month (factoring in program complexity)
+  // Calculate staff hours saved per year (Year 1)
   const hoursPerEntrepreneur = avgIntakeTimeHours * config.TIME_REDUCTION_PERCENTAGE;
-  const monthlyHoursSaved = entrepreneursPerMonth * hoursPerEntrepreneur;
-  const yearlyHoursSaved = monthlyHoursSaved * 12;
+  const yearlyHoursSaved = entrepreneursPerYear * hoursPerEntrepreneur;
 
-  // Calculate yearly savings using dynamic hourly rate
+  // Calculate yearly savings using dynamic hourly rate (Year 1)
   const yearlySavings = yearlyHoursSaved * hourlyRate;
 
-  // Calculate time to payback (in months)
+  // Calculate total Boost cost for Year 1 (yearly base + per submission cost)
+  const totalBoostCostYear1 =
+    config.BOOST_YEARLY_COST + entrepreneursPerYear * config.BOOST_PER_SUBMISSION_COST;
+
+  // Calculate Year 1 savings (savings - total cost)
+  const year1Savings = yearlySavings - totalBoostCostYear1;
+
+  // Calculate Year 2 with growth factor
+  const entrepreneursPerYearYear2 = entrepreneursPerYear * (1 + config.YEAR_2_GROWTH_FACTOR);
+  const yearlyHoursSavedYear2 = entrepreneursPerYearYear2 * hoursPerEntrepreneur;
+  const yearlySavingsYear2 = yearlyHoursSavedYear2 * hourlyRate;
+
+  // Calculate Year 2 cost (only per submission cost, no base cost)
+  const totalBoostCostYear2 = entrepreneursPerYearYear2 * config.BOOST_PER_SUBMISSION_COST;
+
+  // Calculate Year 2 savings (savings - per submission cost only)
+  const year2Savings = yearlySavingsYear2 - totalBoostCostYear2;
+
+  // Calculate time to payback (in months) - based on Year 1
   const monthlySavings = yearlySavings / 12;
-  const timeToPayback = config.BOOST_MONTHLY_COST / monthlySavings;
+  const monthlyCost = totalBoostCostYear1 / 12;
+  const timeToPayback = monthlyCost / monthlySavings;
 
   // Calculate engagement and retention increases (factor in complexity)
   const engagementIncrease =
-    entrepreneursPerMonth * config.ENGAGEMENT_INCREASE_PERCENTAGE * (1 + complexity);
+    entrepreneursPerYear * config.ENGAGEMENT_INCREASE_PERCENTAGE * (1 + complexity);
   const retentionIncrease =
-    entrepreneursPerMonth * config.RETENTION_INCREASE_PERCENTAGE * (1 + complexity);
+    entrepreneursPerYear * config.RETENTION_INCREASE_PERCENTAGE * (1 + complexity);
 
   return {
     staffHoursSaved: Math.round(yearlyHoursSaved),
-    yearlySavings: Math.round(yearlySavings),
+    year1Savings: Math.round(year1Savings),
+    year2Savings: Math.round(year2Savings),
     timeToPayback:
       Math.round(timeToPayback * Math.pow(10, config.TIME_DECIMAL_PLACES)) /
       Math.pow(10, config.TIME_DECIMAL_PLACES),

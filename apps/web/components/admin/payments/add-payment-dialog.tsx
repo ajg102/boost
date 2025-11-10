@@ -1,5 +1,6 @@
 "use client";
 
+import type { TenantPaymentCurrent } from "@boost/types";
 import { createPayment } from "app/actions/admin/payments/createPayment";
 import { Button } from "components/ui/button";
 import { DatePicker } from "components/ui/date-picker";
@@ -24,7 +25,7 @@ import {
 import { Plus } from "lucide-react";
 import { isErr } from "models/error/utils";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { useAdmin } from "../admin-context";
@@ -45,18 +46,60 @@ interface FormData {
 
 interface AddPaymentDialogProps {
   tenantId?: string;
+  tenant?: TenantPaymentCurrent;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  trigger?: React.ReactNode;
+}
+
+/**
+ * Helper function to format date for form input (YYYY-MM-DD)
+ */
+function formatDateForInput(date: Date | null | undefined): string {
+  if (!date) return "";
+  const d = new Date(date);
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
 }
 
 /**
  * Dialog form for creating a new payment record
  */
-export function AddPaymentDialog({ tenantId }: AddPaymentDialogProps) {
-  const [open, setOpen] = useState(false);
+export function AddPaymentDialog({
+  tenantId,
+  tenant,
+  open: controlledOpen,
+  onOpenChange: controlledOnOpenChange,
+  trigger,
+}: AddPaymentDialogProps) {
+  const [internalOpen, setInternalOpen] = useState(false);
   const router = useRouter();
   const { tenants } = useAdmin();
 
-  const form = useForm<FormData>({
-    defaultValues: {
+  // Use controlled or internal state
+  const open = controlledOpen !== undefined ? controlledOpen : internalOpen;
+  const setOpen = controlledOnOpenChange || setInternalOpen;
+
+  // Get default values from tenant if provided
+  const getDefaultValues = (): FormData => {
+    if (tenant) {
+      return {
+        tenant_id: tenant.id,
+        plan: tenant.plan,
+        state: tenant.state,
+        subscription_id: tenant.subscription_id || "",
+        payment_provider: tenant.payment_provider || "",
+        billing_email: tenant.billing_email || "",
+        payment_status: tenant.payment_status || undefined,
+        current_period_start: formatDateForInput(tenant.current_period_start),
+        current_period_end: formatDateForInput(tenant.current_period_end),
+        canceled_at: formatDateForInput(tenant.canceled_at),
+        trial_end: formatDateForInput(tenant.trial_end),
+      };
+    }
+    return {
       tenant_id: tenantId || "",
       plan: "pilot",
       state: "active",
@@ -68,8 +111,20 @@ export function AddPaymentDialog({ tenantId }: AddPaymentDialogProps) {
       current_period_end: "",
       canceled_at: "",
       trial_end: "",
-    },
+    };
+  };
+
+  const form = useForm<FormData>({
+    defaultValues: getDefaultValues(),
   });
+
+  // Reset form when tenant changes or dialog opens
+  useEffect(() => {
+    if (open) {
+      form.reset(getDefaultValues());
+    }
+    // eslint-disable-next-line react-hook-form/exhaustive-deps
+  }, [tenant, open, tenantId]);
 
   const {
     handleSubmit,
@@ -121,11 +176,19 @@ export function AddPaymentDialog({ tenantId }: AddPaymentDialogProps) {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button size="sm">
-          <Plus className="h-4 w-4 mr-1" /> Add Payment Record
-        </Button>
-      </DialogTrigger>
+      {controlledOpen === undefined && (
+        <>
+          {trigger ? (
+            <DialogTrigger asChild>{trigger}</DialogTrigger>
+          ) : (
+            <DialogTrigger asChild>
+              <Button size="sm">
+                <Plus className="h-4 w-4 mr-1" /> Add Payment Record
+              </Button>
+            </DialogTrigger>
+          )}
+        </>
+      )}
       <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto p-0">
         <DialogHeader className="sticky top-0 bg-background z-10 border-b p-4">
           <DialogTitle>Create Payment Record</DialogTitle>
@@ -143,7 +206,11 @@ export function AddPaymentDialog({ tenantId }: AddPaymentDialogProps) {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Tenant</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value} disabled={!!tenantId}>
+                  <Select
+                    onValueChange={field.onChange}
+                    value={field.value}
+                    disabled={!!tenantId || !!tenant}
+                  >
                     <FormControl>
                       <SelectTrigger className="w-full">
                         <SelectValue placeholder="Select tenant" />

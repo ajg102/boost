@@ -1,11 +1,20 @@
 "use client";
 import { JourneySession } from "@boost/types";
 import { startJourney } from "app/actions/journey/startJourney";
+import SampleResult from "components/marketing/SampleResult";
 import { useTheme } from "components/theme-provider";
 import { Avatar, AvatarFallback, AvatarImage } from "components/ui/avatar";
 import { Button } from "components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "components/ui/card";
-import { ArrowRight, Sparkles } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "components/ui/dialog";
+import { ArrowRight, Eye, Sparkles } from "lucide-react";
 import { isErr } from "models/error/utils";
 import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -135,7 +144,7 @@ function TenantLandingPage({
                 size="lg"
                 className="w-full text-lg py-6 flex items-center gap-2 cursor-pointer"
               >
-                Start New Assessment
+                Build Your Journey
                 <ArrowRight className="h-5 w-5" />
               </Button>
             </div>
@@ -148,7 +157,7 @@ function TenantLandingPage({
                 size="lg"
                 className="w-full text-lg py-6 flex items-center gap-2 cursor-pointer"
               >
-                Continue Assessment
+                Continue Journey
                 <ArrowRight className="h-5 w-5" />
               </Button>
               <Button
@@ -157,7 +166,7 @@ function TenantLandingPage({
                 size="lg"
                 className="w-full text-lg py-6 flex items-center gap-2 cursor-pointer"
               >
-                Start New Assessment
+                Build Your Journey
                 <ArrowRight className="h-5 w-5" />
               </Button>
             </div>
@@ -169,10 +178,33 @@ function TenantLandingPage({
               size="lg"
               className="w-full text-lg py-6 flex items-center gap-2 cursor-pointer"
             >
-              Start Your Assessment
+              Build Your Journey
               <ArrowRight className="h-5 w-5" />
             </Button>
           )}
+
+          <div className="flex items-center justify-center">
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button variant="ghost" className="text-muted-foreground w-full">
+                  <Eye className="h-4 w-4 mr-2" />
+                  View Sample Results
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+                <DialogHeader>
+                  <DialogTitle>Sample Journey Results</DialogTitle>
+                  <DialogDescription>
+                    See what personalized recommendations and action plans look like for founders
+                    who complete their journey assessment.
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="mt-4 rounded-lg overflow-hidden shadow-lg bg-muted flex items-center justify-center">
+                  <SampleResult />
+                </div>
+              </DialogContent>
+            </Dialog>
+          </div>
 
           <p className="text-xs text-center text-muted-foreground">Progress auto-saves</p>
         </CardContent>

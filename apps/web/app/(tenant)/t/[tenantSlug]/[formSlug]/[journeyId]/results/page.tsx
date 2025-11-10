@@ -90,6 +90,7 @@ export default async function ResultsPage({ params }: ResultsPageProps) {
     <ResultsDisplay
       recommendations={recommendationsWithPrograms}
       todos={todos}
+      tenant={tenant}
       milestones={milestones}
       journeySession={data}
     />

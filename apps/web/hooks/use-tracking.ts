@@ -46,6 +46,7 @@ export function useTracking(config: TrackingConfig = {}): TrackingHookReturn {
   const queueRef = useRef<QueuedEvent[]>([]);
   const flushTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const retryTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const drainTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isProcessingRef = useRef(false);
 
   const finalConfig = useMemo(() => {
@@ -103,7 +104,13 @@ export function useTracking(config: TrackingConfig = {}): TrackingHookReturn {
           finalConfig.retry.delayMs *
           Math.pow(finalConfig.retry.backoffMultiplier, failedEvents[0].retryCount - 1);
 
+        // Clear any existing retry timeout
+        if (retryTimeoutRef.current) {
+          clearTimeout(retryTimeoutRef.current);
+        }
+
         retryTimeoutRef.current = setTimeout(() => {
+          retryTimeoutRef.current = null;
           queueRef.current.unshift(...failedEvents);
           processQueue();
         }, delay);
@@ -112,7 +119,12 @@ export function useTracking(config: TrackingConfig = {}): TrackingHookReturn {
       isProcessingRef.current = false;
       // Drain any events queued during the in-flight send.
       if (queueRef.current.length > 0) {
-        setTimeout(() => {
+        // Clear any existing drain timeout
+        if (drainTimeoutRef.current) {
+          clearTimeout(drainTimeoutRef.current);
+        }
+        drainTimeoutRef.current = setTimeout(() => {
+          drainTimeoutRef.current = null;
           processQueue();
         }, 0);
       }
@@ -229,9 +241,15 @@ export function useTracking(config: TrackingConfig = {}): TrackingHookReturn {
     return () => {
       if (flushTimeoutRef.current) {
         clearTimeout(flushTimeoutRef.current);
+        flushTimeoutRef.current = null;
       }
       if (retryTimeoutRef.current) {
         clearTimeout(retryTimeoutRef.current);
+        retryTimeoutRef.current = null;
+      }
+      if (drainTimeoutRef.current) {
+        clearTimeout(drainTimeoutRef.current);
+        drainTimeoutRef.current = null;
       }
       // Flush remaining events
       if (queueRef.current.length > 0) {
