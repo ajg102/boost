@@ -18,20 +18,17 @@ interface ThemeContextType {
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 /**
- * Client-side React provider that applies and manages a TenantTheme for its subtree.
+ * Provides theme state to its subtree and applies the theme's CSS variables and fonts.
  *
- * Synchronizes an optional `initialTheme` into local state, writes theme CSS variables into a
- * <style id="tenant-theme-styles"> element in document.head (creating/appending it if missing),
- * and attempts to load heading/body Google fonts for live updates. While the provider is
- * initializing or updating theme assets it renders a full-screen loading spinner; once ready it
- * exposes `{ theme, setTheme }` via ThemeContext to children.
+ * Synchronizes an optional `initialTheme` into internal state, injects CSS variables into a
+ * <style id="tenant-theme-styles"> element in the document (creating/appending it when running in
+ * a browser), and attempts to load the theme's heading and body Google fonts for live updates.
+ * Exposes `{ theme, setTheme, tenant }` via ThemeContext to children.
  *
- * Notes:
- * - Intended for browser environments (uses `document`/`document.head`).
- * - Ensures the tenant style element is appended last to preserve override precedence when nested.
- *
- * @param initialTheme - Optional theme value used to initialize/synchronize the provider's theme.
- * @returns A React element: either a full-screen loading UI while initializing, or a ThemeContext.Provider wrapping `children`.
+ * @param initialTheme - Optional theme to initialize or synchronize the provider's internal theme.
+ * @param tenant - Optional tenant object included in the provided context alongside the theme.
+ * @param children - React nodes rendered inside the provider.
+ * @returns A React element: ThemeContext.Provider wrapping `children` and a style tag containing the theme's CSS variables.
  */
 export function ThemeProvider({
   children,

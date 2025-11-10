@@ -63,7 +63,10 @@ export interface ContentfulBlogPost {
 }
 
 /**
- * Converts Contentful Rich Text content to HTML string
+ * Convert Contentful Rich Text (or an already-rendered HTML string) into an HTML string.
+ *
+ * @param content - A Contentful Rich Text document object, an HTML string, or any falsy value
+ * @returns The resulting HTML string; returns an empty string if `content` is falsy, not a Rich Text document, or conversion fails
  */
 function contentToHtml(content: any): string {
   if (!content) return "";
@@ -107,7 +110,9 @@ function extractTagsFromEntry(entry: { metadata?: { tags?: any[] } }): string[] 
 }
 
 /**
- * Fetches all blog posts from Contentful
+ * Fetches blog posts of content type "pageBlogPost" from Contentful, ordered by published date then creation date.
+ *
+ * @returns An array of `ContentfulBlogPost` objects mapped from Contentful entries; returns an empty array if Contentful credentials are missing, if the content type is not found, or if an error occurs while fetching.
  */
 export async function getBlogPosts(): Promise<ContentfulBlogPost[]> {
   if (!CONTENTFUL_SPACE_ID || !CONTENTFUL_ACCESS_TOKEN) {
@@ -172,7 +177,10 @@ export async function getBlogPosts(): Promise<ContentfulBlogPost[]> {
 }
 
 /**
- * Fetches a single blog post by slug
+ * Retrieve a blog post identified by its slug from Contentful.
+ *
+ * @param slug - The slug of the blog post to fetch
+ * @returns The corresponding `ContentfulBlogPost` if found, or `null` if no match exists or an error occurs
  */
 export async function getBlogPostBySlug(slug: string): Promise<ContentfulBlogPost | null> {
   if (!CONTENTFUL_SPACE_ID || !CONTENTFUL_ACCESS_TOKEN) {
@@ -231,7 +239,10 @@ export async function getBlogPostBySlug(slug: string): Promise<ContentfulBlogPos
 }
 
 /**
- * Gets the full URL for a Contentful asset
+ * Compute a fully qualified HTTPS URL for a Contentful asset.
+ *
+ * @param asset - The Contentful `Asset` object; may be undefined or missing a file URL.
+ * @returns The asset's fully-qualified URL (starting with `https://`) or `null` if no usable URL is available.
  */
 export function getAssetUrl(asset?: Asset): string | null {
   if (!asset?.fields?.file?.url) {

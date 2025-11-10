@@ -8,7 +8,9 @@ export const metadata: Metadata = {
 };
 
 /**
- * Blog listing page that displays all blog posts from Contentful
+ * Displays the Blog page, fetching and showing posts from Contentful.
+ *
+ * @returns The page element containing a header and either an empty-state message or a BlogList populated with the fetched posts.
  */
 export default async function BlogPage() {
   const posts = await getBlogPosts();

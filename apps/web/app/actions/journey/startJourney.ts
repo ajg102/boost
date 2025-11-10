@@ -15,13 +15,13 @@ const schema = z.object({
 });
 
 /**
- * Ensures an active journey session exists for the current user and returns the session and initial answers state.
+ * Ensures an active journey session exists for the current user and returns that session with the initial answers state.
  *
  * @param input.entryFormId - UUID of the entry form to start a journey from
  * @param input.newJourney - When true, forces treating the session as a newly started journey
  * @param input.tenantId - UUID of the tenant that should own the form
- * @param input.tenantSlug - Tenant subdomain used to construct redirect return URLs for unauthenticated users
- * @returns An object with `journey_session` (the active journey session), `answers` (initially empty), and `isNewJourney` (`true` if the session is new), or an `AppError` describing a failure (e.g., form not found or archived)
+ * @param input.tenantSlug - Tenant subdomain (informational)
+ * @returns An object containing `journey_session` (the active journey session), `answers` (a map of prefilled answers keyed by question), and `isNewJourney` (`true` if the session is newly started), or an `AppError` describing a failure (e.g., unauthorized, form not found, or bad request)
  */
 export async function startJourney(input: {
   entryFormId: string;

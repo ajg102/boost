@@ -23,7 +23,10 @@ interface PaymentsTableProps {
 }
 
 /**
- * Table component for displaying all tenants with their payment status
+ * Renders a table of tenants with their payment and subscription details and provides an action to update a tenant's payment.
+ *
+ * @param tenants - List of tenants whose payment and subscription information will be displayed in the table
+ * @returns A table UI that displays tenant rows, sortable columns for specific fields, and an "Update Payment" action that opens the payment dialog for the selected tenant
  */
 export function PaymentsTable({ tenants }: PaymentsTableProps) {
   const [sorting, setSorting] = useState<SortingState>([]);

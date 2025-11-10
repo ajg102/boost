@@ -26,21 +26,19 @@ const DEFAULT_CONFIG: Required<TrackingConfig> = {
 };
 
 /**
- * React hook that records and delivers tracking events with configurable batching, retry/backoff, and optimistic delivery.
+ * Hook for recording and delivering tracking events with configurable batching, retries, and optimistic delivery.
  *
- * The hook maintains an in-memory queue of events, periodically or immediately flushes batches to the configured
- * API endpoint, and will retry failed events according to the retry/backoff configuration. Session and user IDs
- * are now provided via the TrackingProvider context instead of making API calls.
- *
- * @param config - Optional configuration to override defaults (apiUrl, sessionId, userId, tenantSlug, optimistic, retry, batch).
- *                 Only non-obvious configuration behavior is worth noting: `optimistic` controls whether events are
- *                 queued immediately (true) or sent synchronously with a queue fallback on failure (false).
+ * @param config - Optional settings to override defaults. Notable options:
+ *                 - `apiUrl`: endpoint to send events,
+ *                 - `sessionId`, `userId`, `tenantId`: identifiers supplied by context,
+ *                 - `optimistic`: when `true`, events are queued immediately; when `false`, events are sent synchronously and fall back to the queue on failure,
+ *                 - `retry` and `batch`: objects controlling retry/backoff and batching behavior.
  * @returns An object with:
- *          - track(eventName, properties): enqueue or send a custom event,
- *          - trackClick(element, properties): collect DOM metadata and track a "click" event,
- *          - flush(): force an immediate flush of the queue,
- *          - getSessionId(): current session id (from context),
- *          - getUserId(): current user id (from context).
+ *          - `track(eventName, properties)`: enqueue or send a custom event,
+ *          - `trackClick(element, properties)`: collect DOM metadata and track a "click" event,
+ *          - `flush()`: force an immediate flush of the queue,
+ *          - `getSessionId()`: current session id,
+ *          - `getUserId()`: current user id.
  */
 export function useTracking(config: TrackingConfig = {}): TrackingHookReturn {
   const queueRef = useRef<QueuedEvent[]>([]);

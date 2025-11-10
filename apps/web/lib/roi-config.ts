@@ -45,10 +45,15 @@ export const ROI_CONFIG = {
 } as const;
 
 /**
- * Compute a normalized organizational complexity score from inputs.
+ * Calculate a normalized organizational complexity score from program volume and workflows.
  *
- * @param config - Optional configuration providing complexity weights and defaults; defaults to `ROI_CONFIG`.
- * @returns A complexity score between 0 and 1, where higher values indicate greater organizational complexity.
+ * Inputs are normalized and combined using the configured complexity weights to produce a value in the 0–1 range.
+ *
+ * @param entrepreneursPerYear - Total entrepreneurs served per year
+ * @param avgIntakeTimeHours - Average intake time per entrepreneur in hours
+ * @param numberOfPrograms - Number of distinct programs offered
+ * @param config - Optional configuration providing complexity weights and defaults; defaults to `ROI_CONFIG`
+ * @returns A number between 0 and 1 where higher values indicate greater organizational complexity
  */
 export function calculateComplexity(
   entrepreneursPerYear: number,

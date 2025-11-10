@@ -14,6 +14,12 @@ interface BlogListProps {
   posts: ContentfulBlogPost[];
 }
 
+/**
+ * Render a searchable, tag-filterable list of blog posts as interactive cards.
+ *
+ * @param posts - Array of Contentful blog post entries to display. Each post is expected to include fields such as `title`, `excerpt`, `tags`, `featuredImage`, `publishedDate`, and `slug`, plus `sys` metadata used for ids and creation date.
+ * @returns The rendered JSX element containing search and tag controls and a list of post cards.
+ */
 export function BlogList({ posts }: BlogListProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
