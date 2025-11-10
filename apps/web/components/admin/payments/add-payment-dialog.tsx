@@ -25,7 +25,7 @@ import {
 import { Plus } from "lucide-react";
 import { isErr } from "models/error/utils";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { useAdmin } from "../admin-context";
@@ -83,7 +83,7 @@ export function AddPaymentDialog({
   const setOpen = controlledOnOpenChange || setInternalOpen;
 
   // Get default values from tenant if provided
-  const getDefaultValues = (): FormData => {
+  const getDefaultValues = useCallback((): FormData => {
     if (tenant) {
       return {
         tenant_id: tenant.id,
@@ -112,19 +112,17 @@ export function AddPaymentDialog({
       canceled_at: "",
       trial_end: "",
     };
-  };
+  }, [tenant, tenantId]);
 
   const form = useForm<FormData>({
     defaultValues: getDefaultValues(),
   });
 
-  // Reset form when tenant changes or dialog opens
   useEffect(() => {
     if (open) {
       form.reset(getDefaultValues());
     }
-    // eslint-disable-next-line react-hook-form/exhaustive-deps
-  }, [tenant, open, tenantId]);
+  }, [open, form.reset, getDefaultValues]);
 
   const {
     handleSubmit,
