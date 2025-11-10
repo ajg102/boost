@@ -44,9 +44,9 @@ const createAccountSchema = z.object({
 type CreateAccountFormData = z.infer<typeof createAccountSchema>;
 
 /**
- * Render the account creation form and handle sign-up submission.
+ * Renders an account creation form and a dialog that previews sample results.
  *
- * Validates user input, calls `signUp` with the form data, displays a toast with the error message if sign-up fails, and on success navigates to the raw `returnUrl` query parameter when present or to `/`.
+ * Validates input, submits a sign-up request, updates the user session on success, and redirects to the `returnUrl` query parameter when present or to `/`.
  *
  * @returns The account creation UI as a JSX element.
  */

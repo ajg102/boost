@@ -49,12 +49,12 @@ export const viewport: Viewport = {
 };
 
 /**
- * Renders the application's HTML root and supplies global contexts and chrome.
+ * Render the application's HTML root with global providers and UI chrome.
  *
- * The returned layout includes standard head assets (favicons, manifest, font preconnects), an antialiased body, and mounts the app `children` inside session, tracking, and theme providers along with global UI components.
+ * The layout fetches the current session and mounts the app `children` inside session, authentication, tracking, and theme providers, and includes global UI components (floating bug report and toaster) plus standard head assets (favicons, manifest).
  *
  * @param children - App content to render inside the global providers
- * @returns The HTML root element containing the app wrapped with session, tracking, and theme providers
+ * @returns The root HTML element containing the app and global chrome
  */
 export default async function RootLayout({
   children,

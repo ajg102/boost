@@ -7,7 +7,12 @@ import { notFound } from "next/navigation";
 import { getAssetUrl, getBlogPostBySlug } from "services/contentful/contentful";
 
 /**
- * Generate metadata for each blog post
+ * Create page metadata for a blog post identified by `slug`.
+ *
+ * @param params - An object containing the route `slug` used to fetch the blog post.
+ * @returns Metadata with a `title` and optional `description`. If a post is found the title is
+ * `<post title> | Boost Blog` and the description is the post excerpt when available; otherwise
+ * the title is `Post Not Found | Boost Blog` and a default description is used.
  */
 export async function generateMetadata({
   params,
@@ -30,7 +35,14 @@ export async function generateMetadata({
 }
 
 /**
- * Blog post detail page
+ * Render the blog post detail page for a given slug.
+ *
+ * Fetches the blog post by `slug` and renders its title, publish date, author (if present),
+ * optional featured image, excerpt, and HTML content.
+ * Triggers a 404 response via `notFound()` when no post is found.
+ *
+ * @param params - An object (wrapped in a Promise) containing the route `slug` parameter.
+ * @returns The blog post page as a React element.
  */
 export default async function BlogPostPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;

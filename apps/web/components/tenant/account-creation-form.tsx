@@ -32,8 +32,9 @@ const createAccountSchema = z.object({
 type CreateAccountFormData = z.infer<typeof createAccountSchema>;
 
 /**
- * Account creation form component for anonymous users in the form wizard.
- * Handles account creation and session update after successful sign-up.
+ * Renders the account creation form used by anonymous users to create a profile and update their session.
+ *
+ * @returns A React element containing the account creation form and related UI controls.
  */
 export function AccountCreationForm() {
   const searchParams = useSearchParams();

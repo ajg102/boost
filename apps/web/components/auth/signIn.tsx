@@ -21,8 +21,9 @@ const signInSchema = z.object({
 type SignInFormData = z.infer<typeof signInSchema>;
 
 /**
- * Render an email-only sign-in form that submits an address to request a sign-in link.
- * @returns A JSX element containing the sign-in form UI
+ * Renders an email-only sign-in form that requests a secure sign-in link for the provided address.
+ *
+ * @returns A JSX element containing the sign-in form UI, submit button, account creation link, and an optional server error message.
  */
 export function SignInForm() {
   const [serverError, setServerError] = useState<string | null>(null);

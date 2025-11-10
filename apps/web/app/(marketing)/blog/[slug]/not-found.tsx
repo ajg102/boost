@@ -2,6 +2,11 @@ import { Button } from "components/ui/button";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 
+/**
+ * Render a full-page "Post Not Found" view for missing blog posts.
+ *
+ * @returns A JSX element containing a centered title, explanatory message, and a button-styled link that navigates back to `/blog`.
+ */
 export default function NotFound() {
   return (
     <div className="min-h-screen pt-20 pb-16 flex items-center justify-center">

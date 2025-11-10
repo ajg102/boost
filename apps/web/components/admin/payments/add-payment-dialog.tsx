@@ -53,7 +53,10 @@ interface AddPaymentDialogProps {
 }
 
 /**
- * Helper function to format date for form input (YYYY-MM-DD)
+ * Convert a Date (or null/undefined) into a string formatted as `YYYY-MM-DD` for form inputs.
+ *
+ * @param date - The date to format; may be `null` or `undefined`.
+ * @returns A `YYYY-MM-DD` string representing `date`, or an empty string if `date` is falsy.
  */
 function formatDateForInput(date: Date | null | undefined): string {
   if (!date) return "";
@@ -61,7 +64,17 @@ function formatDateForInput(date: Date | null | undefined): string {
 }
 
 /**
- * Dialog form for creating a new payment record
+ * Renders a dialog form for creating a payment record, supporting both controlled and uncontrolled open state.
+ *
+ * Prefills fields when a `tenant` is provided, disables tenant selection when `tenantId` or `tenant` is set,
+ * and optionally renders a trigger when used uncontrolled.
+ *
+ * @param tenantId - Optional tenant id to preselect and disable tenant selection
+ * @param tenant - Optional tenant object whose values are used to prefill the form
+ * @param open - Controlled open state for the dialog
+ * @param onOpenChange - Callback invoked when the dialog open state changes
+ * @param trigger - Optional custom trigger element rendered when the component is used uncontrolled
+ * @returns The dialog element that contains the payment creation form
  */
 export function AddPaymentDialog({
   tenantId,
