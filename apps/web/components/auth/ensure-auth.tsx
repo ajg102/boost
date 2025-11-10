@@ -28,16 +28,27 @@ const EnsureAuth = ({ children }: { children: React.ReactNode }) => {
   const { data: session } = useSession();
   const once = useRef(false);
   useEffect(() => {
-    if (once.current) return;
-    once.current = true;
-
-    if (session) {
+    // Bail early if already processed
+    if (once.current) {
       return;
     }
+
+    // If session exists, mark as processed and return early
+    if (session) {
+      once.current = true;
+      return;
+    }
+
     const anonId = getOrCreateAnonId();
 
     (async () => {
-      await signIn("anonymous", { anonId, redirect: false });
+      try {
+        await signIn("anonymous", { anonId, redirect: false });
+        once.current = true;
+      } catch (error) {
+        console.error("Failed to sign in anonymously:", error);
+        once.current = false;
+      }
     })();
   }, [session]);
 

@@ -18,16 +18,10 @@
  * - CONTENTFUL_ACCESS_TOKEN: Your Contentful Content Delivery API access token
  * - CONTENTFUL_ENVIRONMENT: (Optional) Contentful environment, defaults to "master"
  *
- * Type Generation:
- * Run `pnpm generate:contentful-types` to generate TypeScript types from your Contentful content model.
- * Generated types will be available at `types/contentful.ts` and can be imported like:
- *   import type { IPageBlogPost } from "types/contentful";
  */
 
 import { documentToHtmlString } from "@contentful/rich-text-html-renderer";
 import { Asset, createClient } from "contentful";
-// TODO: After running `pnpm generate:contentful-types`, uncomment and use generated types:
-// import type { IPageBlogPost } from "types/contentful";
 
 const CONTENTFUL_SPACE_ID = process.env.CONTENTFUL_SPACE_ID;
 const CONTENTFUL_ACCESS_TOKEN = process.env.CONTENTFUL_ACCESS_TOKEN;
@@ -94,6 +88,25 @@ function contentToHtml(content: any): string {
 }
 
 /**
+ * Extracts and normalizes tags from a Contentful entry's metadata.
+ * Handles various tag formats: string tags, tag objects with sys.id, and fallback to String conversion.
+ *
+ * @param entry - Contentful entry with metadata.tags array
+ * @returns Array of normalized tag strings, or undefined if no tags exist
+ */
+function extractTagsFromEntry(entry: { metadata?: { tags?: any[] } }): string[] | undefined {
+  return (
+    entry.metadata?.tags
+      ?.map((tag: any) => {
+        if (typeof tag === "string") return tag;
+        if (tag?.sys?.id) return String(tag.sys.id);
+        return String(tag);
+      })
+      .filter((tag): tag is string => typeof tag === "string") || undefined
+  );
+}
+
+/**
  * Fetches all blog posts from Contentful
  */
 export async function getBlogPosts(): Promise<ContentfulBlogPost[]> {
@@ -113,18 +126,8 @@ export async function getBlogPosts(): Promise<ContentfulBlogPost[]> {
       order: ["-fields.publishedDate", "-sys.createdAt"], // Try publishedDate first, fallback to createdAt
     });
 
-    // Sort posts by publishedDate if available, otherwise by createdAt
-    const sortedItems = [...response.items].sort((a, b) => {
-      const dateA = (a.fields as any).publishedDate
-        ? new Date((a.fields as any).publishedDate).getTime()
-        : new Date(a.sys.createdAt).getTime();
-      const dateB = (b.fields as any).publishedDate
-        ? new Date((b.fields as any).publishedDate).getTime()
-        : new Date(b.sys.createdAt).getTime();
-      return dateB - dateA; // Descending order (newest first)
-    });
-
-    // Map to our interface format
+    // Map to our interface format - use response.items directly since ordering is handled by the API
+    const sortedItems = response.items;
     return sortedItems.map((entry) => {
       const fields = entry.fields as any;
       const featuredImage =
@@ -134,15 +137,7 @@ export async function getBlogPosts(): Promise<ContentfulBlogPost[]> {
           ? (fields.featuredImage as Asset)
           : undefined;
 
-      // Extract tag names from metadata tags array - ensure they're strings
-      const tags =
-        entry.metadata?.tags
-          ?.map((tag: any) => {
-            if (typeof tag === "string") return tag;
-            if (tag?.sys?.id) return String(tag.sys.id);
-            return String(tag);
-          })
-          .filter((tag): tag is string => typeof tag === "string") || undefined;
+      const tags = extractTagsFromEntry(entry);
 
       return {
         sys: {
@@ -168,7 +163,7 @@ export async function getBlogPosts(): Promise<ContentfulBlogPost[]> {
     // Provide helpful error messages
     if (error.message?.includes("not found") || error.sys?.id === "NotFound") {
       console.warn(
-        "Contentful content type 'blogPost' not found. Please create it in your Contentful space with the required fields."
+        "Contentful content type 'pageBlogPost' not found. Please create it in your Contentful space with the required fields."
       );
     }
 
@@ -210,8 +205,7 @@ export async function getBlogPostBySlug(slug: string): Promise<ContentfulBlogPos
         ? (fields.featuredImage as Asset)
         : undefined;
 
-    // Extract tag names from metadata tags array
-    const tags = entry.metadata?.tags?.map((tag: any) => tag.sys?.id || tag) || undefined;
+    const tags = extractTagsFromEntry(entry);
 
     return {
       sys: {

@@ -36,15 +36,6 @@ export async function startJourney(input: {
       if (!session || !session.user.id) {
         return AppError.unauthorized("Unauthorized");
       }
-      // if (!session || session.user.isAnonymous) {
-      //   const baseUrl = appEnvSchema.NEXT_PUBLIC_APEX_DOMAIN;
-      //   const port = appEnvSchema.APP_ENV === "local" ? ":3000" : "";
-      //   const protocol = appEnvSchema.APP_ENV === "local" ? "http" : "https";
-      //   const returnUrl = `${protocol}://${tenantSlug}.${baseUrl}${port}/intake`;
-      //   const url = new URL(`${protocol}://${baseUrl}${port}/auth/create-account`);
-      //   url.searchParams.set("returnUrl", returnUrl);
-      //   redirect(url.toString());
-      // }
 
       const db = knex();
 

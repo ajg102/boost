@@ -171,10 +171,9 @@ export function calculateROI(
   // Calculate Year 2 savings (savings - per submission cost only)
   const year2Savings = yearlySavingsYear2 - totalBoostCostYear2;
 
-  // Calculate time to payback (in months) - based on Year 1
-  const monthlySavings = yearlySavings / 12;
-  const monthlyCost = totalBoostCostYear1 / 12;
-  const timeToPayback = monthlyCost / monthlySavings;
+  const netMonthlySavings = year1Savings / 12;
+  const timeToPayback =
+    netMonthlySavings > 0 ? totalBoostCostYear1 / netMonthlySavings : Number.POSITIVE_INFINITY;
 
   // Calculate engagement and retention increases (factor in complexity)
   const engagementIncrease =
