@@ -426,6 +426,8 @@ function handler(event) {
               SNS_ALERT_TOPIC_ARN: Fn.importValue(`AlertTopicArn-${stage}`),
               AUTH_TRUST_HOST: "1",
               AUTH_URL: `https://${apexForEnv}`,
+              CONTENTFUL_SPACE_ID: "gh7cccerlnzb",
+              CONTENTFUL_ACCESS_TOKEN: process.env.CONTENTFUL_ACCESS_TOKEN ?? "",
             },
             secrets: {
               PG_PASSWORD: ecs.Secret.fromSsmParameter(params.pgPasswordParam),

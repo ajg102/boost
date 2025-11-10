@@ -31,6 +31,12 @@ function clearAnonymousCookie() {
  */
 function ProfileButton() {
   const { data: session } = useSession();
+  const handleSignOut = async () => {
+    clearAnonymousCookie();
+    await signOut({ redirect: false });
+    window.location.reload();
+  };
+
   if (!session || session.user.isAnonymous)
     return (
       <Button asChild variant="outline" size="sm">
@@ -73,13 +79,7 @@ function ProfileButton() {
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem
-          onClick={() => {
-            clearAnonymousCookie();
-            signOut({ redirectTo: "/" });
-          }}
-          className="text-red-600 cursor-pointer"
-        >
+        <DropdownMenuItem onClick={handleSignOut} className="text-red-600 cursor-pointer">
           <LogOut className="mr-2 h-4 w-4" />
           <span>Sign out</span>
         </DropdownMenuItem>

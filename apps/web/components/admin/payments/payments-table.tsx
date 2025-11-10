@@ -10,10 +10,11 @@ import {
   SortingState,
   useReactTable,
 } from "@tanstack/react-table";
+import { AddPaymentDialog } from "components/admin/payments/add-payment-dialog";
 import { Badge } from "components/ui/badge";
 import { Button } from "components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "components/ui/table";
-import { ArrowDown, ArrowUp } from "lucide-react";
+import { ArrowDown, ArrowUp, Plus } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -22,10 +23,15 @@ interface PaymentsTableProps {
 }
 
 /**
- * Table component for displaying all tenants with their payment status
+ * Renders a table of tenants with their payment and subscription details and provides an action to update a tenant's payment.
+ *
+ * @param tenants - List of tenants whose payment and subscription information will be displayed in the table
+ * @returns A table UI that displays tenant rows, sortable columns for specific fields, and an "Update Payment" action that opens the payment dialog for the selected tenant
  */
 export function PaymentsTable({ tenants }: PaymentsTableProps) {
   const [sorting, setSorting] = useState<SortingState>([]);
+  const [selectedTenant, setSelectedTenant] = useState<TenantPaymentCurrent | null>(null);
+  const [dialogOpen, setDialogOpen] = useState(false);
 
   const getSortIcon = (column: any) => {
     const isSorted = column.getIsSorted();
@@ -168,6 +174,26 @@ export function PaymentsTable({ tenants }: PaymentsTableProps) {
         return email || <span className="text-muted-foreground">-</span>;
       },
     },
+    {
+      id: "actions",
+      header: "Actions",
+      cell: ({ row }) => {
+        const tenant = row.original;
+        return (
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              setSelectedTenant(tenant);
+              setDialogOpen(true);
+            }}
+          >
+            <Plus className="h-4 w-4 mr-1" />
+            Update Payment
+          </Button>
+        );
+      },
+    },
   ];
 
   const table = useReactTable({
@@ -183,41 +209,53 @@ export function PaymentsTable({ tenants }: PaymentsTableProps) {
   });
 
   return (
-    <div className="rounded-md border">
-      <Table>
-        <TableHeader>
-          {table.getHeaderGroups().map((headerGroup) => (
-            <TableRow key={headerGroup.id}>
-              {headerGroup.headers.map((header) => (
-                <TableHead key={header.id}>
-                  {header.isPlaceholder
-                    ? null
-                    : flexRender(header.column.columnDef.header, header.getContext())}
-                </TableHead>
-              ))}
-            </TableRow>
-          ))}
-        </TableHeader>
-        <TableBody>
-          {table.getRowModel().rows?.length ? (
-            table.getRowModel().rows.map((row) => (
-              <TableRow key={row.id} data-state={row.getIsSelected() && "selected"}>
-                {row.getVisibleCells().map((cell) => (
-                  <TableCell key={cell.id}>
-                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                  </TableCell>
+    <>
+      <div className="rounded-md border">
+        <Table>
+          <TableHeader>
+            {table.getHeaderGroups().map((headerGroup) => (
+              <TableRow key={headerGroup.id}>
+                {headerGroup.headers.map((header) => (
+                  <TableHead key={header.id}>
+                    {header.isPlaceholder
+                      ? null
+                      : flexRender(header.column.columnDef.header, header.getContext())}
+                  </TableHead>
                 ))}
               </TableRow>
-            ))
-          ) : (
-            <TableRow>
-              <TableCell colSpan={columns.length} className="h-24 text-center">
-                No tenants found.
-              </TableCell>
-            </TableRow>
-          )}
-        </TableBody>
-      </Table>
-    </div>
+            ))}
+          </TableHeader>
+          <TableBody>
+            {table.getRowModel().rows?.length ? (
+              table.getRowModel().rows.map((row) => (
+                <TableRow key={row.id} data-state={row.getIsSelected() && "selected"}>
+                  {row.getVisibleCells().map((cell) => (
+                    <TableCell key={cell.id}>
+                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))
+            ) : (
+              <TableRow>
+                <TableCell colSpan={columns.length} className="h-24 text-center">
+                  No tenants found.
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </div>
+      <AddPaymentDialog
+        tenant={selectedTenant || undefined}
+        open={dialogOpen}
+        onOpenChange={(open) => {
+          setDialogOpen(open);
+          if (!open) {
+            setSelectedTenant(null);
+          }
+        }}
+      />
+    </>
   );
 }

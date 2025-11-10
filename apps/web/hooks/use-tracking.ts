@@ -26,26 +26,25 @@ const DEFAULT_CONFIG: Required<TrackingConfig> = {
 };
 
 /**
- * React hook that records and delivers tracking events with configurable batching, retry/backoff, and optimistic delivery.
+ * Hook for recording and delivering tracking events with configurable batching, retries, and optimistic delivery.
  *
- * The hook maintains an in-memory queue of events, periodically or immediately flushes batches to the configured
- * API endpoint, and will retry failed events according to the retry/backoff configuration. Session and user IDs
- * are now provided via the TrackingProvider context instead of making API calls.
- *
- * @param config - Optional configuration to override defaults (apiUrl, sessionId, userId, tenantSlug, optimistic, retry, batch).
- *                 Only non-obvious configuration behavior is worth noting: `optimistic` controls whether events are
- *                 queued immediately (true) or sent synchronously with a queue fallback on failure (false).
+ * @param config - Optional settings to override defaults. Notable options:
+ *                 - `apiUrl`: endpoint to send events,
+ *                 - `sessionId`, `userId`, `tenantId`: identifiers supplied by context,
+ *                 - `optimistic`: when `true`, events are queued immediately; when `false`, events are sent synchronously and fall back to the queue on failure,
+ *                 - `retry` and `batch`: objects controlling retry/backoff and batching behavior.
  * @returns An object with:
- *          - track(eventName, properties): enqueue or send a custom event,
- *          - trackClick(element, properties): collect DOM metadata and track a "click" event,
- *          - flush(): force an immediate flush of the queue,
- *          - getSessionId(): current session id (from context),
- *          - getUserId(): current user id (from context).
+ *          - `track(eventName, properties)`: enqueue or send a custom event,
+ *          - `trackClick(element, properties)`: collect DOM metadata and track a "click" event,
+ *          - `flush()`: force an immediate flush of the queue,
+ *          - `getSessionId()`: current session id,
+ *          - `getUserId()`: current user id.
  */
 export function useTracking(config: TrackingConfig = {}): TrackingHookReturn {
   const queueRef = useRef<QueuedEvent[]>([]);
   const flushTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const retryTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const drainTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isProcessingRef = useRef(false);
 
   const finalConfig = useMemo(() => {
@@ -103,7 +102,13 @@ export function useTracking(config: TrackingConfig = {}): TrackingHookReturn {
           finalConfig.retry.delayMs *
           Math.pow(finalConfig.retry.backoffMultiplier, failedEvents[0].retryCount - 1);
 
+        // Clear any existing retry timeout
+        if (retryTimeoutRef.current) {
+          clearTimeout(retryTimeoutRef.current);
+        }
+
         retryTimeoutRef.current = setTimeout(() => {
+          retryTimeoutRef.current = null;
           queueRef.current.unshift(...failedEvents);
           processQueue();
         }, delay);
@@ -112,7 +117,12 @@ export function useTracking(config: TrackingConfig = {}): TrackingHookReturn {
       isProcessingRef.current = false;
       // Drain any events queued during the in-flight send.
       if (queueRef.current.length > 0) {
-        setTimeout(() => {
+        // Clear any existing drain timeout
+        if (drainTimeoutRef.current) {
+          clearTimeout(drainTimeoutRef.current);
+        }
+        drainTimeoutRef.current = setTimeout(() => {
+          drainTimeoutRef.current = null;
           processQueue();
         }, 0);
       }
@@ -229,9 +239,15 @@ export function useTracking(config: TrackingConfig = {}): TrackingHookReturn {
     return () => {
       if (flushTimeoutRef.current) {
         clearTimeout(flushTimeoutRef.current);
+        flushTimeoutRef.current = null;
       }
       if (retryTimeoutRef.current) {
         clearTimeout(retryTimeoutRef.current);
+        retryTimeoutRef.current = null;
+      }
+      if (drainTimeoutRef.current) {
+        clearTimeout(drainTimeoutRef.current);
+        drainTimeoutRef.current = null;
       }
       // Flush remaining events
       if (queueRef.current.length > 0) {

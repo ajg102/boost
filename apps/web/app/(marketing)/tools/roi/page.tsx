@@ -10,7 +10,8 @@ import { useState } from "react";
 
 interface ROICalculation {
   staffHoursSaved: number;
-  yearlySavings: number;
+  year1Savings: number;
+  year2Savings: number;
   timeToPayback: number; // in months
   engagementIncrease: number;
   retentionIncrease: number;
@@ -28,8 +29,8 @@ interface ROICalculation {
  * @returns The ROI Calculator page as a JSX element
  */
 export default function ROICalculatorPage() {
-  const [entrepreneursPerMonth, setEntrepreneursPerMonth] = useState<number>(
-    ROI_CONFIG.DEFAULT_VALUES.ENTREPRENEURS_PER_MONTH
+  const [entrepreneursPerYear, setEntrepreneursPerYear] = useState<number>(
+    ROI_CONFIG.DEFAULT_VALUES.ENTREPRENEURS_PER_YEAR
   );
   const [avgIntakeTimeHours, setAvgIntakeTimeHours] = useState<number>(
     ROI_CONFIG.DEFAULT_VALUES.AVG_INTAKE_TIME_HOURS
@@ -40,7 +41,7 @@ export default function ROICalculatorPage() {
   const [results, setResults] = useState<ROICalculation | null>(null);
 
   const handleCalculateROI = () => {
-    const calculation = calculateROI(entrepreneursPerMonth, avgIntakeTimeHours, numberOfPrograms);
+    const calculation = calculateROI(entrepreneursPerYear, avgIntakeTimeHours, numberOfPrograms);
     setResults(calculation);
   };
 
@@ -72,18 +73,21 @@ export default function ROICalculatorPage() {
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="space-y-2">
-                <Label htmlFor="entrepreneurs">Number of Entrepreneurs Served Per Month</Label>
+                <Label htmlFor="entrepreneurs">Entrepreneurs Per Year</Label>
                 <Input
                   id="entrepreneurs"
                   type="number"
-                  value={entrepreneursPerMonth || ""}
-                  onChange={(e) => setEntrepreneursPerMonth(Number(e.target.value) || 0)}
-                  placeholder="50"
+                  value={entrepreneursPerYear || ""}
+                  onChange={(e) => setEntrepreneursPerYear(Number(e.target.value) || 0)}
+                  placeholder="600"
                 />
+                <p className="text-xs text-muted-foreground">
+                  Number of entrepreneurs served annually
+                </p>
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="intake-time">Average Time of Intake Process (Hours)</Label>
+                <Label htmlFor="intake-time">Intake Time (Hours)</Label>
                 <Input
                   id="intake-time"
                   type="number"
@@ -92,10 +96,13 @@ export default function ROICalculatorPage() {
                   onChange={(e) => setAvgIntakeTimeHours(Number(e.target.value) || 0)}
                   placeholder="4.0"
                 />
+                <p className="text-xs text-muted-foreground">
+                  Time team spends on reviewing intakes and collecting information
+                </p>
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="programs">Number of Associated Programs</Label>
+                <Label htmlFor="programs">Programs</Label>
                 <Input
                   id="programs"
                   type="number"
@@ -103,6 +110,7 @@ export default function ROICalculatorPage() {
                   onChange={(e) => setNumberOfPrograms(Number(e.target.value) || 0)}
                   placeholder="5"
                 />
+                <p className="text-xs text-muted-foreground">Number of associated programs</p>
               </div>
 
               <Button onClick={handleCalculateROI} className="w-full" size="lg">
@@ -124,6 +132,50 @@ export default function ROICalculatorPage() {
               {results ? (
                 <div className="space-y-6">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {/* Top Row: Year 1 and Year 2 Savings */}
+                    <div className="p-6 bg-blue-50 rounded-lg border border-blue-200">
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="flex items-start gap-3 min-w-0 flex-1">
+                          <DollarSign className="h-6 w-6 text-blue-600 mt-0.5 shrink-0" />
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold text-blue-900 leading-tight">
+                              Year 1 Savings
+                            </p>
+                            <p className="text-xs text-blue-700 mt-1 leading-relaxed">
+                              Net savings after costs
+                            </p>
+                          </div>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <p className="text-2xl font-bold text-blue-900">
+                            {formatCurrency(results.year1Savings)}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="p-6 bg-teal-50 rounded-lg border border-teal-200">
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="flex items-start gap-3 min-w-0 flex-1">
+                          <DollarSign className="h-6 w-6 text-teal-600 mt-0.5 shrink-0" />
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold text-teal-900 leading-tight">
+                              Year 2 Savings
+                            </p>
+                            <p className="text-xs text-teal-700 mt-1 leading-relaxed">
+                              With growth, per submission only
+                            </p>
+                          </div>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <p className="text-2xl font-bold text-teal-900">
+                            {formatCurrency(results.year2Savings)}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Second Row: Staff Hours Saved and Time to Payback */}
                     <div className="p-6 bg-green-50 rounded-lg border border-green-200">
                       <div className="flex items-start justify-between gap-4">
                         <div className="flex items-start gap-3 min-w-0 flex-1">
@@ -140,27 +192,6 @@ export default function ROICalculatorPage() {
                         <div className="text-right shrink-0">
                           <p className="text-2xl font-bold text-green-900">
                             {results.staffHoursSaved.toLocaleString()}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="p-6 bg-blue-50 rounded-lg border border-blue-200">
-                      <div className="flex items-start justify-between gap-4">
-                        <div className="flex items-start gap-3 min-w-0 flex-1">
-                          <DollarSign className="h-6 w-6 text-blue-600 mt-0.5 shrink-0" />
-                          <div className="min-w-0">
-                            <p className="text-sm font-semibold text-blue-900 leading-tight">
-                              Estimated Yearly Savings
-                            </p>
-                            <p className="text-xs text-blue-700 mt-1 leading-relaxed">
-                              Cost reduction benefits
-                            </p>
-                          </div>
-                        </div>
-                        <div className="text-right shrink-0">
-                          <p className="text-2xl font-bold text-blue-900">
-                            {formatCurrency(results.yearlySavings)}
                           </p>
                         </div>
                       </div>
@@ -187,6 +218,7 @@ export default function ROICalculatorPage() {
                       </div>
                     </div>
 
+                    {/* Third Row: Engagement and Retention Increase */}
                     <div className="p-6 bg-orange-50 rounded-lg border border-orange-200">
                       <div className="flex items-start justify-between gap-4">
                         <div className="flex items-start gap-3 min-w-0 flex-1">

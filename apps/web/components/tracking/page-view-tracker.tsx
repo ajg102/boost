@@ -1,16 +1,17 @@
 "use client";
 
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTrackingContext } from "./tracking-provider";
 
 /**
- * Watches Next.js navigation updates and emits `page_view` tracking events with contextual metadata.
+ * Emit `page_view` tracking events on Next.js navigation changes.
  *
- * The tracker deduplicates consecutive identical locations, captures key performance metrics when
- * available, and defers to the shared tracking queue for efficient delivery.
- *
- * Waits for DOM content to be loaded or window to be loaded to ensure session is available.
+ * Deduplicates consecutive identical locations and records metadata including `path`, `url`,
+ * `search_params`, `referrer`, `title`, and optional navigation performance timings when available.
+ * Waits for DOM readiness (DOMContentLoaded or window load) before emitting events to ensure a session
+ * is available. Tracking delivery is delegated to the shared tracker and failures are caught and
+ * logged to the console.
  */
 export function PageViewTracker() {
   const { track } = useTrackingContext();
@@ -48,7 +49,7 @@ export function PageViewTracker() {
   }, []);
 
   // Track page view when document is ready and pathname changes
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!isDocumentReady || !pathname) {
       return;
     }

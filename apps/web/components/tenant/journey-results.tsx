@@ -11,6 +11,7 @@ import {
   JourneySession,
   JourneyTodo,
   ProgramVersion,
+  Tenant,
 } from "@boost/types";
 import { downloadFile } from "lib/downloadFile";
 import {
@@ -59,6 +60,7 @@ const getPriorityColor = (rank: number) => {
 interface ResultsDisplayProps {
   recommendations: (JourneyRecommendation & { program: ProgramVersion | undefined })[];
   todos: JourneyTodo[];
+  tenant: Tenant;
   milestones: JourneyMilestone[];
   journeySession: JourneySession;
 }
@@ -69,17 +71,19 @@ interface ResultsDisplayProps {
  * @param recommendations - Recommendations with priority (`rank`), title, summary, `reasons_json`, and optional related `program` data.
  * @param todos - Action items to show under "Your Action Items", including `rank`, title, description, and optional `due_at`.
  * @param milestones - Milestones to show under "Upcoming Milestones", including title, summary, and optional `target_at`.
+ * @param tenant - The tenant data.
  * @param journeySession - The journey session data.
  * @returns A React element rendering the complete results view for the assessment.
  */
 export function ResultsDisplay({
   recommendations,
   todos,
+  tenant,
   milestones,
   journeySession,
 }: ResultsDisplayProps) {
   const pdfRef = useRef<HTMLDivElement>(null);
-  const { tenantSlug, journeyId } = useParams<{ tenantSlug: string; journeyId: string }>();
+  const { journeyId } = useParams<{ tenantSlug: string; journeyId: string }>();
 
   const { data: session } = useSession();
 
@@ -140,22 +144,16 @@ export function ResultsDisplay({
 
           {journeySession.user_id === session?.user.id && (
             <CardContent>
-              <div className="flex gap-4 justify-center items-center">
-                <TrackedElement
-                  eventName="download_pdf"
-                  properties={{ button_text: "Download PDF" }}
-                  enabled={!isGeneratingPDF}
-                >
-                  <Button
-                    onClick={handleDownloadPDF}
-                    size="lg"
-                    disabled={isGeneratingPDF}
-                    className="flex items-center gap-2 cursor-pointer"
-                  >
-                    <Download className="h-4 w-4" />
-                    {isGeneratingPDF ? "Generating PDF..." : "Download PDF"}
-                  </Button>
-                </TrackedElement>
+              <div className="flex flex-col gap-4 justify-center items-center">
+                <div className="w-full flex items-center justify-center">
+                  <div className="flex items-center gap-2 bg-green-100 text-green-800 rounded px-4 py-2 mb-2 border border-green-300">
+                    <CheckCircle className="h-5 w-5 text-green-600" />
+                    <span>
+                      We've notified <span className="font-semibold">{tenant.display_name}</span> of
+                      your founder submission.
+                    </span>
+                  </div>
+                </div>
               </div>
             </CardContent>
           )}
@@ -163,7 +161,24 @@ export function ResultsDisplay({
 
         {/* Recommendations */}
         <div className="space-y-4">
-          <h2 className="text-2xl font-bold text-center">Your Action Plan</h2>
+          <div className="flex items-center justify-between">
+            <h2 className="text-2xl font-bold text-center">Your Action Plan</h2>
+            <TrackedElement
+              eventName="download_pdf"
+              properties={{ button_text: "Download PDF" }}
+              enabled={!isGeneratingPDF}
+            >
+              <Button
+                onClick={handleDownloadPDF}
+                size="lg"
+                disabled={isGeneratingPDF}
+                className="flex items-center gap-2 cursor-pointer"
+              >
+                <Download className="h-4 w-4" />
+                {isGeneratingPDF ? "Generating PDF..." : "Download PDF"}
+              </Button>
+            </TrackedElement>
+          </div>
 
           {recommendations.map((recommendation) => (
             <Card key={recommendation.id} className="relative overflow-hidden">
