@@ -33,7 +33,7 @@ export class StepFunctionsStack extends Stack {
       stateJson: {
         Type: "Task",
         Resource: "arn:aws:states:::bedrock:invokeModel",
-        Arguments: {
+        Parameters: {
           "ModelId.$": "$.modelId",
           "ContentType.$": "$.contentType",
           "Accept.$": "$.accept",
