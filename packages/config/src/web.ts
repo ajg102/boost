@@ -35,6 +35,9 @@ export const appEnv = z.object({
   DISABLE_ENGAGEMENT_NOTIFICATIONS: z.string().default("false"),
   ASSETS_BUCKET_NAME: z.string().default(""),
   SNS_ALERT_TOPIC_ARN: z.string().default(""),
+  OPENFGA_API_URL: z.string().default("http://localhost:8080"),
+  OPENFGA_STORE_ID: z.string().default("boost-dev"),
+  OPENFGA_AUTH_TOKEN: z.string().default(""),
 });
 
 export type AppEnv = z.infer<typeof appEnv>;

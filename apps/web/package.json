@@ -24,6 +24,7 @@
     "@boost/db": "workspace:*",
     "@boost/emails": "workspace:*",
     "@boost/logger": "workspace:*",
+    "@boost/openfga": "workspace:*",
     "@boost/types": "workspace:*",
     "@coffeeandfun/remove-pii": "^2.0.0",
     "@contentful/rich-text-html-renderer": "^17.1.6",
