@@ -502,6 +502,14 @@ function handler(event) {
       })
     );
 
+    // Grant containers permissions to invoke the Bedrock Step Function
+    serviceTaskRole.addToPrincipalPolicy(
+      new iam.PolicyStatement({
+        actions: ["states:StartExecution"],
+        resources: [Fn.importValue(`BedrockSfnArn-${stage}`)],
+      })
+    );
+
     // ───────────────────────────────────────────────────────────────────────────
     // CloudFront behaviors for API & SSE (POST fix: no AWS-sig collisions)
     // ───────────────────────────────────────────────────────────────────────────

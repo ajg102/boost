@@ -1,4 +1,4 @@
-import { Fn, Stack, StackProps } from "aws-cdk-lib";
+import { CfnOutput, Fn, Stack, StackProps } from "aws-cdk-lib";
 import * as iam from "aws-cdk-lib/aws-iam";
 import * as logs from "aws-cdk-lib/aws-logs";
 import * as sfn from "aws-cdk-lib/aws-stepfunctions";
@@ -76,5 +76,12 @@ export class StepFunctionsStack extends Stack {
         resources: [Fn.join("", ["arn:aws:s3:::", assetsBucketName, "/*"])],
       })
     );
+
+    // Output the Step Function ARN for use by other stacks
+    new CfnOutput(this, `BedrockSfnArn-${props.stage}`, {
+      value: this.stateMachine.stateMachineArn,
+      exportName: `BedrockSfnArn-${props.stage}`,
+      description: "ARN of the Bedrock Step Functions state machine",
+    });
   }
 }
