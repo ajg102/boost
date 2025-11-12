@@ -2,6 +2,7 @@
 
 import { Badge } from "components/ui/badge";
 import { Card, CardContent } from "components/ui/card";
+import { getBoostIndexStage } from "lib/boost-index-score";
 import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -39,43 +40,6 @@ interface ScoringResponse {
     input_tokens: number;
     output_tokens: number;
   };
-}
-
-/**
- * Calculate letter grade based on sum of scores
- * Standard grading: A (90-100%), B (80-89%), C (70-79%), D (60-69%), F (<60%)
- */
-function calculateLetterGrade(
-  totalScore: number,
-  maxPossibleScore: number
-): {
-  grade: string;
-  percentage: number;
-  color: string;
-} {
-  const percentage = (totalScore / maxPossibleScore) * 100;
-
-  let grade: string;
-  let color: string;
-
-  if (percentage >= 90) {
-    grade = "A";
-    color = "bg-green-600 text-white";
-  } else if (percentage >= 80) {
-    grade = "B";
-    color = "bg-blue-600 text-white";
-  } else if (percentage >= 70) {
-    grade = "C";
-    color = "bg-yellow-600 text-white";
-  } else if (percentage >= 60) {
-    grade = "D";
-    color = "bg-orange-600 text-white";
-  } else {
-    grade = "F";
-    color = "bg-red-600 text-white";
-  }
-
-  return { grade, percentage, color };
 }
 
 /**
@@ -173,26 +137,33 @@ export function ScoringDisplay({ journeyId, url }: ScoringDisplayProps) {
     });
   });
 
-  const gradeInfo = calculateLetterGrade(totalScore, maxPossibleScore);
+  const percentage = (totalScore / maxPossibleScore) * 100;
+  const boostIndexStage = getBoostIndexStage(percentage);
 
   return (
     <div className="space-y-6">
-      {/* Grade Display */}
-      <div className="flex items-center gap-6 p-4 rounded-lg border bg-muted/50">
-        <div className="flex-1">
-          <p className="text-sm text-muted-foreground mb-1">Overall Grade</p>
-          <Badge className={`${gradeInfo.color} text-2xl px-6 py-3 font-bold`}>
-            {gradeInfo.grade}
-          </Badge>
-          <p className="text-sm text-muted-foreground mt-2">
-            {gradeInfo.percentage.toFixed(1)}% ({totalScore} / {maxPossibleScore} points)
-          </p>
-        </div>
-        <div className="text-right">
-          <p className="text-sm text-muted-foreground mb-1">Total Score</p>
-          <p className="text-3xl font-bold">
-            {totalScore} / {maxPossibleScore}
-          </p>
+      {/* Boost Index Score Display */}
+      <div className={`p-6 rounded-lg border-2 bg-muted/50 ${boostIndexStage.borderColor}`}>
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+          <div className="flex-1">
+            <p className="text-sm text-muted-foreground mb-2">Boost Index Score</p>
+            <div className="flex items-center gap-4 mb-3">
+              <Badge
+                className={`${boostIndexStage.color} ${boostIndexStage.borderColor} border-2 text-2xl px-6 py-3 font-bold`}
+              >
+                {boostIndexStage.label}
+              </Badge>
+              <div>
+                <p className="text-2xl font-bold">{percentage.toFixed(1)}%</p>
+                <p className="text-xs text-muted-foreground">
+                  {totalScore} / {maxPossibleScore} points
+                </p>
+              </div>
+            </div>
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              {boostIndexStage.description}
+            </p>
+          </div>
         </div>
       </div>
 

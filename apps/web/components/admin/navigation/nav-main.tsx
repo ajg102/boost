@@ -93,12 +93,6 @@ export function NavMain({ forms }: { forms: Form[] }) {
               isActive: pathname === `/admin/reports/journeys`,
               id: "journeys",
             },
-            {
-              title: "Scoring",
-              url: `/admin/reports/scoring`,
-              isActive: pathname === `/admin/reports/scoring`,
-              id: "scoring",
-            },
           ],
         },
 
