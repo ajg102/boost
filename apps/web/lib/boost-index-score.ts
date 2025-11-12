@@ -34,7 +34,7 @@ export const BOOST_INDEX_STAGES: readonly BoostIndexStage[] = [
     color: "bg-purple-100 text-purple-800",
     borderColor: "border-purple-300",
     minPercentage: 0,
-    maxPercentage: 30,
+    maxPercentage: 25,
   },
   {
     label: "Developing",
@@ -42,8 +42,8 @@ export const BOOST_INDEX_STAGES: readonly BoostIndexStage[] = [
       "Building foundation with promising signals. Early validation and strategic direction will accelerate progress.",
     color: "bg-blue-100 text-blue-800",
     borderColor: "border-blue-300",
-    minPercentage: 30,
-    maxPercentage: 50,
+    minPercentage: 25,
+    maxPercentage: 40,
   },
   {
     label: "Growing",
@@ -51,8 +51,8 @@ export const BOOST_INDEX_STAGES: readonly BoostIndexStage[] = [
       "Strong trajectory with scaling potential. Strategic resources and connections can unlock next-level growth.",
     color: "bg-cyan-100 text-cyan-800",
     borderColor: "border-cyan-300",
-    minPercentage: 50,
-    maxPercentage: 65,
+    minPercentage: 40,
+    maxPercentage: 55,
   },
   {
     label: "Maturing",
@@ -60,7 +60,7 @@ export const BOOST_INDEX_STAGES: readonly BoostIndexStage[] = [
       "Approaching establishment with solid foundation. Targeted support can help reach full potential and market position.",
     color: "bg-yellow-100 text-yellow-800",
     borderColor: "border-yellow-300",
-    minPercentage: 65,
+    minPercentage: 55,
     maxPercentage: 75,
   },
   {
