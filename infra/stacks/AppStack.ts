@@ -511,14 +511,6 @@ function handler(event) {
       })
     );
 
-    // Grant containers permissions to invoke the Bedrock Step Function
-    serviceTaskRole.addToPrincipalPolicy(
-      new iam.PolicyStatement({
-        actions: ["states:StartExecution"],
-        resources: [Fn.importValue(`BedrockSfnArn-${stage}`)],
-      })
-    );
-
     // ───────────────────────────────────────────────────────────────────────────
     // CloudFront behaviors for API & SSE (POST fix: no AWS-sig collisions)
     // ───────────────────────────────────────────────────────────────────────────
@@ -583,6 +575,12 @@ function handler(event) {
       value: scheduledDataBucket.bucketName,
       exportName: `ScheduledDataBucketName-${stage}`,
       description: "S3 bucket name for storing scheduled task outputs",
+    });
+
+    new CfnOutput(this, `ServiceTaskRoleArn-${stage}`, {
+      value: serviceTaskRole.roleArn,
+      exportName: `ServiceTaskRoleArn-${stage}`,
+      description: "ARN of the ECS service task role",
     });
   }
 }

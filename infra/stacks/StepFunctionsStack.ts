@@ -77,6 +77,15 @@ export class StepFunctionsStack extends Stack {
       })
     );
 
+    // Grant the AppStack service task role permission to start executions
+    const serviceTaskRoleArn = Fn.importValue(`ServiceTaskRoleArn-${props.stage}`);
+    const serviceTaskRole = iam.Role.fromRoleArn(
+      this,
+      `ServiceTaskRole-${props.stage}`,
+      serviceTaskRoleArn
+    );
+    this.stateMachine.grantStartExecution(serviceTaskRole);
+
     // Output the Step Function ARN for use by other stacks
     new CfnOutput(this, `BedrockSfnArn-${props.stage}`, {
       value: this.stateMachine.stateMachineArn,
