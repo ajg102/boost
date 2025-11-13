@@ -15,7 +15,6 @@ export interface SharedAlbStackProps extends StackProps {}
  */
 export class SharedAlbStack extends Stack {
   public readonly loadBalancer: elbv2.ApplicationLoadBalancer;
-  public readonly listener: elbv2.ApplicationListener;
   public readonly albSecurityGroup: SecurityGroup;
 
   constructor(scope: Construct, id: string, props?: SharedAlbStackProps) {
@@ -49,18 +48,9 @@ export class SharedAlbStack extends Stack {
     });
 
     // ───────────────────────────────────────────────────────────────────────────
-    // HTTP Listener
+    // Note: Listener will be created by ApplicationLoadBalancedFargateService
+    // when it uses this ALB. We don't create a listener here to avoid conflicts.
     // ───────────────────────────────────────────────────────────────────────────
-    // Create an HTTP listener since CloudFront handles HTTPS termination
-    // Add a default action for requests that don't match any host-header rules
-    this.listener = this.loadBalancer.addListener("SharedAlbListener", {
-      port: 80,
-      protocol: elbv2.ApplicationProtocol.HTTP,
-      defaultAction: elbv2.ListenerAction.fixedResponse(503, {
-        contentType: "text/plain",
-        messageBody: "No target group configured for this host",
-      }),
-    });
 
     // ───────────────────────────────────────────────────────────────────────────
     // Outputs
@@ -75,12 +65,6 @@ export class SharedAlbStack extends Stack {
       value: this.loadBalancer.loadBalancerDnsName,
       exportName: "SharedAlbDnsName",
       description: "DNS name of the shared Application Load Balancer",
-    });
-
-    new CfnOutput(this, "SharedAlbListenerArn", {
-      value: this.listener.listenerArn,
-      exportName: "SharedAlbListenerArn",
-      description: "ARN of the shared ALB listener",
     });
 
     new CfnOutput(this, "SharedAlbSecurityGroupId", {

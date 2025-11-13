@@ -312,14 +312,15 @@ export class AppStack extends Stack {
     };
 
     // ───────────────────────────────────────────────────────────────────────────
-    // Import Shared ALB and Listener
+    // Import Shared ALB
     // ───────────────────────────────────────────────────────────────────────────
     const sharedAlbArn = Fn.importValue("SharedAlbArn");
     const sharedAlbDnsName = Fn.importValue("SharedAlbDnsName");
-    const sharedListenerArn = Fn.importValue("SharedAlbListenerArn");
     const sharedAlbSgId = Fn.importValue("SharedAlbSecurityGroupId");
 
     // Import the shared ALB
+    // Note: When passing an existing load balancer, ApplicationLoadBalancedFargateService
+    // will create its own listener. We'll use that listener for adding host-header rules.
     const sharedAlb = elbv2.ApplicationLoadBalancer.fromApplicationLoadBalancerAttributes(
       this,
       "SharedAlb",
@@ -327,16 +328,7 @@ export class AppStack extends Stack {
         loadBalancerArn: sharedAlbArn,
         loadBalancerDnsName: sharedAlbDnsName,
         securityGroupId: sharedAlbSgId,
-      }
-    );
-
-    // Import the shared listener
-    const sharedListener = elbv2.ApplicationListener.fromApplicationListenerAttributes(
-      this,
-      "SharedListener",
-      {
-        listenerArn: sharedListenerArn,
-        securityGroup: SecurityGroup.fromSecurityGroupId(this, "SharedAlbSg", sharedAlbSgId),
+        vpc, // Required when using addTargetGroups on imported ALB
       }
     );
 
@@ -516,6 +508,10 @@ function handler(event) {
       stageTargetGroup
     );
 
+    // Get the listener created by ApplicationLoadBalancedFargateService
+    // This listener is created when we pass an existing load balancer
+    const listener = nextjs.nextjsContainers.albFargateService.listener;
+
     // Add listener rule to route traffic based on host header for this stage
     // Priority: prod=100, stg=200, dev=300 (lower number = higher priority)
     const priorityByStage: Record<AppProps["stage"], number> = {
@@ -524,7 +520,7 @@ function handler(event) {
       dev: 300,
     };
 
-    sharedListener.addTargetGroups(`StageHostRule-${stage}`, {
+    listener.addTargetGroups(`StageHostRule-${stage}`, {
       priority: priorityByStage[stage],
       conditions: [elbv2.ListenerCondition.hostHeaders(aliases)],
       targetGroups: [stageTargetGroup],
