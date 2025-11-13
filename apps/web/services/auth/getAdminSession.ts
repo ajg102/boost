@@ -19,7 +19,6 @@ const getAdminSession = async () => {
     }
     return session;
   } catch (error) {
-    console.error(error);
     console.error("getAdminSession failed");
     return AppError.unauthorized();
   }

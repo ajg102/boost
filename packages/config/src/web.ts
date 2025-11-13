@@ -36,7 +36,7 @@ export const appEnv = z.object({
   ASSETS_BUCKET_NAME: z.string().default(""),
   SNS_ALERT_TOPIC_ARN: z.string().default(""),
   OPENFGA_API_URL: z.string().default("http://localhost:8080"),
-  OPENFGA_STORE_ID: z.string().default("boost-dev"),
+  OPENFGA_STORE_ID: z.string().default("01K9QZNNJ27QS1169NP9DW576Y"),
   OPENFGA_AUTH_TOKEN: z.string().default(""),
 });
 

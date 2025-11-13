@@ -12,6 +12,7 @@ export function getFgaClient() {
 
   _client = new OpenFgaClient({
     apiUrl: appEnvSchema.OPENFGA_API_URL,
+    storeId: appEnvSchema.OPENFGA_STORE_ID,
     credentials: appEnvSchema.OPENFGA_AUTH_TOKEN
       ? {
           method: CredentialsMethod.ApiToken,
@@ -33,12 +34,6 @@ export async function getAuthorizationModelId(): Promise<string> {
   if (_modelId) return _modelId;
 
   const client = getFgaClient();
-  const store = await client.listStores({ name: appEnvSchema.OPENFGA_STORE_ID });
-  if (!store?.stores?.[0]?.id) {
-    throw new Error("OpenFGA: store not found");
-  }
-  const storeId = store.stores[0].id;
-  client.storeId = storeId;
   const { authorization_model } = await client.readLatestAuthorizationModel();
   if (!authorization_model?.id) {
     throw new Error("OpenFGA: no latest authorization model found");

@@ -164,10 +164,16 @@ function defaultStatusForCode(code: ErrorCode): number {
  */
 function defaultSafeMessage(status: number): string {
   if (status === 422) return "Some inputs look off. Please review and try again.";
-  if (status >= 500) return "Something went wrong. Please try again.";
+  if (status === 409) return "A conflicting resource or action already exists.";
   if (status === 404) return "We couldn’t find what you’re looking for.";
   if (status === 403) return "You don’t have access to perform this action.";
   if (status === 401) return "You need to sign in to continue.";
+  if (status === 429) return "Too many requests — please slow down and try again.";
+  if (status === 502) return "A service your request depends on is currently unavailable.";
+  if (status === 503) return "Service is temporarily unavailable. Please try again later.";
+  if (status === 504) return "The request took too long. Please try again.";
+  if (status >= 500) return "Something went wrong. Please try again.";
+  if (status === 400) return "The request could not be understood. Please check your input.";
   return "Request could not be completed.";
 }
 

@@ -1,5 +1,14 @@
+import {
+  ClientListObjectsRequest,
+  ClientListUsersRequest,
+  ClientReadRequest,
+  Tuple,
+  User,
+  WriteRequestDeletesOnMissing,
+  WriteRequestWritesOnDuplicate,
+} from "@openfga/sdk";
 import { getAuthorizationModelId, getFgaClient } from "../client";
-import type { CheckInput, GrantInput, IOpenFgaDao, RevokeInput } from "./types";
+import type { CheckInput, GrantInput, IOpenFgaDao, RevokeInput, UpsertInput } from "./types";
 
 export class OpenFgaDao implements IOpenFgaDao {
   constructor() {}
@@ -71,6 +80,61 @@ export class OpenFgaDao implements IOpenFgaDao {
             relation: i.relation,
             object: i.object,
           })),
+        },
+        {
+          authorizationModelId,
+          conflict: {
+            onDuplicateWrites: WriteRequestWritesOnDuplicate.Ignore,
+            onMissingDeletes: WriteRequestDeletesOnMissing.Ignore,
+          },
+        }
+      );
+    });
+  }
+
+  async listUsers(input: ClientListUsersRequest): Promise<User[]> {
+    const client = getFgaClient();
+    return this.withModel(async (authorizationModelId) => {
+      const resp = await client.listUsers(input, { authorizationModelId });
+      return resp.users;
+    });
+  }
+
+  async listObjects(input: ClientListObjectsRequest): Promise<string[]> {
+    const client = getFgaClient();
+    return this.withModel(async (authorizationModelId) => {
+      const resp = await client.listObjects(input, { authorizationModelId });
+      return resp.objects;
+    });
+  }
+
+  async read(input: ClientReadRequest): Promise<Tuple[]> {
+    const client = getFgaClient();
+    return this.withModel(async (authorizationModelId) => {
+      const resp = await client.read(input);
+      return resp.tuples;
+    });
+  }
+
+  async upsert(input: UpsertInput): Promise<void> {
+    const client = getFgaClient();
+    await this.withModel(async (authorizationModelId) => {
+      await client.write(
+        {
+          writes: [
+            {
+              object: input.object,
+              relation: input.newRelation,
+              user: input.user,
+            },
+          ],
+          deletes: [
+            {
+              object: input.object,
+              relation: input.oldRelation,
+              user: input.user,
+            },
+          ],
         },
         { authorizationModelId }
       );

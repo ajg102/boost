@@ -1,3 +1,10 @@
+import {
+  ClientListObjectsRequest,
+  ClientListUsersRequest,
+  ClientReadRequest,
+  Tuple,
+  User,
+} from "@openfga/sdk";
 import { z } from "zod";
 
 export type FgaRelation = string; // e.g., 'admin' | 'member' | 'viewer'…
@@ -47,14 +54,25 @@ export type GrantInput = {
   user: SubjectRef;
 };
 
+export type UpsertInput = {
+  object: ObjectRef;
+  oldRelation: FgaRelation;
+  newRelation: FgaRelation;
+  user: UserRef;
+};
+
 export type RevokeInput = GrantInput;
 
 export interface IOpenFgaDao {
   check(input: CheckInput): Promise<boolean>;
   assert(input: CheckInput, err?: Error): Promise<void>;
-
+  read(input: ClientReadRequest): Promise<Tuple[]>;
   grant(input: GrantInput): Promise<void>;
   revoke(input: RevokeInput): Promise<void>;
+  upsert(input: UpsertInput): Promise<void>;
   batchGrant(items: GrantInput[]): Promise<void>;
   batchRevoke(items: RevokeInput[]): Promise<void>;
+
+  listUsers(input: ClientListUsersRequest): Promise<User[]>;
+  listObjects(input: ClientListObjectsRequest): Promise<string[]>;
 }
