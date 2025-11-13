@@ -4,6 +4,7 @@ import "source-map-support/register";
 // import { BastionStack } from "../stacks/BastionStack";
 // import { DatabaseStack } from "../stacks/DbStack";
 // import { RateLimitStack } from "../stacks/RateLimitStack";
+// import { SharedAlbStack } from "../stacks/SharedAlbStack";
 import { AlertingStack } from "../stacks/AlertingStack";
 import { AppStack } from "../stacks/AppStack";
 import { StepFunctionsStack } from "../stacks/StepFunctionsStack";
@@ -21,8 +22,9 @@ const stage = (app.node.tryGetContext("stage") ?? "dev") as "dev" | "stg" | "pro
 // new OpenFgaStack(app, "OpenFgaStack", {
 //   env,
 // });
+// new SharedAlbStack(app, "SharedAlbStack", { env });
 
-// Deploy alerting stack first (AppStack depends on it)
+//Deploy alerting stack first (AppStack depends on it)
 const alertingStackName = `AlertingStack-${stage.toUpperCase()}`;
 new AlertingStack(app, alertingStackName, {
   stage,

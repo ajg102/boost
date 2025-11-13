@@ -4,6 +4,7 @@ import * as acm from "aws-cdk-lib/aws-certificatemanager";
 import * as cloudfront from "aws-cdk-lib/aws-cloudfront";
 import { FlowLogDestination, Port, SecurityGroup, SubnetType, Vpc } from "aws-cdk-lib/aws-ec2";
 import * as ecs from "aws-cdk-lib/aws-ecs";
+import * as elbv2 from "aws-cdk-lib/aws-elasticloadbalancingv2";
 import * as events from "aws-cdk-lib/aws-events";
 import * as targets from "aws-cdk-lib/aws-events-targets";
 import * as iam from "aws-cdk-lib/aws-iam";
@@ -310,6 +311,42 @@ export class AppStack extends Stack {
       dev: "dev.getboost.tech",
     };
 
+    // ───────────────────────────────────────────────────────────────────────────
+    // Import Shared ALB and Listener
+    // ───────────────────────────────────────────────────────────────────────────
+    const sharedAlbArn = Fn.importValue("SharedAlbArn");
+    const sharedAlbDnsName = Fn.importValue("SharedAlbDnsName");
+    const sharedListenerArn = Fn.importValue("SharedAlbListenerArn");
+    const sharedAlbSgId = Fn.importValue("SharedAlbSecurityGroupId");
+
+    // Import the shared ALB
+    const sharedAlb = elbv2.ApplicationLoadBalancer.fromApplicationLoadBalancerAttributes(
+      this,
+      "SharedAlb",
+      {
+        loadBalancerArn: sharedAlbArn,
+        loadBalancerDnsName: sharedAlbDnsName,
+        securityGroupId: sharedAlbSgId,
+      }
+    );
+
+    // Import the shared listener
+    const sharedListener = elbv2.ApplicationListener.fromApplicationListenerAttributes(
+      this,
+      "SharedListener",
+      {
+        listenerArn: sharedListenerArn,
+        securityGroup: SecurityGroup.fromSecurityGroupId(this, "SharedAlbSg", sharedAlbSgId),
+      }
+    );
+
+    // Import shared ALB security group for ingress rules
+    const sharedAlbSg = SecurityGroup.fromSecurityGroupId(
+      this,
+      "SharedAlbSgImported",
+      sharedAlbSgId
+    );
+
     // CloudFront Function to preserve viewer host in a custom header
     const viewerHostFn = new cloudfront.Function(this, `ViewerHostFn-${stage}`, {
       functionName: `${PREFIX}-viewer-host-${stage.toLowerCase()}`,
@@ -411,6 +448,7 @@ function handler(event) {
         },
         nextjsContainers: {
           albFargateServiceProps: {
+            loadBalancer: sharedAlb, // Use shared ALB instead of creating a new one
             desiredCount: desiredCountByStage[stage],
             securityGroups: [appSg],
             taskSubnets: { subnetType: SubnetType.PRIVATE_WITH_EGRESS },
@@ -453,15 +491,51 @@ function handler(event) {
       },
     });
 
-    const albSecurityGroups =
-      nextjs.nextjsContainers.albFargateService.loadBalancer.connections.securityGroups;
-    if (albSecurityGroups.length > 0) {
-      appSg.addIngressRule(
-        albSecurityGroups[0],
-        Port.tcp(3000),
-        `Allow ALB access to Next.js containers (${stage})`
-      );
-    }
+    // ───────────────────────────────────────────────────────────────────────────
+    // Stage-specific Target Group and Host-Header Routing
+    // ───────────────────────────────────────────────────────────────────────────
+    // Create a target group for this stage
+    const stageTargetGroup = new elbv2.ApplicationTargetGroup(this, `StageTargetGroup-${stage}`, {
+      vpc,
+      port: 3000,
+      protocol: elbv2.ApplicationProtocol.HTTP,
+      targetType: elbv2.TargetType.IP,
+      healthCheck: {
+        enabled: true,
+        path: "/api/health",
+        interval: Duration.seconds(30),
+        timeout: Duration.seconds(5),
+        healthyThresholdCount: 2,
+        unhealthyThresholdCount: 3,
+      },
+      deregistrationDelay: Duration.seconds(30),
+    });
+
+    // Attach the ECS service to the stage-specific target group
+    nextjs.nextjsContainers.albFargateService.service.attachToApplicationTargetGroup(
+      stageTargetGroup
+    );
+
+    // Add listener rule to route traffic based on host header for this stage
+    // Priority: prod=100, stg=200, dev=300 (lower number = higher priority)
+    const priorityByStage: Record<AppProps["stage"], number> = {
+      prod: 100,
+      stg: 200,
+      dev: 300,
+    };
+
+    sharedListener.addTargetGroups(`StageHostRule-${stage}`, {
+      priority: priorityByStage[stage],
+      conditions: [elbv2.ListenerCondition.hostHeaders(aliases)],
+      targetGroups: [stageTargetGroup],
+    });
+
+    // Allow shared ALB security group to access app containers
+    appSg.addIngressRule(
+      sharedAlbSg,
+      Port.tcp(3000),
+      `Allow shared ALB access to Next.js containers (${stage})`
+    );
 
     const serviceTaskRole = nextjs.nextjsContainers.albFargateService.taskDefinition.taskRole;
 
