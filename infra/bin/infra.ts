@@ -18,6 +18,9 @@ const stage = (app.node.tryGetContext("stage") ?? "dev") as "dev" | "stg" | "pro
 // new DatabaseStack(app, "DatabaseStack", { env });
 // new BastionStack(app, "BastionStack", { env });
 // new RateLimitStack(app, "RateLimitStack");
+// new OpenFgaStack(app, "OpenFgaStack", {
+//   env,
+// });
 
 // Deploy alerting stack first (AppStack depends on it)
 const alertingStackName = `AlertingStack-${stage.toUpperCase()}`;

@@ -22,7 +22,8 @@
       "types": ["./types"],
       "@boost/types": ["../../packages/types/dist"],
       "@boost/emails": ["../../packages/emails/src"],
-      "@boost/emails/*": ["../../packages/emails/src/*"]
+      "@boost/emails/*": ["../../packages/emails/src/*"],
+      "@boost/openfga": ["../../packages/openfga/src"]
     }
   },
   "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],

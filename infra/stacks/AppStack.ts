@@ -356,6 +356,12 @@ function handler(event) {
       streamPrefix: "web",
     });
 
+    const storeIdByApex: Record<AppProps["stage"], string> = {
+      prod: "01K9XK9599C5QDH0GMY4HV1CEG",
+      stg: "01K9XK9M65F198WR2E52X6BB2X",
+      dev: "01K9XKA1A1EB6SG70TVKQ0FCZ7",
+    };
+
     const nextjs = new NextjsGlobalContainers(this, `Nextjs-${stage}`, {
       healthCheckPath: "/api/health",
       buildContext: path.join(__dirname, "../../../"),
@@ -428,6 +434,8 @@ function handler(event) {
               AUTH_URL: `https://${apexForEnv}`,
               CONTENTFUL_SPACE_ID: "gh7cccerlnzb",
               CONTENTFUL_ACCESS_TOKEN: process.env.CONTENTFUL_ACCESS_TOKEN ?? "",
+              OPENFGA_STORE_ID: storeIdByApex[stage],
+              OPENFGA_API_URL: "https://authz.getboost.tech",
             },
             secrets: {
               PG_PASSWORD: ecs.Secret.fromSsmParameter(params.pgPasswordParam),
@@ -437,6 +445,7 @@ function handler(event) {
               NEXT_SERVER_ACTIONS_ENCRYPTION_KEY: ecs.Secret.fromSsmParameter(
                 params.nextServerActionsEncryptionKeyParam
               ),
+              OPENFGA_AUTH_TOKEN: ecs.Secret.fromSsmParameter(params.jwtSecretParam),
             },
             logDriver: logDriver,
           },

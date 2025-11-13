@@ -29,7 +29,8 @@
       "@boost/logger": ["./packages/logger/src"],
       "@boost/types": ["./packages/types/src"],
       "@boost/emails": ["./packages/emails/src"],
-      "@boost/emails/*": ["./packages/emails/src/*"]
+      "@boost/emails/*": ["./packages/emails/src/*"],
+      "@boost/openfga": ["./packages/openfga/src"]
     }
   },
   "include": ["**/*.ts", "**/*.tsx", "**/*.js", "**/*.jsx"],

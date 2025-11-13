@@ -5,6 +5,7 @@ import { JourneySessionDao } from "./journey_session";
 import { ProgramDao } from "./program";
 import { TenantDao } from "./tenant";
 import { TenantBrandDao } from "./tenant_brand";
+import { UserDao } from "./user";
 
 /**
  * Composes all DAO instances into a single object tree.
@@ -21,6 +22,7 @@ const composeTree = (db: Knex) => {
     program: new ProgramDao(db),
     tenant: new TenantDao(db),
     tenantBrand: new TenantBrandDao(db),
+    user: new UserDao(db),
   } as const;
 };
 

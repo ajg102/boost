@@ -1,0 +1,24 @@
+{
+  "name": "@boost/openfga",
+  "version": "0.0.0",
+  "private": true,
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "lint": "eslint . --ext .ts",
+    "type-check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.23",
+    "dotenv": "^17.2.3",
+    "eslint": "^8.50.0",
+    "typescript": "^5.2.2"
+  },
+  "dependencies": {
+    "@boost/config": "workspace:*",
+    "@openfga/sdk": "^0.9.1",
+    "zod": "^4.1.12"
+  }
+}
