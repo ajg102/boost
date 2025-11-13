@@ -3,7 +3,6 @@ import { AdminProvider } from "components/admin/admin-context";
 import AdminHeader from "components/admin/navigation/admin-header";
 import { AdminSidebar } from "components/admin/navigation/admin-sidebar";
 import { SidebarInset, SidebarProvider } from "components/ui/sidebar";
-import { SessionProvider } from "next-auth/react";
 import { redirect } from "next/navigation";
 import getTenants from "services/tenants/getTenants";
 
@@ -31,18 +30,16 @@ export default async function ProtectedAdminLayout({ children }: { children: Rea
   const sidebarKey = tenants.map((t) => `${t.id}-${t.formCount}-${t.programCount}`).join("|");
 
   return (
-    <SessionProvider refetchOnWindowFocus={true}>
-      <AdminProvider initialTenants={tenants}>
-        <SidebarProvider>
-          <AdminSidebar key={sidebarKey} forms={tenants.flatMap((t) => t.forms) || []} />
-          <SidebarInset>
-            <AdminHeader />
-            <div className="min-h-screen bg-background">
-              <div className="container mx-auto px-6 py-8">{children}</div>
-            </div>
-          </SidebarInset>
-        </SidebarProvider>
-      </AdminProvider>
-    </SessionProvider>
+    <AdminProvider initialTenants={tenants}>
+      <SidebarProvider>
+        <AdminSidebar key={sidebarKey} forms={tenants.flatMap((t) => t.forms) || []} />
+        <SidebarInset>
+          <AdminHeader />
+          <div className="min-h-screen bg-background">
+            <div className="container mx-auto px-6 py-8">{children}</div>
+          </div>
+        </SidebarInset>
+      </SidebarProvider>
+    </AdminProvider>
   );
 }

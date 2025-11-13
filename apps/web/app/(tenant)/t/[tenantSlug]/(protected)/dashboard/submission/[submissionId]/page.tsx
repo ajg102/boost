@@ -11,6 +11,7 @@ import {
   knex,
   ProgramVersion,
 } from "@boost/db";
+import { BackNavigationButton } from "components/tenant/dashboard/back-navigation-button";
 import { CollapsibleSection } from "components/tenant/dashboard/collapsible-section";
 import { ScoringDisplay } from "components/tenant/dashboard/scoring-display";
 import { Badge } from "components/ui/badge";
@@ -164,6 +165,7 @@ export default async function SubmissionPage({ params }: SubmissionPageProps) {
             <h1 className="text-3xl font-bold tracking-tight">Submission Details</h1>
             <p className="text-muted-foreground">View complete details for this submission</p>
           </div>
+          <BackNavigationButton />
         </div>
 
         {/* Submission Information - At top with quick links */}

@@ -50,6 +50,9 @@ export async function listUsers(input: ListUsersInput) {
       users.forEach((user) => {
         if (user.key.user) {
           const id = user.key.user.split(":")[1];
+          if (id === "root") {
+            return;
+          }
           userIds.set(id, user.key.relation as "owner" | "editor" | "viewer");
         }
       });
