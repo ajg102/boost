@@ -23,7 +23,7 @@ export class OpenFgaDao implements IOpenFgaDao {
     return this.withModel(async (authorizationModelId) => {
       const resp = await client.check(
         {
-          user: typeof input.user === "string" ? input.user : `user:${input.user as any}`,
+          user: input.user,
           relation: input.relation,
           object: input.object,
         },

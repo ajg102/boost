@@ -56,7 +56,11 @@ export function UsersPage({ tenantId, initialUsers }: UsersPageProps) {
     if (!confirm("Are you sure you want to remove this user?")) return;
 
     const userToRemove = users.find((u) => u.userId === userId);
-    const role = userToRemove?.role as "owner" | "editor" | "viewer";
+    if (!userToRemove) {
+      toast.error("User not found");
+      return;
+    }
+    const role = userToRemove.role as "owner" | "editor" | "viewer";
 
     startTransition(async () => {
       const result = await removeUser({

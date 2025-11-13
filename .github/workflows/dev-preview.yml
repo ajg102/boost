@@ -79,14 +79,6 @@ jobs:
           --cloudformation-execution-role-arn arn:aws:iam::643067045673:role/CfnExecRole-dev
           -c stage=${{ env.STAGE }}
 
-      - name: Deploy StepFunctionsStack (dev preview)
-        run: >
-          pnpm --filter @boost/infra exec -- cdk deploy $STEP_FN_STACK_ID
-          -a "node dist/bin/infra.js"
-          --require-approval never
-          --cloudformation-execution-role-arn arn:aws:iam::643067045673:role/CfnExecRole-dev
-          -c stage=${{ env.STAGE }}
-
       - name: Deploy AppStack (dev preview)
         env:
           PG_HOST: ${{ secrets.PG_HOST }}
@@ -109,6 +101,14 @@ jobs:
           --parameters AuthSecretValueDEV="${{ secrets.AUTH_SECRET }}"
           --parameters ResendApiKeyValueDEV="${{ secrets.RESEND_API_KEY }}"
           --parameters NextServerActionsEncryptionKeyDEV="${{ secrets.NEXT_SERVER_ACTIONS_ENCRYPTION_KEY }}"
+          -c stage=${{ env.STAGE }}
+
+      - name: Deploy StepFunctionsStack (dev preview)
+        run: >
+          pnpm --filter @boost/infra exec -- cdk deploy $STEP_FN_STACK_ID
+          -a "node dist/bin/infra.js"
+          --require-approval never
+          --cloudformation-execution-role-arn arn:aws:iam::643067045673:role/CfnExecRole-dev
           -c stage=${{ env.STAGE }}
 
       - name: Outputs → file

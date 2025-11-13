@@ -1,7 +1,6 @@
 import { initDao, knex } from "@boost/db";
 import { obj, OpenFgaDao, user } from "@boost/openfga";
 import { auth } from "auth";
-import { ThemeProvider } from "components/theme-provider";
 import { notFound } from "next/navigation";
 import React from "react";
 
@@ -32,7 +31,7 @@ async function TenantProtectedLayout({
   if (!allowed) {
     return notFound();
   }
-  return <ThemeProvider>{children}</ThemeProvider>;
+  return <>{children}</>;
 }
 
 export default TenantProtectedLayout;

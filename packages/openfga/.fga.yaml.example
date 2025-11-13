@@ -1,0 +1,4 @@
+# Replace YOUR_TOKEN_HERE with your actual OpenFGA API token
+# rename file to .fga.yaml when running locally
+api-url: https://authz.getboost.tech
+api-token: YOUR_TOKEN_HERE

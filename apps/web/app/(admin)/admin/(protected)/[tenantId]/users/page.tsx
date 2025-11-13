@@ -11,6 +11,10 @@ const UsersPageServer = async ({ params }: UsersPageProps) => {
   const usersResult = await listUsers({ tenantId });
   const users = usersResult.ok ? usersResult.data : [];
 
+  if (!usersResult.ok) {
+    console.error(usersResult.error);
+  }
+
   return <UsersPage tenantId={tenantId} initialUsers={users} />;
 };
 

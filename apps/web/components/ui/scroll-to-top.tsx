@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "components/ui/button";
+import throttle from "lodash.throttle";
 import { ArrowUp } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -34,17 +35,16 @@ export function ScrollToTop({
 
   useEffect(() => {
     const toggleVisibility = () => {
-      if (window.scrollY > threshold) {
-        setIsVisible(true);
-      } else {
-        setIsVisible(false);
-      }
+      setIsVisible(window.scrollY > threshold);
     };
 
-    window.addEventListener("scroll", toggleVisibility);
+    const throttledHandler = throttle(toggleVisibility, 100);
+
+    window.addEventListener("scroll", throttledHandler, { passive: true });
 
     return () => {
-      window.removeEventListener("scroll", toggleVisibility);
+      throttledHandler.cancel();
+      window.removeEventListener("scroll", throttledHandler);
     };
   }, [threshold]);
 
@@ -77,4 +77,3 @@ export function ScrollToTop({
     </Button>
   );
 }
-
