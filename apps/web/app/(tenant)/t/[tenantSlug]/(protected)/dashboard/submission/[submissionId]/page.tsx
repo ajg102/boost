@@ -11,7 +11,6 @@ import {
   knex,
   ProgramVersion,
 } from "@boost/db";
-import { auth } from "auth";
 import { CollapsibleSection } from "components/tenant/dashboard/collapsible-section";
 import { ScoringDisplay } from "components/tenant/dashboard/scoring-display";
 import { Badge } from "components/ui/badge";
@@ -65,11 +64,6 @@ const getPriorityColor = (rank: number) => {
 
 export default async function SubmissionPage({ params }: SubmissionPageProps) {
   const { tenantSlug, submissionId } = await params;
-  const session = await auth();
-
-  if (!session || !session.user.id) {
-    notFound();
-  }
 
   const db = knex();
   const dao = initDao(db);

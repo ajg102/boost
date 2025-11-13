@@ -1,5 +1,4 @@
 import { initDao, JourneySession, knex } from "@boost/db";
-import { auth } from "auth";
 import { SubmissionsTable } from "components/tenant/dashboard/submissions-table";
 import { notFound } from "next/navigation";
 
@@ -11,11 +10,6 @@ interface DashboardPageProps {
 
 const TenantDashboardPage = async ({ params }: DashboardPageProps) => {
   const { tenantSlug } = await params;
-  const session = await auth();
-
-  if (!session || !session.user.id) {
-    notFound();
-  }
 
   const db = knex();
   const dao = initDao(db);
