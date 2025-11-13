@@ -5,6 +5,7 @@ import type { IJourneySessionDao } from "./journey_session/types";
 import type { IProgramDao } from "./program/types";
 import type { ITenantDao } from "./tenant/types";
 import type { ITenantBrandDao } from "./tenant_brand/types";
+import type { IUserDao } from "./user/types";
 
 /**
  * Main Data Access Object interface that provides access to all DAO implementations.
@@ -23,6 +24,8 @@ export interface IDao {
   tenant: ITenantDao;
   /** Tenant brand data access operations */
   tenantBrand: ITenantBrandDao;
+  /** User data access operations */
+  user: IUserDao;
   /** Run a callback in a transaction with a DAO bound to that transaction */
   withTransaction<T>(fn: (trx: Knex.Transaction, dao: IDao) => Promise<T>): Promise<T>;
   /** Set the current tenant context for multi-tenant operations */

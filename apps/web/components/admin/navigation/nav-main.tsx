@@ -9,6 +9,7 @@ import {
   FileText,
   LayoutDashboard,
   Palette,
+  UserCog,
   Users,
 } from "lucide-react";
 
@@ -131,6 +132,12 @@ export function NavMain({ forms }: { forms: Form[] }) {
         url: `/admin/${tenantId}/crm`,
         icon: Users,
         isActive: pathname === `/admin/${tenantId}/crm`,
+      },
+      {
+        title: "Users",
+        url: `/admin/${tenantId}/users`,
+        icon: UserCog,
+        isActive: pathname === `/admin/${tenantId}/users`,
       },
       {
         title: "Payments",
