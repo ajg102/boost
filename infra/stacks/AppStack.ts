@@ -345,6 +345,7 @@ function handler(event) {
     };
 
     process.env.NEXT_PUBLIC_APEX_DOMAIN = apexForEnv;
+    process.env.NEXT_PUBLIC_APP_ENV = stage;
 
     const lg = new logs.LogGroup(this, `WebLogs-${stage}`, {
       logGroupName: `/ecs/web-${stage}`,
@@ -404,7 +405,7 @@ function handler(event) {
                 "automation",
                 "scripts",
               ],
-              envVarNames: ["NEXT_PUBLIC_APEX_DOMAIN"],
+              envVarNames: ["NEXT_PUBLIC_APEX_DOMAIN", "NEXT_PUBLIC_APP_ENV"],
             },
           },
           nextjsVpcProps: { vpc },
@@ -425,6 +426,7 @@ function handler(event) {
               PG_DATABASE: "boost",
               EVENTS_QUEUE_URL: eventsQ.queueUrl,
               NEXT_PUBLIC_APEX_DOMAIN: apexForEnv,
+              NEXT_PUBLIC_APP_ENV: stage,
               ASSETS_BUCKET_NAME: assetsBucket.bucketName,
               RATE_LIMIT_TABLE_NAME: "boost-global-rate-limit",
               DISABLE_ENGAGEMENT_NOTIFICATIONS: "false",

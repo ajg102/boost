@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const apex = process.env.NEXT_PUBLIC_APEX_DOMAIN ?? "example.com";
+const appEnv = process.env.NEXT_PUBLIC_APP_ENV ?? "prod";
 const escapedApex = apex.replace(/\./g, "\\."); // escape dots for regex
 
 const nextConfig: NextConfig = {
@@ -46,6 +47,15 @@ const nextConfig: NextConfig = {
         source: "/:path((?!_next/|api/|t/).*)",
         has: [{ type: "host", value: "^(?<subdomain>[^.]+)\\.lvh\\.me(?::\\d+)?$" }],
         destination: "/t/:subdomain/:path*",
+      },
+    ];
+  },
+  async headers() {
+    if (appEnv === "prod") return [];
+    return [
+      {
+        source: "/:path*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow, noimageindex" }],
       },
     ];
   },

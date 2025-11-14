@@ -5,6 +5,7 @@ import { getBlogPosts } from "services/contentful/contentful";
 export const metadata: Metadata = {
   title: "Blog | Boost",
   description: "Insights, updates, and stories from the Boost team",
+  robots: process.env.NEXT_PUBLIC_APP_ENV === "prod" ? "index, follow" : "noindex, nofollow",
 };
 
 /**
