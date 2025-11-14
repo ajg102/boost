@@ -8,12 +8,10 @@ import { notFound } from "next/navigation";
 import { getAssetUrl, getBlogPostBySlug } from "services/contentful/contentful";
 
 /**
- * Create page metadata for a blog post identified by `slug`.
+ * Generate page metadata for a blog post identified by its slug.
  *
- * @param params - An object containing the route `slug` used to fetch the blog post.
- * @returns Metadata with a `title` and optional `description`. If a post is found the title is
- * `<post title> | Boost Blog` and the description is the post excerpt when available; otherwise
- * the title is `Post Not Found | Boost Blog` and a default description is used.
+ * @param params - Promise resolving to an object containing the route `slug`
+ * @returns Metadata object with `title` and optional `description`. If a post is found the title is `<post title> | Boost Blog` and the description is the post excerpt when available; otherwise the title is `Post Not Found | Boost Blog`.
  */
 export async function generateMetadata({
   params,

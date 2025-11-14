@@ -46,6 +46,15 @@ interface AddUserDialogProps {
   }) => void;
 }
 
+/**
+ * Renders an "Add User" dialog that collects email, optional name, and role, and submits a request to add the user to the specified tenant.
+ *
+ * The component invokes `onUserAdded` with the new user's `{ userId, email, name, role }` when the add operation succeeds.
+ *
+ * @param tenantId - The tenant identifier to which the new user will be added.
+ * @param onUserAdded - Callback invoked after a successful add with the created user's data.
+ * @returns A React element rendering the Add User dialog UI.
+ */
 export function AddUserDialog({ tenantId, onUserAdded }: AddUserDialogProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);

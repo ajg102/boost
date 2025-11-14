@@ -26,19 +26,15 @@ const DEFAULT_CONFIG: Required<TrackingConfig> = {
 };
 
 /**
- * Hook for recording and delivering tracking events with configurable batching, retries, and optimistic delivery.
+ * Provides functions to record tracking events with configurable batching, retries, and optimistic delivery.
  *
- * @param config - Optional settings to override defaults. Notable options:
- *                 - `apiUrl`: endpoint to send events,
- *                 - `sessionId`, `userId`, `tenantId`: identifiers supplied by context,
- *                 - `optimistic`: when `true`, events are queued immediately; when `false`, events are sent synchronously and fall back to the queue on failure,
- *                 - `retry` and `batch`: objects controlling retry/backoff and batching behavior.
+ * @param config - Optional overrides for defaults. Notable fields: `apiUrl` (endpoint), `sessionId`, `userId`, `tenantId` (identifiers), `optimistic` (when true events are queued; when false events are sent directly with queue fallback), and `retry`/`batch` objects for retry/backoff and batching behavior.
  * @returns An object with:
- *          - `track(eventName, properties)`: enqueue or send a custom event,
- *          - `trackClick(element, properties)`: collect DOM metadata and track a "click" event,
- *          - `flush()`: force an immediate flush of the queue,
- *          - `getSessionId()`: current session id,
- *          - `getUserId()`: current user id.
+ *          - `track(name, props)`: records a named event with properties,
+ *          - `trackClick(element, props)`: captures DOM metadata from `element` and records a "click" event,
+ *          - `flush()`: forces immediate delivery of queued events,
+ *          - `getSessionId()`: returns the configured session id,
+ *          - `getUserId()`: returns the configured user id.
  */
 export function useTracking(config: TrackingConfig = {}): TrackingHookReturn {
   const queueRef = useRef<QueuedEvent[]>([]);

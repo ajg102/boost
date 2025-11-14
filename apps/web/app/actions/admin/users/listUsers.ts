@@ -23,11 +23,10 @@ export interface ListUsersInput {
 }
 
 /**
- * List all users for a tenant from OpenFGA, excluding system:root super admins.
- * Returns users with their roles (owner, editor, viewer) and user details from the database.
+ * Retrieve tenant users from OpenFGA and return their database details and tenant role, excluding system super admins.
  *
- * @param input - Payload containing the `tenantId` whose users should be listed
- * @returns An array of tenant users with their roles and user details
+ * @param input - Payload containing the `tenantId` of the tenant whose users should be listed
+ * @returns An array of tenant users including each user's id, email, name, and role
  */
 export async function listUsers(input: ListUsersInput) {
   const maybeAdminSession = await getAdminSession();

@@ -20,9 +20,10 @@ export interface RemoveUserInput {
 }
 
 /**
- * Remove a user from a tenant by revoking all their roles.
+ * Revoke a specified role for a user on a tenant and revalidate the tenant's users page.
  *
- * @param input - Payload containing tenantId and userId
+ * @param input - Object containing `tenantId`, `userId`, and the `role` to revoke
+ * @returns The result of the wrapped action execution (action-specific result)
  */
 export async function removeUser(input: RemoveUserInput) {
   const maybeAdminSession = await getAdminSession();

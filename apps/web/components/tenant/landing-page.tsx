@@ -30,18 +30,18 @@ type TenantLandingPageProps = {
 };
 
 /**
- * Render a tenant-specific landing page that presents assessment statistics and actions to start, continue, or view a journey.
+ * Render a tenant-specific landing page presenting assessment statistics and actions to start, continue, or view a journey.
  *
- * The component displays question, time, and possibility summaries and conditionally renders action buttons based on `journeyState`. Action handlers navigate to intake routes on success and surface errors via toasts when a journey cannot be started or found.
+ * Renders question, time, and possibilities summaries and conditionally shows action buttons based on `journeyState`. Action handlers navigate to intake routes and surface errors via toasts when a journey cannot be started or found.
  *
- * @param journeyState - Current journey state; determines which action buttons are shown ("completed" | "active" | "new")
- * @param questionCount - Number of questions in the assessment shown on the page
- * @param entryFormId - Identifier for the entry form used when starting a new journey
- * @param tenantId - Tenant identifier used when starting a new journey
- * @param existingJourney - Optional existing journey session; used to continue or view results when present
- * @param formTitle - Title of the form used in the page header
- * @param formDescription - Description of the form used in the page description
- * @returns The React element for the tenant landing page component
+ * @param journeyState - Determines which action buttons are shown: "completed", "active", or "new"
+ * @param questionCount - Number of questions displayed in the summary
+ * @param entryFormId - Entry form identifier used when initiating a new journey
+ * @param tenantId - Tenant identifier used when initiating a new journey
+ * @param existingJourney - Optional existing JourneySession used to continue or view results
+ * @param formTitle - Header title text shown on the page
+ * @param formDescription - Optional descriptive text shown under the title
+ * @returns The React element for the tenant landing page
  */
 function TenantLandingPage({
   journeyState = "new",

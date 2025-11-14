@@ -10,7 +10,11 @@ interface BackNavigationButtonProps {
 }
 
 /**
- * A client component that provides a back navigation button using Next.js router.
+ * Renders a button that navigates back in the browser history when clicked.
+ *
+ * @param label - Text shown inside the button; defaults to `"Back"`.
+ * @param variant - Visual variant of the button; one of `"default" | "outline" | "ghost" | "secondary"`. Defaults to `"outline"`.
+ * @returns The button element that triggers a history back navigation on click.
  */
 export function BackNavigationButton({
   label = "Back",

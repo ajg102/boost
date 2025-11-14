@@ -17,6 +17,15 @@ interface UserRowProps {
   disabled?: boolean;
 }
 
+/**
+ * Render a table row displaying a tenant user's name, email, role selector, and remove button.
+ *
+ * @param user - The tenant user to display.
+ * @param onRoleChange - Called when the user's role changes with arguments `(userId, newRole, oldRole)`.
+ * @param onRemove - Called when the remove button is clicked with the user's `userId`.
+ * @param disabled - If true, disables the role selector and remove button.
+ * @returns The table row element representing the given user.
+ */
 export function UserRow({ user, onRoleChange, onRemove, disabled }: UserRowProps) {
   return (
     <TableRow>

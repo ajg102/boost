@@ -18,17 +18,16 @@ interface ThemeContextType {
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 /**
- * Provides theme state to its subtree and applies the theme's CSS variables and fonts.
+ * Provides theme state and applies the theme's CSS variables and fonts to its subtree.
  *
- * Synchronizes an optional `initialTheme` into internal state, injects CSS variables into a
- * <style id="tenant-theme-styles"> element in the document (creating/appending it when running in
- * a browser), and attempts to load the theme's heading and body Google fonts for live updates.
- * Exposes `{ theme, setTheme, tenant }` via ThemeContext to children.
+ * Synchronizes an optional initial theme into the provider's internal state, injects a style tag
+ * containing generated CSS variables for the active theme, and attempts to load the theme's
+ * heading and body Google fonts for live updates.
  *
- * @param initialTheme - Optional theme to initialize or synchronize the provider's internal theme.
+ * @param initialTheme - Optional theme used to initialize or synchronize the provider's internal theme.
  * @param tenant - Optional tenant object included in the provided context alongside the theme.
  * @param children - React nodes rendered inside the provider.
- * @returns A React element: ThemeContext.Provider wrapping `children` and a style tag containing the theme's CSS variables.
+ * @returns A React element that provides ThemeContext with `{ theme, setTheme, tenant }` and renders `children`.
  */
 export function ThemeProvider({
   children,

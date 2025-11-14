@@ -6,6 +6,13 @@ import { AppError, safeAction } from "models/error";
 import { redirect } from "next/navigation";
 import getAdminSession from "services/auth/getAdminSession";
 
+/**
+ * Grant OpenFGA "super_admin" relation on the system root to every user listed in the `admin_user` table.
+ *
+ * If the current admin session is invalid, redirects to `/admin/login`.
+ *
+ * @returns The result produced by `safeAction` after attempting the batch grant.
+ */
 export async function setFGASysAccess() {
   const maybeAdminSession = await getAdminSession();
   if (maybeAdminSession instanceof AppError) {
