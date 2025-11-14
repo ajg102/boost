@@ -5,6 +5,13 @@ import { setFGASysAccess } from "app/actions/admin/scripts/setFGASysAccess";
 import { Button } from "components/ui/button";
 import { toast } from "sonner";
 
+/**
+ * Admin page that provides two actions to grant FGA system access and to backfill global FGA access.
+ *
+ * Each action is exposed as a button that prompts the user for confirmation and displays a success or error toast based on the action result.
+ *
+ * @returns The rendered React element for the Scripts admin page containing the two action buttons.
+ */
 export default function ScriptsPage() {
   const fgaSet = async () => {
     if (

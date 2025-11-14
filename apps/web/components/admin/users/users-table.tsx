@@ -16,6 +16,15 @@ interface UsersTableProps {
   disabled?: boolean;
 }
 
+/**
+ * Render a users table with columns for Name, Email, Role, and Actions, or show an empty-state placeholder when there are no users.
+ *
+ * @param users - Array of tenant users to display
+ * @param onRoleChange - Callback invoked when a user's role is changed: (userId, newRole, oldRole)
+ * @param onRemove - Callback invoked to remove a user: (userId)
+ * @param disabled - When true, disables per-row interactions
+ * @returns The table of users when `users` is non-empty, otherwise an empty-state placeholder
+ */
 export function UsersTable({ users, onRoleChange, onRemove, disabled }: UsersTableProps) {
   if (users.length === 0) {
     return (

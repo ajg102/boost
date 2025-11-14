@@ -4,6 +4,15 @@ import { auth } from "auth";
 import { notFound, unauthorized } from "next/navigation";
 import React from "react";
 
+/**
+ * Renders protected tenant UI only for an authenticated user with viewer access to the tenant identified by `tenantSlug`.
+ *
+ * Checks the current session, verifies the tenant exists, and enforces that the authenticated user has the "viewer" relation for that tenant. If any check fails, returns the appropriate Next.js navigation response.
+ *
+ * @param children - React nodes to render if access is granted
+ * @param params - Object (resolved promise) containing `tenantSlug` used to identify the tenant
+ * @returns The `children` wrapped in a fragment when access is allowed; otherwise returns `notFound()` or `unauthorized()` navigation responses
+ */
 async function TenantProtectedLayout({
   children,
   params,

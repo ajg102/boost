@@ -157,10 +157,10 @@ function defaultStatusForCode(code: ErrorCode): number {
 }
 
 /**
- * Return a user-facing, non-sensitive message appropriate for an HTTP-like status code.
+ * Provide a user-facing, non-sensitive message appropriate for an HTTP-like status code.
  *
- * @param status - The numeric HTTP-like status code used to determine the safe message
- * @returns A non-sensitive, user-facing message corresponding to `status`
+ * @param status - The HTTP-like numeric status code used to select the message
+ * @returns A non-sensitive, user-facing message appropriate for `status`
  */
 function defaultSafeMessage(status: number): string {
   if (status === 422) return "Some inputs look off. Please review and try again.";

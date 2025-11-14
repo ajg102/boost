@@ -3,9 +3,9 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 
 /**
- * Render a full-page "Post Not Found" view for missing blog posts.
+ * Renders a full-page "Post Not Found" view for missing blog posts.
  *
- * @returns A JSX element containing a centered title, explanatory message, and a button-styled link that navigates back to `/blog`.
+ * @returns A JSX element with a centered title, explanatory message, and a button-styled link that navigates back to `/blog`.
  */
 export default function NotFound() {
   return (

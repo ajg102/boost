@@ -23,8 +23,12 @@ interface ScrollToTopProps {
 }
 
 /**
- * A reusable scroll-to-top button component that appears when the user scrolls down.
- * Clicking the button smoothly scrolls the page back to the top.
+ * Render a fixed circular button that appears after scrolling past a threshold and scrolls the page to the top when clicked.
+ *
+ * @param threshold - Scroll distance in pixels required before the button appears. Default is `400`.
+ * @param className - Additional CSS classes applied to the button container.
+ * @param position - Button placement: `"bottom-right"`, `"bottom-left"`, `"top-right"`, or `"top-left"`. Default is `"bottom-right"`.
+ * @returns The button element when visible, or `null` when hidden.
  */
 export function ScrollToTop({
   threshold = 400,

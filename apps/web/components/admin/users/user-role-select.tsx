@@ -29,6 +29,14 @@ interface UserRoleSelectProps {
   disabled?: boolean;
 }
 
+/**
+ * Renders a dropdown control showing the current user role and allowing switching between Owner, Editor, and Viewer.
+ *
+ * @param role - Current user role ("owner", "editor", or "viewer")
+ * @param onRoleChange - Callback invoked with the selected role when a different role is chosen
+ * @param disabled - If true, disables the control and prevents interaction
+ * @returns A React element representing the role selection dropdown
+ */
 export function UserRoleSelect({ role, onRoleChange, disabled }: UserRoleSelectProps) {
   const roleLabel = role.charAt(0).toUpperCase() + role.slice(1);
 

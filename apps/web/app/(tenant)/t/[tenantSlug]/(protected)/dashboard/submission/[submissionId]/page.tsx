@@ -63,6 +63,19 @@ const getPriorityColor = (rank: number) => {
   }
 };
 
+/**
+ * Renders the submission details page for a given tenant and submission.
+ *
+ * Fetches tenant, journey session, form answers, recommendations, todos, milestones,
+ * and current program versions from the database; checks S3 for optional scoring data;
+ * formats answers and builds quick navigation links before rendering the UI.
+ *
+ * If the tenant or journey session is not found, this function calls `notFound()` to
+ * produce a 404 response.
+ *
+ * @param params - An object (awaited) that provides `tenantSlug` and `submissionId`.
+ * @returns A React element representing the submission details page.
+ */
 export default async function SubmissionPage({ params }: SubmissionPageProps) {
   const { tenantSlug, submissionId } = await params;
 

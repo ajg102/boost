@@ -15,10 +15,12 @@ const updateUserRoleSchema = z.object({
 });
 
 /**
- * Update a user's role for a tenant.
- * Revokes all existing roles and grants the new role.
+ * Change a tenant user's role by revoking the previous role and granting a new one.
  *
- * @param input - Payload containing tenantId, userId, and new role
+ * Redirects to /admin/login if there is no admin session and revalidates the tenant's admin users page on success.
+ *
+ * @param input - Payload containing `tenantId`, `userId`, `oldRole`, and `role`
+ * @returns The result of the wrapped action
  */
 export async function updateUserRole(input: z.infer<typeof updateUserRoleSchema>) {
   const maybeAdminSession = await getAdminSession();

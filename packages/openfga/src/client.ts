@@ -5,7 +5,9 @@ let _client: OpenFgaClient | undefined;
 let _modelId: string | undefined;
 
 /**
- * Lazy-init OpenFGA client
+ * Get a memoized OpenFgaClient, creating and configuring it from environment values on first call.
+ *
+ * @returns The memoized OpenFgaClient instance
  */
 export function getFgaClient() {
   if (_client) return _client;
@@ -27,8 +29,12 @@ export function getFgaClient() {
 }
 
 /**
- * Resolve and memoize the latest authorization model id.
- * If you roll models, restart the process or expose a manual invalidation.
+ * Resolve and memoize the latest OpenFGA authorization model ID.
+ *
+ * Memoizes the resolved model ID so subsequent calls return the cached value; the cache must be cleared to observe newly published models.
+ *
+ * @returns The authorization model ID.
+ * @throws Error if no latest authorization model ID can be found.
  */
 export async function getAuthorizationModelId(): Promise<string> {
   if (_modelId) return _modelId;
@@ -42,7 +48,11 @@ export async function getAuthorizationModelId(): Promise<string> {
   return _modelId;
 }
 
-/** Allow manual cache busting if you publish a new model at runtime. */
+/**
+ * Clears the cached authorization model ID so the next lookup fetches the latest model.
+ *
+ * Use this when a new authorization model has been published at runtime to force resolution of the current model ID.
+ */
 export function clearAuthorizationModelCache() {
   _modelId = undefined;
 }

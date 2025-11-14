@@ -6,11 +6,11 @@ import { useEffect, useState } from "react";
 import { v4 as uuidv4 } from "uuid";
 
 /**
- * Retrieve the anonymous identifier from the ANONYMOUS_COOKIE_NAME cookie, or create and persist a new one.
+ * Return the existing anonymous identifier from the ANONYMOUS_COOKIE_NAME cookie or create and persist a new one.
  *
- * If no cookie exists, a UUID is generated, stored in a cookie named `ANONYMOUS_COOKIE_NAME` with `Path=/`, `SameSite=Lax`, and `Max-Age` set to `ANON_COOKIE_MAX_AGE_SECONDS`, and then returned.
+ * If no cookie is present, a new UUID is generated, written to a cookie named `ANONYMOUS_COOKIE_NAME` with `Path=/`, `SameSite=Lax`, and `Max-Age` set to `ANON_COOKIE_MAX_AGE_SECONDS`, and then returned.
  *
- * @returns The anonymous ID string read from the cookie or the newly generated ID.
+ * @returns The anonymous ID string read from the cookie or the newly generated ID
  */
 function getOrCreateAnonId() {
   const found = document.cookie

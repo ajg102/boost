@@ -15,7 +15,15 @@ interface CollapsibleSectionProps {
 }
 
 /**
- * A collapsible card section component that can be expanded/collapsed.
+ * Renders a card-styled collapsible section with a clickable header that toggles its content.
+ *
+ * @param id - Optional element id applied to the Card.
+ * @param title - Header title text.
+ * @param description - Optional secondary text shown under the header.
+ * @param icon - Optional node rendered to the left of the title.
+ * @param defaultOpen - Whether the section is initially open; defaults to `true`.
+ * @param children - Content displayed inside the collapsible body.
+ * @returns The rendered collapsible card section element.
  */
 export function CollapsibleSection({
   id,
@@ -53,4 +61,3 @@ export function CollapsibleSection({
     </Collapsible>
   );
 }
-

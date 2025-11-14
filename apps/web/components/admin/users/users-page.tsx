@@ -16,6 +16,15 @@ interface UsersPageProps {
   initialUsers: TenantUser[];
 }
 
+/**
+ * Render a user management interface for a specific tenant.
+ *
+ * Manages local user state and provides controls to add users, change roles, and remove users, while showing success/error toasts and refreshing navigation after changes.
+ *
+ * @param tenantId - The tenant identifier for which users are managed
+ * @param initialUsers - Initial list of users for the tenant
+ * @returns The UsersPage React element containing the user management UI
+ */
 export function UsersPage({ tenantId, initialUsers }: UsersPageProps) {
   const router = useRouter();
   const [users, setUsers] = useState<TenantUser[]>(initialUsers);

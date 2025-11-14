@@ -43,7 +43,10 @@ interface ScoringResponse {
 }
 
 /**
- * Component that fetches and displays scoring JSON inline on the page.
+ * Fetches scoring data from the provided URL and renders a Boost Index score UI with overall percentage, sectioned item scores, and justifications.
+ *
+ * @param url - Endpoint that returns a ScoringResponse whose first content entry (type `"text"`) contains the ScoringData JSON payload parsed and displayed.
+ * @returns The rendered scoring UI: a loading spinner while fetching, an error card on failure, a "No scoring yet" card for empty data, or the populated Boost Index and per-section score display.
  */
 export function ScoringDisplay({ journeyId, url }: ScoringDisplayProps) {
   const [isLoading, setIsLoading] = useState(true);

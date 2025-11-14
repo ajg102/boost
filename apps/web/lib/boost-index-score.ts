@@ -84,10 +84,13 @@ export const BOOST_INDEX_STAGES: readonly BoostIndexStage[] = [
 ] as const;
 
 /**
- * Get the Boost Index Stage for a given percentage score
+ * Determine the Boost Index stage for a percentage score.
  *
- * @param percentage - The score percentage (0-100)
- * @returns The corresponding BoostIndexStage object
+ * The input is clamped to the 0–100 range and matched against stage ranges.
+ * If no stage matches (unexpected), the first stage is returned as a fallback.
+ *
+ * @param percentage - Score percentage; values are clamped to 0–100
+ * @returns The `BoostIndexStage` whose range includes the clamped percentage (fallbacks to the first stage if none match)
  */
 export function getBoostIndexStage(percentage: number): BoostIndexStage {
   // Clamp percentage to valid range
@@ -103,10 +106,10 @@ export function getBoostIndexStage(percentage: number): BoostIndexStage {
 }
 
 /**
- * Get color classes for a given percentage score
+ * Map a Boost Index percentage to corresponding UI color classes.
  *
- * @param percentage - The score percentage (0-100)
- * @returns Object with color and borderColor classes
+ * @param percentage - Percentage score from 0 to 100
+ * @returns An object with `color` and `borderColor` CSS class strings
  */
 export function getBoostIndexColors(percentage: number): { color: string; borderColor: string } {
   const stage = getBoostIndexStage(percentage);

@@ -116,22 +116,19 @@ export function calculateHourlyRate(complexity: number, config = ROI_CONFIG): nu
 }
 
 /**
- * Compute ROI and related organizational metrics from intake volume, intake time, and program count.
+ * Compute multi-year ROI and related operational metrics from annual intake volume, average intake time, and program count.
  *
- * @param entrepreneursPerYear - Number of entrepreneurs processed per year
- * @param avgIntakeTimeHours - Average intake time per entrepreneur in hours
- * @param numberOfPrograms - Number of programs offered
- * @param config - Optional configuration object overriding defaults
- * @returns An object containing:
+ * @param config - Optional configuration object to override default ROI constants and thresholds
+ * @returns An object with:
  *  - staffHoursSaved: Yearly staff hours saved (rounded)
- *  - year1Savings: Year 1 monetary savings (savings - total cost including base + per submission) (rounded)
- *  - year2Savings: Year 2 monetary savings (savings - per submission cost only, with growth factored in) (rounded)
- *  - timeToPayback: Months required to pay back subscription cost (rounded to configured decimal places)
+ *  - year1Savings: Year 1 net monetary savings (yearly savings minus base yearly cost and per-submission costs, rounded)
+ *  - year2Savings: Year 2 net monetary savings (yearly savings minus per-submission costs with growth factored in, rounded)
+ *  - timeToPayback: Months required to recoup the base yearly cost (rounded to `config.TIME_DECIMAL_PLACES`, `Infinity` if not recouped)
  *  - engagementIncrease: Estimated yearly engagement increase (rounded)
  *  - retentionIncrease: Estimated yearly retention increase (rounded)
  *  - estimatedEmployees: Estimated number of employees (integer)
  *  - hourlyRate: Estimated hourly staff rate (integer)
- *  - complexity: Normalized complexity score (0–1, rounded to two decimals)
+ *  - complexity: Normalized complexity score between 0 and 1 (rounded to two decimals)
  */
 export function calculateROI(
   entrepreneursPerYear: number,
@@ -213,11 +210,11 @@ export function formatCurrency(amount: number, config = ROI_CONFIG): string {
 }
 
 /**
- * Convert a fractional value to a localized percentage string for display.
+ * Format a fractional value as a percentage string.
  *
- * @param value - The fractional value to format (e.g., `0.25` for 25%).
+ * @param value - Fractional value where `1` equals `100%` (e.g., `0.25` for 25%).
  * @param decimalPlaces - Number of decimal places to include (defaults to `0`).
- * @returns The formatted percentage string (e.g., `"25%"` or `"25.0%"`).
+ * @returns The formatted percentage string (e.g., "25%" or "25.0%").
  */
 export function formatPercentage(value: number, decimalPlaces = 0): string {
   return `${(value * 100).toFixed(decimalPlaces)}%`;

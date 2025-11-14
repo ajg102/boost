@@ -62,7 +62,9 @@ const formatDate = (date: Date | null) => {
 };
 
 /**
- * Render an interactive table of journey submissions with sorting, filtering, pagination, and links to detail pages.
+ * Renders an interactive table of journey submissions with sorting, filtering, pagination, and per-row detail links.
+ *
+ * @returns The rendered table element displaying the provided submissions along with filtering, sorting, pagination, and action controls.
  */
 export function SubmissionsTable({ submissions }: SubmissionsTableProps) {
   const [sorting, setSorting] = useState<SortingState>([{ id: "completed_at", desc: true }]);

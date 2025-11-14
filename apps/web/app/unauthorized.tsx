@@ -9,12 +9,9 @@ export const metadata: Metadata = {
 };
 
 /**
- * Renders a full-screen 401 "Unauthorized" page with a heading, message, and navigation actions.
+ * Render a full-screen 401 Unauthorized page with a heading, descriptive message, and actions to return home or sign in.
  *
- * The component displays a centered card containing an icon, a "401" heading, an unauthorized access message,
- * and action buttons to return home or sign in.
- *
- * @returns The JSX for the Unauthorized page.
+ * @returns The JSX element for the Unauthorized page.
  */
 export default function Unauthorized() {
   return (

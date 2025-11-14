@@ -12,11 +12,9 @@ const sqs = new SQSClient({
 });
 
 /**
- * Enqueues one or more event objects to an AWS SQS queue.
+ * Enqueues one or more event objects to the configured SQS queue, batching messages up to 10 entries.
  *
- * Normalizes the JSON request body (single event or array) into batches of up to 10 SQS entries and sends them with session and user metadata.
- *
- * @returns A JSON object: `{ ok: true, enqueued }` where `enqueued` is the number of messages successfully sent; or `{ ok: false, error }` on failure.
+ * @returns `{ ok: true, enqueued }` where `enqueued` is the number of messages successfully sent; or `{ ok: false, error }` on failure.
  */
 export async function POST(req: NextRequest) {
   try {
