@@ -18,12 +18,34 @@ const poppins = Poppins({
 });
 
 export const metadata: Metadata = {
-  title: "Boost - By Entrepreneurs, for Entrepreneurs",
+  metadataBase: new URL("https://getboost.tech"),
+  title: {
+    default: "Boost – By Entrepreneurs, for Entrepreneurs",
+    template: "%s | Boost",
+  },
   description:
     "Boost is an AI-powered matchmaking platform for entrepreneurial support organizations. It helps organizations engage more founders, reduce friction, and create better outcomes — all powered by AI.",
-  keywords:
-    "boost, entrepreneur, startup, ecosystem, ai, matchmaking, journey, support, organization, platform, funding, impact, data, insights, scale, partnerships",
+  keywords: [
+    "boost",
+    "entrepreneur",
+    "startup",
+    "ecosystem",
+    "ai",
+    "matchmaking",
+    "journey",
+    "support",
+    "organization",
+    "platform",
+    "funding",
+    "impact",
+    "data",
+    "insights",
+    "scale",
+    "partnerships",
+  ],
   authors: [{ name: "Alex Glick" }],
+  creator: "Boost",
+  publisher: "Boost",
   openGraph: {
     title: "Boost - By Entrepreneurs, for Entrepreneurs",
     description:
@@ -33,6 +55,15 @@ export const metadata: Metadata = {
     locale: "en_US",
     type: "website",
   },
+  icons: {
+    icon: "/favicon.ico",
+    apple: "/apple-touch-icon.png",
+  },
+  formatDetection: {
+    telephone: false,
+    email: false,
+    address: false,
+  },
   twitter: {
     card: "summary_large_image",
     title: "Boost - By Entrepreneurs, for Entrepreneurs",
@@ -40,7 +71,10 @@ export const metadata: Metadata = {
       "Boost is an AI-powered matchmaking platform for entrepreneurial support organizations. It helps organizations engage more founders, reduce friction, and create better outcomes — all powered by AI.",
     images: ["https://getboost.tech/favicon.ico"],
   },
-  robots: "index, follow",
+  alternates: {
+    canonical: "https://getboost.tech/",
+  },
+  robots: process.env.NEXT_PUBLIC_APP_ENV === "prod" ? "index, follow" : "noindex, nofollow",
 };
 
 export const viewport: Viewport = {
