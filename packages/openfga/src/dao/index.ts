@@ -136,7 +136,13 @@ export class OpenFgaDao implements IOpenFgaDao {
             },
           ],
         },
-        { authorizationModelId }
+        {
+          authorizationModelId,
+          conflict: {
+            onDuplicateWrites: WriteRequestWritesOnDuplicate.Ignore,
+            onMissingDeletes: WriteRequestDeletesOnMissing.Ignore,
+          },
+        }
       );
     });
   }

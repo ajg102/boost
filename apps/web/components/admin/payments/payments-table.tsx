@@ -189,7 +189,7 @@ export function PaymentsTable({ tenants }: PaymentsTableProps) {
             }}
           >
             <Plus className="h-4 w-4 mr-1" />
-            Update Payment
+            Add Payment Record
           </Button>
         );
       },

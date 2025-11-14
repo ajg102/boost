@@ -1,7 +1,7 @@
 import { initDao, knex } from "@boost/db";
 import { obj, OpenFgaDao, user } from "@boost/openfga";
 import { auth } from "auth";
-import { notFound } from "next/navigation";
+import { notFound, unauthorized } from "next/navigation";
 import React from "react";
 
 async function TenantProtectedLayout({
@@ -14,7 +14,7 @@ async function TenantProtectedLayout({
   const session = await auth();
   const { tenantSlug } = await params;
   if (!session) {
-    return notFound();
+    return unauthorized();
   }
   const db = knex();
   const dao = initDao(db);
@@ -29,7 +29,7 @@ async function TenantProtectedLayout({
     object: obj("tenant", tenant.id),
   });
   if (!allowed) {
-    return notFound();
+    return unauthorized();
   }
   return <>{children}</>;
 }

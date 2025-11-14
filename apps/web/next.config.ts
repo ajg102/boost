@@ -11,6 +11,9 @@ const nextConfig: NextConfig = {
     "*.dev.getboost.tech",
     "lvh.me",
   ],
+  experimental: {
+    authInterrupts: true,
+  },
   poweredByHeader: false,
   output: "standalone",
   serverExternalPackages: [

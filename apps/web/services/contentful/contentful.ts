@@ -154,7 +154,6 @@ export async function getBlogPosts(): Promise<ContentfulBlogPost[]> {
           title: fields.title as string,
           slug: fields.slug as string,
           excerpt: fields.excerpt || undefined,
-          content: contentToHtml(fields.content),
           publishedDate: fields.publishedDate || undefined,
           featuredImage,
           tags,

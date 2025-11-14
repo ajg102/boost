@@ -35,12 +35,13 @@ export function UsersPage({ tenantId, initialUsers }: UsersPageProps) {
       });
 
       if (result.ok) {
+        setUsers((prev) => prev.map((u) => (u.userId === userId ? { ...u, role: newRole } : u)));
+        // Find user for toast message - use current state before update
         const user = users.find((u) => u.userId === userId);
         toast.success("User role updated", {
           description: `${user?.email || "User"}'s role changed from ${oldRole} to ${newRole}`,
         });
         router.refresh();
-        setUsers(users.map((u) => (u.userId === userId ? { ...u, role: newRole } : u)));
       } else {
         toast.error(result.error.message, {
           description: result.error.correlationId
@@ -74,7 +75,7 @@ export function UsersPage({ tenantId, initialUsers }: UsersPageProps) {
           description: `${userToRemove?.email || "User"} has been removed from this tenant`,
         });
         router.refresh();
-        setUsers(users.filter((u) => u.userId !== userId));
+        setUsers((prev) => prev.filter((u) => u.userId !== userId));
       } else {
         toast.error(result.error.message, {
           description: result.error.correlationId
@@ -87,7 +88,7 @@ export function UsersPage({ tenantId, initialUsers }: UsersPageProps) {
   };
 
   const handleUserAdded = (user: TenantUser) => {
-    setUsers([...users, user]);
+    setUsers((prev) => [...prev, user]);
   };
 
   return (

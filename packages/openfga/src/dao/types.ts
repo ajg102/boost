@@ -33,7 +33,7 @@ export type SubjectRef =
   | ObjectRef // e.g. "system:root"  ← needed for tenant#global
   | { type: ObjectType; id: string; relation: FgaRelation }; // e.g. program:1#editor
 
-export const objectIdRegex = /^[A-Za-z0-9/_\-.:|@]+$/;
+export const objectIdRegex = /^[A-Za-z0-9/_.@-]+$/;
 export const objectTypeRegex = /^[a-z][a-z0-9_]*$/;
 
 export const objectRefSchema = z.custom<ObjectRef>((val) => {

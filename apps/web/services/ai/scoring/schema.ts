@@ -47,7 +47,7 @@ export const SCORE_SCHEMA = {
               type: "object",
               additionalProperties: false,
               properties: {
-                label: { type: "string", const: "Value  Proposition" },
+                label: { type: "string", const: "Value Proposition" },
                 score: { type: "integer", minimum: 0, maximum: 5 },
                 justification: { type: "string", minLength: 20 },
               },
@@ -494,7 +494,7 @@ export const SCORE_SCHEMA = {
           additionalProperties: false,
           required: [
             "supply_chain_risk_supplier_identification",
-            "supply_chain_risk_suppier_evaluation",
+            "supply_chain_risk_supplier_evaluation",
             "supply_chain_risk_supplier_agreements",
             "supply_chain_risk_supply_chain_plan",
           ],
@@ -509,7 +509,7 @@ export const SCORE_SCHEMA = {
               },
               required: ["label", "score", "justification"],
             },
-            supply_chain_risk_suppier_evaluation: {
+            supply_chain_risk_supplier_evaluation: {
               type: "object",
               additionalProperties: false,
               properties: {

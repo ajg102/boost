@@ -137,6 +137,22 @@ export function ScoringDisplay({ journeyId, url }: ScoringDisplayProps) {
     });
   });
 
+  // Guard against empty scoring payload
+  if (maxPossibleScore === 0) {
+    return (
+      <Card>
+        <CardContent className="flex items-center justify-center py-12">
+          <div className="text-center">
+            <p className="text-lg font-semibold mb-2">No scoring yet</p>
+            <p className="text-sm text-muted-foreground">
+              Scoring data will appear here once available.
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
   const percentage = (totalScore / maxPossibleScore) * 100;
   const boostIndexStage = getBoostIndexStage(percentage);
 

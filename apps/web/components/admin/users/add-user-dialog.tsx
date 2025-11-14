@@ -1,5 +1,6 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
 import { addUser } from "app/actions/admin/users/addUser";
 import { Button } from "components/ui/button";
 import {
@@ -11,8 +12,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "components/ui/dialog";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "components/ui/form";
 import { Input } from "components/ui/input";
-import { Label } from "components/ui/label";
 import {
   Select,
   SelectContent,
@@ -23,7 +24,17 @@ import {
 import { UserPlus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { useForm } from "react-hook-form";
 import { toast } from "sonner";
+import * as z from "zod";
+
+const addUserSchema = z.object({
+  email: z.email("Please enter a valid email address"),
+  name: z.string().optional(),
+  role: z.enum(["owner", "editor", "viewer"]),
+});
+
+type AddUserFormData = z.infer<typeof addUserSchema>;
 
 interface AddUserDialogProps {
   tenantId: string;
@@ -39,35 +50,37 @@ export function AddUserDialog({ tenantId, onUserAdded }: AddUserDialogProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
-  const [formData, setFormData] = useState({
-    email: "",
-    name: "",
-    role: "viewer" as "owner" | "editor" | "viewer",
+
+  const form = useForm<AddUserFormData>({
+    resolver: zodResolver(addUserSchema),
+    defaultValues: {
+      email: "",
+      name: "",
+      role: "viewer",
+    },
   });
 
-  const handleSubmit = async () => {
-    if (!formData.email) return;
-
+  const handleSubmit = async (data: AddUserFormData) => {
     startTransition(async () => {
       const result = await addUser({
         tenantId,
-        email: formData.email,
-        name: formData.name || undefined,
-        role: formData.role,
+        email: data.email,
+        name: data.name || undefined,
+        role: data.role,
       });
 
       if (result.ok) {
         toast.success("User added successfully", {
-          description: `${formData.email} has been granted ${formData.role} access`,
+          description: `${data.email} has been granted ${data.role} access`,
         });
         setOpen(false);
-        setFormData({ email: "", name: "", role: "viewer" });
+        form.reset();
         router.refresh();
         onUserAdded({
           userId: result.data.id,
           email: result.data.email,
           name: result.data.name,
-          role: formData.role,
+          role: data.role,
         });
       } else {
         toast.error(result.error.message, {
@@ -80,8 +93,15 @@ export function AddUserDialog({ tenantId, onUserAdded }: AddUserDialogProps) {
     });
   };
 
+  const handleOpenChange = (newOpen: boolean) => {
+    setOpen(newOpen);
+    if (!newOpen) {
+      form.reset();
+    }
+  };
+
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         <Button>
           <UserPlus className="h-4 w-4 mr-2" />
@@ -95,53 +115,76 @@ export function AddUserDialog({ tenantId, onUserAdded }: AddUserDialogProps) {
             Add a new user to this tenant. They will be created in the system if they don't exist.
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-4 py-4">
-          <div className="space-y-2">
-            <Label htmlFor="email">Email *</Label>
-            <Input
-              id="email"
-              type="email"
-              placeholder="user@example.com"
-              value={formData.email}
-              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4 py-4">
+            <FormField
+              control={form.control}
+              name="email"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Email *</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="email"
+                      placeholder="user@example.com"
+                      disabled={isPending}
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="name">Name</Label>
-            <Input
-              id="name"
-              placeholder="John Doe"
-              value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+            <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Name</FormLabel>
+                  <FormControl>
+                    <Input placeholder="John Doe" disabled={isPending} {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="role">Role *</Label>
-            <Select
-              value={formData.role}
-              onValueChange={(value: "owner" | "editor" | "viewer") =>
-                setFormData({ ...formData, role: value })
-              }
-            >
-              <SelectTrigger id="role">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="owner">Owner</SelectItem>
-                <SelectItem value="editor">Editor</SelectItem>
-                <SelectItem value="viewer">Viewer</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => setOpen(false)} disabled={isPending}>
-            Cancel
-          </Button>
-          <Button onClick={handleSubmit} disabled={isPending || !formData.email}>
-            {isPending ? "Adding..." : "Add User"}
-          </Button>
-        </DialogFooter>
+            <FormField
+              control={form.control}
+              name="role"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Role *</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value} disabled={isPending}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select a role" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="owner">Owner</SelectItem>
+                      <SelectItem value="editor">Editor</SelectItem>
+                      <SelectItem value="viewer">Viewer</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => handleOpenChange(false)}
+                disabled={isPending}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={isPending}>
+                {isPending ? "Adding..." : "Add User"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </Form>
       </DialogContent>
     </Dialog>
   );

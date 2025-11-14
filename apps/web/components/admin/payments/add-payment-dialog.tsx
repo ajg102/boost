@@ -55,12 +55,18 @@ interface AddPaymentDialogProps {
 /**
  * Convert a Date (or null/undefined) into a string formatted as `YYYY-MM-DD` for form inputs.
  *
+ * Uses local date components to avoid UTC timezone shifts that can change the displayed day.
+ *
  * @param date - The date to format; may be `null` or `undefined`.
- * @returns A `YYYY-MM-DD` string representing `date`, or an empty string if `date` is falsy.
+ * @returns A `YYYY-MM-DD` string representing `date` in local time, or an empty string if `date` is falsy.
  */
 function formatDateForInput(date: Date | null | undefined): string {
   if (!date) return "";
-  return new Date(date).toISOString().split("T")[0];
+  const d = new Date(date);
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
 }
 
 /**

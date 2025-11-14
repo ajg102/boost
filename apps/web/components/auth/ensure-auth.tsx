@@ -2,7 +2,7 @@
 
 import { ANON_COOKIE_MAX_AGE_SECONDS, ANONYMOUS_COOKIE_NAME } from "lib/auth/session";
 import { signIn, useSession } from "next-auth/react";
-import { useEffect, useRef } from "react";
+import { useEffect, useState } from "react";
 import { v4 as uuidv4 } from "uuid";
 
 /**
@@ -24,33 +24,80 @@ function getOrCreateAnonId() {
   return id;
 }
 
+const MAX_RETRIES = 3;
+const RETRY_DELAY_MS = 1000;
+
 const EnsureAuth = ({ children }: { children: React.ReactNode }) => {
   const { data: session } = useSession();
-  const once = useRef(false);
+  const [retryCount, setRetryCount] = useState(0);
+  const [hasFailed, setHasFailed] = useState(false);
+
   useEffect(() => {
-    // Bail early if already processed
-    if (once.current) {
+    // If session exists, reset retry state and return early
+    if (session) {
+      setRetryCount(0);
+      setHasFailed(false);
       return;
     }
 
-    // If session exists, mark as processed and return early
-    if (session) {
-      once.current = true;
+    // Don't attempt if we've exceeded max retries
+    if (retryCount >= MAX_RETRIES) {
+      setHasFailed(true);
       return;
     }
 
     const anonId = getOrCreateAnonId();
+    let timeoutId: NodeJS.Timeout | null = null;
 
     (async () => {
       try {
         await signIn("anonymous", { anonId, redirect: false });
-        once.current = true;
+        // Success - reset retry count
+        setRetryCount(0);
+        setHasFailed(false);
       } catch (error) {
-        console.error("Failed to sign in anonymously:", error);
-        once.current = false;
+        console.error(
+          `Failed to sign in anonymously (attempt ${retryCount + 1}/${MAX_RETRIES}):`,
+          error
+        );
+        // Schedule a retry with exponential backoff
+        const delay = RETRY_DELAY_MS * Math.pow(2, retryCount);
+        timeoutId = setTimeout(() => {
+          setRetryCount((prev) => prev + 1);
+        }, delay);
       }
     })();
-  }, [session]);
+
+    return () => {
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+      }
+    };
+  }, [session, retryCount]);
+
+  // Show fallback UI after max retries
+  if (hasFailed) {
+    return (
+      <div className="flex min-h-screen items-center justify-center p-4">
+        <div className="text-center space-y-4">
+          <h1 className="text-2xl font-bold">Unable to connect</h1>
+          <p className="text-muted-foreground">
+            We couldn't establish a connection. Please refresh the page to try again.
+          </p>
+          <button
+            onClick={() => {
+              setRetryCount(0);
+              setHasFailed(false);
+              window.location.reload();
+            }}
+            className="px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90"
+          >
+            Refresh Page
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (!session) {
     return null;

@@ -55,6 +55,7 @@
     "cmdk": "^1.1.1",
     "contentful": "^11.8.11",
     "date-fns": "^4.1.0",
+    "dompurify": "^3.3.0",
     "jsonwebtoken": "^9.0.2",
     "knex": "^3.1.0",
     "lodash.throttle": "^4.1.1",

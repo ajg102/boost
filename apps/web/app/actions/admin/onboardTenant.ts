@@ -169,12 +169,17 @@ export async function onboardTenant(
 
       if (result instanceof AppError) return result;
 
-      const openfga = new OpenFgaDao();
-      await openfga.grant({
-        object: obj("tenant", result.tenant.id),
-        relation: "global",
-        user: "system:root",
-      });
+      try {
+        const openfga = new OpenFgaDao();
+        await openfga.grant({
+          object: obj("tenant", result.tenant.id),
+          relation: "global",
+          user: "system:root",
+        });
+      } catch (error) {
+        console.error(error);
+        // continue with onboarding, will be reconciled later
+      }
 
       revalidatePath("/admin", "layout");
       redirect(`/admin/${result.tenant.id}/overview`);

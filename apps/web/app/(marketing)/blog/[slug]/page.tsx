@@ -1,3 +1,4 @@
+import { SanitizedHtml } from "components/marketing/sanitized-html";
 import { Button } from "components/ui/button";
 import { format } from "date-fns";
 import { ArrowLeft, Calendar } from "lucide-react";
@@ -96,11 +97,9 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
             )}
           </header>
 
-          <div
+          <SanitizedHtml
+            html={post.fields.content || ""}
             className="blog-content text-lg leading-relaxed space-y-6 [&>h1]:text-4xl [&>h1]:font-bold [&>h1]:mt-12 [&>h1]:mb-6 [&>h2]:text-3xl [&>h2]:font-bold [&>h2]:mt-10 [&>h2]:mb-4 [&>h3]:text-2xl [&>h3]:font-semibold [&>h3]:mt-8 [&>h3]:mb-3 [&>p]:mb-4 [&>ul]:list-disc [&>ul]:ml-6 [&>ul]:mb-4 [&>ol]:list-decimal [&>ol]:ml-6 [&>ol]:mb-4 [&>li]:mb-2 [&>a]:text-primary [&>a]:underline [&>a:hover]:no-underline [&>img]:rounded-lg [&>img]:my-6 [&>blockquote]:border-l-4 [&>blockquote]:border-primary [&>blockquote]:pl-4 [&>blockquote]:italic [&>blockquote]:my-4 [&>code]:bg-muted [&>code]:px-1 [&>code]:py-0.5 [&>code]:rounded [&>code]:text-sm [&>pre]:bg-muted [&>pre]:p-4 [&>pre]:rounded-lg [&>pre]:overflow-x-auto [&>pre]:my-4"
-            dangerouslySetInnerHTML={{
-              __html: post.fields.content || "",
-            }}
           />
 
           <footer className="mt-12 pt-8 border-t">
