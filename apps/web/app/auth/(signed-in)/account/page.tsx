@@ -5,7 +5,7 @@ import { isErr } from "models/error/utils";
 import { redirect } from "next/navigation";
 
 /**
- * Display the authenticated user's account dashboard, redirecting unauthenticated users to the bootstrap flow and anonymous users to account creation.
+ * Display the authenticated user's account dashboard, redirecting anonymous users to account creation.
  *
  * If user statistics cannot be loaded, renders a minimal error UI instead of the dashboard.
  *
@@ -13,11 +13,9 @@ import { redirect } from "next/navigation";
  */
 async function AccountPage() {
   const session = await auth();
-  if (!session) {
-    redirect("/auth/bootstrap?redirectTo=/account");
-  }
-  if (session.user.isAnonymous) {
-    redirect("/auth/create-account?redirectTo=/account");
+
+  if (!session || session.user.isAnonymous) {
+    redirect("/auth/create-account?redirectTo=/auth/account");
   }
 
   // Fetch user stats and submissions

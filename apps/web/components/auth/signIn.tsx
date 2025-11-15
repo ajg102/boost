@@ -21,8 +21,9 @@ const signInSchema = z.object({
 type SignInFormData = z.infer<typeof signInSchema>;
 
 /**
- * Render an email-only sign-in form that submits an address to request a sign-in link.
- * @returns A JSX element containing the sign-in form UI
+ * Renders an email-only sign-in form that requests a secure sign-in link for the provided address.
+ *
+ * @returns A JSX element containing the sign-in form UI, submit button, account creation link, and an optional server error message.
  */
 export function SignInForm() {
   const [serverError, setServerError] = useState<string | null>(null);
@@ -41,7 +42,7 @@ export function SignInForm() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-background px-4 py-8">
+    <div className="flex flex-col items-center justify-center bg-background px-4 py-8">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <CardTitle className="text-2xl font-bold">Sign In to Your Account</CardTitle>

@@ -1,6 +1,6 @@
 import { appEnvSchema } from "@boost/config/web";
-import { JourneyMilestone, JourneyRecommendation, JourneyTodo, Tenant } from "@boost/types";
 import { ESOEngagementNotification } from "@boost/emails";
+import { JourneyMilestone, JourneyRecommendation, JourneyTodo, Tenant } from "@boost/types";
 import { User } from "next-auth";
 import { Resend } from "resend";
 
@@ -45,10 +45,12 @@ const startEngagement = async (params: StartEngagementParams) => {
       submitterName: user.name ?? "",
       submitterEmail: user.email ?? "",
       submissionDate: new Date().toLocaleDateString(),
-      matchedPrograms: journeyRecommendations.map((recommendation) => ({
-        name: recommendation.program_name,
-        description: recommendation.program_summary,
-      })),
+      matchedPrograms: journeyRecommendations
+        .filter((recommendation) => Boolean(recommendation.program_name))
+        .map((recommendation) => ({
+          name: recommendation.program_name,
+          description: recommendation.program_summary,
+        })),
       actionItems: journeyTodos.map((todo) => ({
         title: todo.title,
         description: todo.description ?? "",

@@ -10,11 +10,11 @@ const isMaintenanceMode = process.env.GLOBAL_APP_DISABLED === "true";
  * Controls routing, authentication, and maintenance behaviour by resolving host context and session state.
  *
  * Uses the resolved host (apex vs subdomain and tenant slug), the request pathname, and the current session
- * to decide whether to allow the request, rewrite it to tenant or bootstrap routes, or redirect to
+ * to decide whether to allow the request, rewrite it to tenant routes or redirect to
  * maintenance or authentication pages.
  *
  * @returns A NextResponse that either allows the request (`NextResponse.next()`), redirects to maintenance or
- * auth/bootstrap pages, or rewrites the request to tenant-scoped routes or the not-found page based on
+ * auth pages, or rewrites the request to tenant-scoped routes or the not-found page based on
  * maintenance mode, public/bypass paths, host resolution, and session presence.
  */
 export default async function middleware(req: NextRequest) {
@@ -74,15 +74,6 @@ export default async function middleware(req: NextRequest) {
 
   // SUBDOMAIN
   if (!resolved.isApex && resolved.tenantSlug) {
-    // 1) Unauthed → redirect to bootstrap on apex (not rewrite, so browser URL changes)
-    if (!hasSession && !resolved.pathname.startsWith("/auth/bootstrap")) {
-      const apexUrl = `${resolved.protocol}//${resolved.apex}`;
-      const u = new URL("/auth/bootstrap", apexUrl);
-      u.searchParams.set("redirectTo", resolved.href);
-      logger.debug({ where: "subdomain:redirect->bootstrap", to: u.toString(), requestId });
-      return NextResponse.redirect(u);
-    }
-
     if (hasSession && pathname.startsWith("/auth")) {
       const apexUrl = new URL(pathname, `${req.nextUrl.protocol}//${resolved.apex}`);
       apexUrl.search = req.nextUrl.search;
@@ -105,14 +96,6 @@ export default async function middleware(req: NextRequest) {
       return NextResponse.rewrite(u);
     }
     return NextResponse.next();
-  }
-
-  // APEX
-  if (resolved.isApex && !hasSession && !pathname.startsWith("/auth/bootstrap")) {
-    const u = new URL("/auth/bootstrap", resolved.origin);
-    u.searchParams.set("redirectTo", resolved.href);
-    logger.debug({ where: "apex:redirect->bootstrap", to: u.toString(), requestId });
-    return NextResponse.redirect(u);
   }
 
   return NextResponse.next();

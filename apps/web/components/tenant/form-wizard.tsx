@@ -3,11 +3,13 @@ import { generateJourney } from "app/actions/journey/generateJourney";
 import { Form } from "components/ui/form";
 import { ProgressBar } from "components/ui/progress-bar";
 import { isErr } from "models/error/utils";
+import { useSession } from "next-auth/react";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { FormWithQuestions } from "services/tenants/getForm";
 import { toast } from "sonner";
+import { AccountCreationForm } from "./account-creation-form";
 import { LoadingScreen } from "./loading-screen";
 import { QuestionnaireStep } from "./questionnaire-step";
 
@@ -34,6 +36,7 @@ function TenantFormWizard({ intakeForm, initialAnswers }: TenantFormWizardProps)
   const router = useRouter();
   const pathname = usePathname();
   const params = useParams<{ tenantSlug: string; formSlug: string; journeyId: string }>();
+  const { data: session } = useSession();
 
   const keys = useMemo(
     () => intakeForm.questions.map((q) => q.question_key),
@@ -208,6 +211,10 @@ function TenantFormWizard({ intakeForm, initialAnswers }: TenantFormWizardProps)
 
   if (loading) {
     return <LoadingScreen />;
+  }
+
+  if (session?.user.isAnonymous) {
+    return <AccountCreationForm />;
   }
 
   return (

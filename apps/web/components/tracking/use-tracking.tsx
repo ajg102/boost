@@ -22,25 +22,25 @@ const DEFAULT_CONFIG: Required<TrackingConfig> = {
 };
 
 /**
- * React hook that records and delivers tracking events with configurable batching, retry/backoff, and optimistic delivery.
+ * Records tracking events and delivers them to the configured API with batching and retry/backoff.
  *
- * The hook maintains an in-memory queue of events, periodically or immediately flushes batches to the configured
- * API endpoint, and will retry failed events according to the retry/backoff configuration. Session and user IDs
- * are now provided via the TrackingProvider context instead of making API calls.
+ * Supports optimistic queuing or immediate send with fallback, automatic batch flushing, exponential
+ * backoff retries up to the configured maximum, and delivery of remaining events on unmount.
  *
- * @param config - Optional configuration to override defaults (apiUrl, sessionId, userId, tenantSlug, optimistic, retry, batch).
- *                 Only non-obvious configuration behavior is worth noting: `optimistic` controls whether events are
- *                 queued immediately (true) or sent synchronously with a queue fallback on failure (false).
- * @returns An object with:
- *          - track(eventName, properties): enqueue or send a custom event,
- *          - trackClick(element, properties): collect DOM metadata and track a "click" event,
- *          - flush(): force an immediate flush of the queue,
- *          - getSessionId(): current session id (from context),
- *          - getUserId(): current user id (from context).
+ * @param config - Optional overrides for defaults (apiUrl, sessionId, userId, tenantId, programId, optimistic, retry, batch).
+ *                 Note: `retry` and `batch` sub-objects are merged with defaults; `optimistic` controls whether events
+ *                 are queued immediately (`true`) or attempted to be sent synchronously with a queue fallback on failure (`false`).
+ * @returns An object exposing:
+ *          - `track(eventName, properties)` — enqueue or send a custom event named `eventName` with `properties`.
+ *          - `trackClick(element, properties)` — capture DOM metadata from `element`, merge `properties`, and track a `"click"` event.
+ *          - `flush()` — force an immediate flush of the current queue.
+ *          - `getSessionId()` — current session id from the tracking configuration/context.
+ *          - `getUserId()` — current user id from the tracking configuration/context.
  */
 export function useTracking(config: TrackingConfig = {}): TrackingHookReturn {
   const queueRef = useRef<QueuedEvent[]>([]);
   const flushTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const retryTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const isProcessingRef = useRef(false);
 
   const finalConfig: Required<TrackingConfig> = useMemo(() => {
@@ -94,7 +94,13 @@ export function useTracking(config: TrackingConfig = {}): TrackingHookReturn {
           finalConfig.retry.delayMs *
           Math.pow(finalConfig.retry.backoffMultiplier, failedEvents[0].retryCount - 1);
 
-        setTimeout(() => {
+        // Clear any existing retry timeout
+        if (retryTimeoutRef.current) {
+          clearTimeout(retryTimeoutRef.current);
+        }
+
+        retryTimeoutRef.current = setTimeout(() => {
+          retryTimeoutRef.current = null;
           queueRef.current.unshift(...failedEvents);
           processQueue();
         }, delay);
@@ -215,6 +221,11 @@ export function useTracking(config: TrackingConfig = {}): TrackingHookReturn {
     return () => {
       if (flushTimeoutRef.current) {
         clearTimeout(flushTimeoutRef.current);
+        flushTimeoutRef.current = null;
+      }
+      if (retryTimeoutRef.current) {
+        clearTimeout(retryTimeoutRef.current);
+        retryTimeoutRef.current = null;
       }
       // Flush remaining events
       if (queueRef.current.length > 0) {

@@ -1,18 +1,51 @@
+import { auth } from "auth";
+import EnsureAuth from "components/auth/ensure-auth";
 import { ThemeProvider } from "components/theme-provider";
 import { TrackingProvider } from "components/tracking";
+import { PageViewTracker } from "components/tracking/page-view-tracker";
 import { FloatingBugReport } from "components/ui/floating-bug-report";
 import { Toaster } from "components/ui/sonner";
 import type { Metadata, Viewport } from "next";
 import { SessionProvider } from "next-auth/react";
+import { Poppins } from "next/font/google";
 import "./globals.css";
 
+const poppins = Poppins({
+  weight: ["400", "500", "600", "700"],
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-poppins",
+});
+
 export const metadata: Metadata = {
-  title: "Boost - By Entrepreneurs, for Entrepreneurs",
+  metadataBase: new URL("https://getboost.tech"),
+  title: {
+    default: "Boost – By Entrepreneurs, for Entrepreneurs",
+    template: "%s | Boost",
+  },
   description:
     "Boost is an AI-powered matchmaking platform for entrepreneurial support organizations. It helps organizations engage more founders, reduce friction, and create better outcomes — all powered by AI.",
-  keywords:
-    "boost, entrepreneur, startup, ecosystem, ai, matchmaking, journey, support, organization, platform, funding, impact, data, insights, scale, partnerships",
+  keywords: [
+    "boost",
+    "entrepreneur",
+    "startup",
+    "ecosystem",
+    "ai",
+    "matchmaking",
+    "journey",
+    "support",
+    "organization",
+    "platform",
+    "funding",
+    "impact",
+    "data",
+    "insights",
+    "scale",
+    "partnerships",
+  ],
   authors: [{ name: "Alex Glick" }],
+  creator: "Boost",
+  publisher: "Boost",
   openGraph: {
     title: "Boost - By Entrepreneurs, for Entrepreneurs",
     description:
@@ -22,6 +55,15 @@ export const metadata: Metadata = {
     locale: "en_US",
     type: "website",
   },
+  icons: {
+    icon: "/favicon.ico",
+    apple: "/apple-touch-icon.png",
+  },
+  formatDetection: {
+    telephone: false,
+    email: false,
+    address: false,
+  },
   twitter: {
     card: "summary_large_image",
     title: "Boost - By Entrepreneurs, for Entrepreneurs",
@@ -29,7 +71,10 @@ export const metadata: Metadata = {
       "Boost is an AI-powered matchmaking platform for entrepreneurial support organizations. It helps organizations engage more founders, reduce friction, and create better outcomes — all powered by AI.",
     images: ["https://getboost.tech/favicon.ico"],
   },
-  robots: "index, follow",
+  alternates: {
+    canonical: "https://getboost.tech/",
+  },
+  robots: process.env.NEXT_PUBLIC_APP_ENV === "prod" ? "index, follow" : "noindex, nofollow",
 };
 
 export const viewport: Viewport = {
@@ -38,18 +83,19 @@ export const viewport: Viewport = {
 };
 
 /**
- * Renders the application's HTML root and supplies global contexts and chrome.
+ * Render the application's HTML root with global providers and UI chrome.
  *
- * The returned layout includes standard head assets (favicons, manifest, font preconnects), an antialiased body, and mounts the app `children` inside session, tracking, and theme providers along with global UI components.
+ * The layout fetches the current session and mounts the app `children` inside session, authentication, tracking, and theme providers, and includes global UI components (floating bug report and toaster) plus standard head assets (favicons, manifest).
  *
  * @param children - App content to render inside the global providers
- * @returns The HTML root element containing the app wrapped with session, tracking, and theme providers
+ * @returns The root HTML element containing the app and global chrome
  */
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const session = await auth();
   return (
     <html lang="en">
       <head>
@@ -59,16 +105,15 @@ export default function RootLayout({
         <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
         <meta name="apple-mobile-web-app-title" content="Boost" />
         <link rel="manifest" href="/site.webmanifest" />
-
-        {/* PRELOAD FONTS USED BY BUILT-IN THEMES */}
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
       </head>
-      <body className={`antialiased`}>
-        <SessionProvider refetchOnWindowFocus={true}>
-          <TrackingProvider>
-            <ThemeProvider>{children}</ThemeProvider>
-          </TrackingProvider>
+      <body className={`${poppins.variable} antialiased`}>
+        <SessionProvider refetchOnWindowFocus={true} session={session}>
+          <EnsureAuth>
+            <TrackingProvider>
+              <PageViewTracker />
+              <ThemeProvider>{children}</ThemeProvider>
+            </TrackingProvider>
+          </EnsureAuth>
         </SessionProvider>
         <FloatingBugReport />
         <Toaster closeButton />

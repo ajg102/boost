@@ -1,21 +1,20 @@
 import { SQSClient, SendMessageBatchCommand } from "@aws-sdk/client-sqs";
+import { appEnvSchema } from "@boost/config/web";
 import { auth } from "auth";
 import { NextRequest, NextResponse } from "next/server";
 
-const isLocal = process.env.USE_LOCALSTACK === "1";
+const isLocal = appEnvSchema.APP_ENV === "local";
 
 const sqs = new SQSClient({
-  region: process.env.AWS_REGION || "us-east-1",
-  endpoint: isLocal ? "http://localhost:4566" : undefined,
+  region: appEnvSchema.AWS_REGION,
+  endpoint: isLocal ? appEnvSchema.AWS_ENDPOINT_URL : undefined,
   credentials: isLocal ? { accessKeyId: "test", secretAccessKey: "test" } : undefined,
 });
 
 /**
- * Enqueues one or more event objects to an AWS SQS queue.
+ * Enqueues one or more event objects to the configured SQS queue, batching messages up to 10 entries.
  *
- * Normalizes the JSON request body (single event or array) into batches of up to 10 SQS entries and sends them with session and user metadata.
- *
- * @returns A JSON object: `{ ok: true, enqueued }` where `enqueued` is the number of messages successfully sent; or `{ ok: false, error }` on failure.
+ * @returns `{ ok: true, enqueued }` where `enqueued` is the number of messages successfully sent; or `{ ok: false, error }` on failure.
  */
 export async function POST(req: NextRequest) {
   try {
@@ -26,7 +25,7 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const items = Array.isArray(body) ? body : [body];
 
-    if (!process.env.EVENTS_QUEUE_URL) {
+    if (!appEnvSchema.EVENTS_QUEUE_URL) {
       return NextResponse.json({ ok: false, error: "Missing EVENTS_QUEUE_URL" }, { status: 500 });
     }
     if (items.length === 0) {
@@ -55,11 +54,15 @@ export async function POST(req: NextRequest) {
       batches.push({ Entries: slice.map((e: any, j: number) => toEntry(e, i + j)) });
     }
 
+    if (isLocal) {
+      return NextResponse.json({ ok: true, enqueued: items.length });
+    }
+
     let enqueued = 0;
     for (const b of batches) {
       const res = await sqs.send(
         new SendMessageBatchCommand({
-          QueueUrl: process.env.EVENTS_QUEUE_URL!,
+          QueueUrl: appEnvSchema.EVENTS_QUEUE_URL,
           Entries: b.Entries,
         })
       );

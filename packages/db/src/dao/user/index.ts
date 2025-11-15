@@ -38,6 +38,22 @@ export class UserDao implements IUserDao {
   }
 
   /**
+   * Retrieves multiple users by their unique identifiers.
+   * Returns empty array if IDs array is empty.
+   *
+   * @param ids - Array of unique identifiers for the users
+   * @param trx - Optional database transaction
+   * @returns Array of users found (may be fewer than requested if some IDs don't exist)
+   */
+  async getByIds(ids: string[], trx?: Knex.Transaction): Promise<User[]> {
+    if (ids.length === 0) {
+      return [];
+    }
+    const db = this.db(trx);
+    return db<User>("user").whereIn("id", ids);
+  }
+
+  /**
    * Creates a new user in the database.
    *
    * @param userData - Partial user data to create

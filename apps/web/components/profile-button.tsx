@@ -23,14 +23,20 @@ function clearAnonymousCookie() {
 }
 
 /**
- * Render a profile action control that shows a Sign In link for anonymous or unauthenticated users, or an avatar dropdown for authenticated users.
+ * Display a profile control that either links to sign-in for anonymous/unauthenticated users or shows an avatar dropdown for authenticated users.
  *
- * The avatar dropdown shows the user's email (or "No email"), a "My Account" link, and a "Sign out" action that clears the anonymous cookie and signs the user out.
+ * The dropdown displays the user's email (or "No email"), a "My Account" link, and a "Sign out" action that clears the anonymous session cookie and signs the user out.
  *
- * @returns A React element: a Sign In button when there is no session or the user is anonymous; otherwise an avatar button that opens the account dropdown described above.
+ * @returns A Sign In button when there is no session or the user is anonymous; otherwise an avatar button that opens the account dropdown described above.
  */
 function ProfileButton() {
   const { data: session } = useSession();
+  const handleSignOut = async () => {
+    clearAnonymousCookie();
+    await signOut({ redirect: false });
+    window.location.reload();
+  };
+
   if (!session || session.user.isAnonymous)
     return (
       <Button asChild variant="outline" size="sm">
@@ -73,13 +79,7 @@ function ProfileButton() {
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem
-          onClick={() => {
-            clearAnonymousCookie();
-            signOut({ redirectTo: "/" });
-          }}
-          className="text-red-600 cursor-pointer"
-        >
+        <DropdownMenuItem onClick={handleSignOut} className="text-red-600 cursor-pointer">
           <LogOut className="mr-2 h-4 w-4" />
           <span>Sign out</span>
         </DropdownMenuItem>

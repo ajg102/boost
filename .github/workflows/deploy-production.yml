@@ -20,6 +20,7 @@ jobs:
       AWS_REGION: us-east-1
       STACK_ID: AppStack-PROD
       ALERTING_STACK_ID: AlertingStack-PROD
+      STEP_FN_STACK_ID: StepFunctionsStack-PROD
       STAGE: prod
       NEXT_PUBLIC_APEX_DOMAIN: getboost.tech
 
@@ -79,6 +80,7 @@ jobs:
           GOOGLE_FONTS_API_KEY: ${{ secrets.GOOGLE_FONTS_API_KEY }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           AUTH_SECRET: ${{ secrets.AUTH_SECRET }}
+          CONTENTFUL_ACCESS_TOKEN: ${{ secrets.CONTENTFUL_ACCESS_TOKEN }}
         run: >
           pnpm --filter @boost/infra exec -- cdk deploy $STACK_ID
           -a "node dist/bin/infra.js"
@@ -89,6 +91,14 @@ jobs:
           --parameters AuthSecretValuePROD="${{ secrets.AUTH_SECRET }}"
           --parameters ResendApiKeyValuePROD="${{ secrets.RESEND_API_KEY }}"
           --parameters NextServerActionsEncryptionKeyPROD="${{ secrets.NEXT_SERVER_ACTIONS_ENCRYPTION_KEY }}"
+          -c stage=${{ env.STAGE }}
+
+      - name: Deploy StepFunctionsStack (production)
+        run: >
+          pnpm --filter @boost/infra exec -- cdk deploy $STEP_FN_STACK_ID
+          -a "node dist/bin/infra.js"
+          --require-approval never
+          --cloudformation-execution-role-arn arn:aws:iam::643067045673:role/CfnExecRole-prod
           -c stage=${{ env.STAGE }}
 
       - name: Record CloudFormation outputs

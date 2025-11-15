@@ -1,11 +1,9 @@
 "use server";
 
-import { appEnvSchema } from "@boost/config/web";
 import { initDao, knex } from "@boost/db";
 import { FormId, TenantId, UserId } from "@boost/types";
 import { auth } from "auth";
 import { AppError, safeAction } from "models/error";
-import { redirect } from "next/navigation";
 import formatAnswer from "services/forms/format-answer";
 import * as z from "zod";
 
@@ -17,13 +15,13 @@ const schema = z.object({
 });
 
 /**
- * Ensures an active journey session exists for the current user and returns the session and initial answers state.
+ * Ensure an active journey session exists for the current user and return that session with any prefilled answers.
  *
- * @param input.entryFormId - UUID of the entry form to start a journey from
- * @param input.newJourney - When true, forces treating the session as a newly started journey
- * @param input.tenantId - UUID of the tenant that should own the form
- * @param input.tenantSlug - Tenant subdomain used to construct redirect return URLs for unauthenticated users
- * @returns An object with `journey_session` (the active journey session), `answers` (initially empty), and `isNewJourney` (`true` if the session is new), or an `AppError` describing a failure (e.g., form not found or archived)
+ * @param input.entryFormId - UUID of the entry form to start the journey from
+ * @param input.newJourney - When true, treat the session as newly started even if an existing session exists
+ * @param input.tenantId - UUID of the tenant that must own the form
+ * @param input.tenantSlug - Tenant subdomain (informational)
+ * @returns An object with `journey_session` (the active journey session), `answers` (a map of prefilled answers keyed by question), and `isNewJourney` (`true` if the session is newly started). Returns an `AppError` value on failure (e.g., unauthorized, form not found, or bad request).
  */
 export async function startJourney(input: {
   entryFormId: string;
@@ -35,14 +33,8 @@ export async function startJourney(input: {
   return safeAction(
     async () => {
       const { entryFormId, newJourney, tenantId, tenantSlug } = schema.parse(input);
-      if (!session || session.user.isAnonymous) {
-        const baseUrl = appEnvSchema.NEXT_PUBLIC_APEX_DOMAIN;
-        const port = appEnvSchema.APP_ENV === "local" ? ":3000" : "";
-        const protocol = appEnvSchema.APP_ENV === "local" ? "http" : "https";
-        const returnUrl = `${protocol}://${tenantSlug}.${baseUrl}${port}/intake`;
-        const url = new URL(`${protocol}://${baseUrl}${port}/auth/create-account`);
-        url.searchParams.set("returnUrl", returnUrl);
-        redirect(url.toString());
+      if (!session || !session.user.id) {
+        return AppError.unauthorized("Unauthorized");
       }
 
       const db = knex();

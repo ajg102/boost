@@ -345,6 +345,7 @@ function handler(event) {
     };
 
     process.env.NEXT_PUBLIC_APEX_DOMAIN = apexForEnv;
+    process.env.NEXT_PUBLIC_APP_ENV = stage;
 
     const lg = new logs.LogGroup(this, `WebLogs-${stage}`, {
       logGroupName: `/ecs/web-${stage}`,
@@ -355,6 +356,12 @@ function handler(event) {
       logGroup: lg,
       streamPrefix: "web",
     });
+
+    const storeIdByApex: Record<AppProps["stage"], string> = {
+      prod: "01K9XK9599C5QDH0GMY4HV1CEG",
+      stg: "01K9XK9M65F198WR2E52X6BB2X",
+      dev: "01K9XKA1A1EB6SG70TVKQ0FCZ7",
+    };
 
     const nextjs = new NextjsGlobalContainers(this, `Nextjs-${stage}`, {
       healthCheckPath: "/api/health",
@@ -398,7 +405,7 @@ function handler(event) {
                 "automation",
                 "scripts",
               ],
-              envVarNames: ["NEXT_PUBLIC_APEX_DOMAIN"],
+              envVarNames: ["NEXT_PUBLIC_APEX_DOMAIN", "NEXT_PUBLIC_APP_ENV"],
             },
           },
           nextjsVpcProps: { vpc },
@@ -419,6 +426,7 @@ function handler(event) {
               PG_DATABASE: "boost",
               EVENTS_QUEUE_URL: eventsQ.queueUrl,
               NEXT_PUBLIC_APEX_DOMAIN: apexForEnv,
+              NEXT_PUBLIC_APP_ENV: stage,
               ASSETS_BUCKET_NAME: assetsBucket.bucketName,
               RATE_LIMIT_TABLE_NAME: "boost-global-rate-limit",
               DISABLE_ENGAGEMENT_NOTIFICATIONS: "false",
@@ -426,6 +434,10 @@ function handler(event) {
               SNS_ALERT_TOPIC_ARN: Fn.importValue(`AlertTopicArn-${stage}`),
               AUTH_TRUST_HOST: "1",
               AUTH_URL: `https://${apexForEnv}`,
+              CONTENTFUL_SPACE_ID: "gh7cccerlnzb",
+              CONTENTFUL_ACCESS_TOKEN: process.env.CONTENTFUL_ACCESS_TOKEN ?? "",
+              OPENFGA_STORE_ID: storeIdByApex[stage],
+              OPENFGA_API_URL: "https://authz.getboost.tech",
             },
             secrets: {
               PG_PASSWORD: ecs.Secret.fromSsmParameter(params.pgPasswordParam),
@@ -435,6 +447,7 @@ function handler(event) {
               NEXT_SERVER_ACTIONS_ENCRYPTION_KEY: ecs.Secret.fromSsmParameter(
                 params.nextServerActionsEncryptionKeyParam
               ),
+              OPENFGA_AUTH_TOKEN: ecs.Secret.fromSsmParameter(params.jwtSecretParam),
             },
             logDriver: logDriver,
           },
@@ -564,6 +577,12 @@ function handler(event) {
       value: scheduledDataBucket.bucketName,
       exportName: `ScheduledDataBucketName-${stage}`,
       description: "S3 bucket name for storing scheduled task outputs",
+    });
+
+    new CfnOutput(this, `ServiceTaskRoleArn-${stage}`, {
+      value: serviceTaskRole.roleArn,
+      exportName: `ServiceTaskRoleArn-${stage}`,
+      description: "ARN of the ECS service task role",
     });
   }
 }

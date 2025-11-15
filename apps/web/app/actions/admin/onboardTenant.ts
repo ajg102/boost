@@ -2,6 +2,7 @@
 
 import { INTAKE } from "@boost/config";
 import { initDao, knex } from "@boost/db";
+import { obj, OpenFgaDao } from "@boost/openfga";
 import { Form, FormFieldType, Tenant, TenantBrand } from "@boost/types";
 import { AppError, safeAction } from "models/error";
 import type { Err, Ok } from "models/error/types";
@@ -167,6 +168,18 @@ export async function onboardTenant(
       });
 
       if (result instanceof AppError) return result;
+
+      try {
+        const openfga = new OpenFgaDao();
+        await openfga.grant({
+          object: obj("tenant", result.tenant.id),
+          relation: "global",
+          user: "system:root",
+        });
+      } catch (error) {
+        console.error(error);
+        // continue with onboarding, will be reconciled later
+      }
 
       revalidatePath("/admin", "layout");
       redirect(`/admin/${result.tenant.id}/overview`);

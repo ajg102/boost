@@ -1,5 +1,10 @@
 version: "3.9"
 
+networks:
+  openfga:
+    driver: bridge
+    internal: true
+
 services:
   pg:
     image: postgres:16
@@ -8,9 +13,49 @@ services:
       POSTGRES_PASSWORD: app
       POSTGRES_DB: boost
     ports: ["127.0.0.1:5432:5432"]
+    networks:
+      - openfga
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d boost"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
     volumes:
       - "pgdata_app:/var/lib/postgresql/data"
 
+  migrate:
+    depends_on:
+      pg:
+        condition: service_healthy
+    image: openfga/openfga:latest
+    container_name: migrate
+    command: migrate
+    environment:
+      - OPENFGA_DATASTORE_ENGINE=postgres
+      - OPENFGA_DATASTORE_URI=postgres://app:app@pg:5432/authz?sslmode=disable
+    networks:
+      - openfga
+  openfga:
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    image: openfga/openfga:latest
+    container_name: openfga
+    environment:
+      - OPENFGA_DATASTORE_ENGINE=postgres
+      - OPENFGA_DATASTORE_URI=postgres://app:app@pg:5432/authz?sslmode=disable
+      - OPENFGA_LOG_FORMAT=json
+      - OPENFGA_PLAYGROUND_ENABLED=true
+    command: run
+    ports:
+      # Needed for the http server
+      - "8080:8080"
+      # Needed for the grpc server (if used)
+      - "8081:8081"
+      # Needed for the playground (Do not enable in prod!)
+      - "3001:3000"
+    networks:
+      - openfga
 volumes:
   pgdata_app:
   localstack_data:

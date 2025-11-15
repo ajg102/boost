@@ -77,6 +77,7 @@ export async function generateJourney(input: z.infer<typeof schema>) {
         tenantPrefs: prefs,
         programs,
         formAnswers: scrubbedAnswers,
+        journeyId: journeySession.id,
       });
 
       if (output instanceof AppError) {

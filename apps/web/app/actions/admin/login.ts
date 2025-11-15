@@ -1,19 +1,20 @@
 "use server";
 
-import { auth, signIn } from "auth";
+import { auth, signIn, signOut } from "auth";
 import { safeAction } from "models/error";
 
 /**
- * Initiates an admin sign-in using the provided email and password.
+ * Start an admin sign-in flow with the provided admin credentials.
  *
- * @param data - An object containing `email` and `password` credentials for the admin account
- * @returns The result value produced by the action wrapper
+ * @param data - Admin credentials containing `email` and `password` used to authenticate the admin provider
+ * @returns The value returned by the action wrapper
  */
 export async function loginAdmin(data: { email: string; password: string }) {
   const session = await auth();
   return safeAction(
     async () => {
       // zod validation handled by next-auth
+      await signOut({ redirect: false });
       await signIn("admin", { ...data, redirectTo: "/admin" });
     },
     {

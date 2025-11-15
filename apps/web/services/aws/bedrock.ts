@@ -1,6 +1,10 @@
 import { BedrockRuntimeClient, InvokeModelCommand } from "@aws-sdk/client-bedrock-runtime";
+import { PutObjectCommand } from "@aws-sdk/client-s3";
+import { StartExecutionCommand } from "@aws-sdk/client-sfn";
 import { fromIni } from "@aws-sdk/credential-provider-ini";
 import { RETRY_MODES } from "@smithy/util-retry";
+import { getS3Client } from "./s3";
+import { getSfnClient } from "./sfn";
 
 type BedrockModel =
   | "us.anthropic.claude-3-5-sonnet-20241022-v2:0"
@@ -79,5 +83,66 @@ export class BedrockRouter {
       );
     }
     return parsed;
+  }
+
+  async asyncScore({
+    system,
+    messages,
+    task = "planner",
+    temperature = 0.15,
+    maxTokens = 8000,
+    journeyId,
+  }: {
+    system: string;
+    messages: AnthropicMessage[];
+    task?: keyof BedrockRouter["models"];
+    temperature?: number;
+    maxTokens?: number;
+    journeyId: string;
+  }) {
+    const bucketName = process.env.ASSETS_BUCKET_NAME;
+    if (!bucketName) {
+      throw new Error("ASSETS_BUCKET_NAME environment variable is required but not set");
+    }
+
+    const modelId = this.models[task];
+    const payload = {
+      anthropic_version: "bedrock-2023-05-31",
+      system, // string
+      messages, // array of {role, content:[{type:"text",text}]}
+      temperature, // number
+      max_tokens: maxTokens, // number (not "max_output_tokens")
+      // NOTE: DO NOT include response_format here; Bedrock rejects it
+    };
+    const s3Client = getS3Client();
+    const command = new PutObjectCommand({
+      Bucket: bucketName,
+      Key: `journeys/${journeyId}/input-score.json`,
+      Body: JSON.stringify(payload),
+      ContentType: "application/json",
+    });
+    await s3Client.send(command);
+
+    const sfnClient = getSfnClient();
+    const executionName = `${journeyId}-${Date.now()}`;
+    const region = process.env.AWS_REGION || "us-east-1";
+    const accountId = process.env.AWS_ACCOUNT_ID || "643067045673";
+    const stage = process.env.STAGE || "dev";
+    await sfnClient.send(
+      new StartExecutionCommand({
+        stateMachineArn: `arn:aws:states:${region}:${accountId}:stateMachine:boost-bedrock-invoke-sfn-${stage}`,
+        name: executionName,
+        input: JSON.stringify({
+          journeyId,
+          modelId,
+          contentType: "application/json",
+          accept: "application/json",
+          s3InputUri: `s3://${bucketName}/journeys/${journeyId}/input-score.json`,
+          s3OutputUri: `s3://${bucketName}/journeys/${journeyId}/output-score.json`,
+        }),
+      })
+    );
+
+    return { success: true };
   }
 }
