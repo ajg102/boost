@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@plugin "@tailwindcss/typography";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -305,4 +306,9 @@ body {
 .dark .state-selection-card {
   background: rgba(0, 0, 0, 0.9);
   border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* Preserve newlines in blog content */
+.blog-content {
+  white-space: pre-line;
 }
