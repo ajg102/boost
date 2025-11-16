@@ -1,13 +1,12 @@
 "use client";
 
-import { useState } from "react";
-import { Badge } from "components/ui/badge";
+import { SubmissionSheet } from "components/tenant/dashboard/submission-sheet";
 import { Card, CardContent } from "components/ui/card";
 import { Tooltip, TooltipContent, TooltipTrigger } from "components/ui/tooltip";
 import { formatDistanceToNow } from "date-fns";
-import { AlertTriangle } from "lucide-react";
 import { cn } from "lib/utils";
-import { SubmissionSheet } from "components/tenant/dashboard/submission-sheet";
+import { AlertTriangle } from "lucide-react";
+import { useState } from "react";
 
 interface FormSubmissionWithDetails {
   form_submission_id: string;
@@ -39,11 +38,7 @@ interface BoardCardsProps {
  * @param tenantId - The tenant ID
  * @param staleSubmissionIds - Set of submission IDs that are stale (no status update in 2+ weeks)
  */
-export function BoardCards({
-  submissions,
-  tenantId,
-  staleSubmissionIds,
-}: BoardCardsProps) {
+export function BoardCards({ submissions, tenantId, staleSubmissionIds }: BoardCardsProps) {
   const [selectedSubmissionId, setSelectedSubmissionId] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
 
@@ -52,17 +47,27 @@ export function BoardCards({
     setSheetOpen(true);
   };
 
+  const handleSheetOpenChange = (open: boolean) => {
+    setSheetOpen(open);
+    if (!open) {
+      // Clear selected submission ID when sheet closes
+      setSelectedSubmissionId(null);
+    }
+  };
+
   return (
     <>
       {submissions.map((submission, index) => (
-        <div
+        <button
           key={submission.form_submission_id}
+          type="button"
           onClick={() => handleCardClick(submission.form_submission_id)}
           className={cn(
-            "block cursor-pointer",
+            "w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-lg",
             index === 0 && "mt-4",
             index === submissions.length - 1 && "mb-4"
           )}
+          aria-label={`View submission details for ${submission.form_title || "Untitled Form"}`}
         >
           <Card className="hover:shadow-md transition-shadow">
             <CardContent className="p-3">
@@ -79,7 +84,7 @@ export function BoardCards({
                   {staleSubmissionIds.has(submission.form_submission_id) && (
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <div className="shrink-0">
+                        <div className="shrink-0 pointer-events-none">
                           <AlertTriangle className="h-4 w-4 text-amber-500" />
                         </div>
                       </TooltipTrigger>
@@ -102,15 +107,14 @@ export function BoardCards({
               </div>
             </CardContent>
           </Card>
-        </div>
+        </button>
       ))}
       <SubmissionSheet
         submissionId={selectedSubmissionId}
         tenantId={tenantId}
         open={sheetOpen}
-        onOpenChange={setSheetOpen}
+        onOpenChange={handleSheetOpenChange}
       />
     </>
   );
 }
-

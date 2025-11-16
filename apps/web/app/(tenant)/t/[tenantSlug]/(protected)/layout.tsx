@@ -47,10 +47,10 @@ async function TenantProtectedLayout({
     return unauthorized();
   }
   return (
-    <div className="px-6 pt-4 ">
+    <div className="flex flex-col px-6 pt-4 h-[calc(100vh-4rem)]">
       <Card className="p-0 overflow-hidden flex-1">
         <TenantSidebarProvider>
-          <div className="flex h-[calc(100vh-8rem)]">
+          <div className="flex h-full">
             <TenantSidebar />
             <TenantSidebarContent>{children}</TenantSidebarContent>
           </div>

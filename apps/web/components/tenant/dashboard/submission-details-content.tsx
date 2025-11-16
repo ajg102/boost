@@ -148,7 +148,7 @@ export function SubmissionDetailsContent({ data, submissionId }: SubmissionDetai
               } else if (typeof value === "object" && value !== null) {
                 displayValue = JSON.stringify(value, null, 2);
               } else {
-                displayValue = String(value || "N/A");
+                displayValue = value === null || value === undefined ? "N/A" : String(value);
               }
 
               return (

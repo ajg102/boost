@@ -73,16 +73,15 @@ export function TenantSidebar({ className }: TenantSidebarProps) {
       title: "Dashboard",
       url: `/dashboard`,
       icon: LayoutDashboard,
-      isActive: mounted
-        ? pathname === `/dashboard` ||
-          (pathname.startsWith(`/dashboard/submission`) && !pathname.startsWith(`/dashboard/board`))
-        : false,
+      isActive:
+        (mounted && pathname === `/dashboard`) ||
+        (pathname.startsWith(`/dashboard/submission`) && !pathname.startsWith(`/dashboard/board`)),
     },
     {
       title: "Board",
       url: `/dashboard/board`,
       icon: Columns3,
-      isActive: mounted ? pathname === `/dashboard/board` : false,
+      isActive: mounted && pathname === `/dashboard/board`,
     },
   ];
 

@@ -13,6 +13,7 @@ import {
   knex,
   ProgramVersion,
 } from "@boost/db";
+import { obj, OpenFgaDao, user } from "@boost/openfga";
 import { auth } from "auth";
 import { AppError, safeAction } from "models/error";
 import { getS3Client } from "services/aws/s3";
@@ -57,6 +58,21 @@ export async function getSubmissionDetails(input: z.infer<typeof schema>) {
 
       const db = knex();
       const dao = initDao(db);
+
+      const tenant = await dao.tenant.getTenantById(tenantId);
+      if (!tenant) {
+        return AppError.notFound("Tenant not found");
+      }
+
+      const openfga = new OpenFgaDao();
+      const allowed = await openfga.check({
+        user: user(session.user.id),
+        relation: "viewer",
+        object: obj("tenant", tenant.id),
+      });
+      if (!allowed) {
+        return AppError.unauthorized("Unauthorized");
+      }
 
       // Try to find as journey_session first (for backward compatibility)
       let journeySessionResult = await db<JourneySession>("journey_session")

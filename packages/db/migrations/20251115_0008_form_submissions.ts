@@ -14,6 +14,7 @@ const DEFAULT_FORM_SUBMISSION_STATUSES = [
     sort_order: 100,
     is_active: true,
     is_terminal: false,
+    base_color: "gray",
   },
   {
     status: "in_review",
@@ -22,6 +23,7 @@ const DEFAULT_FORM_SUBMISSION_STATUSES = [
     sort_order: 200,
     is_active: true,
     is_terminal: false,
+    base_color: "yellow",
   },
   {
     status: "approved",
@@ -30,6 +32,7 @@ const DEFAULT_FORM_SUBMISSION_STATUSES = [
     sort_order: 300,
     is_active: true,
     is_terminal: true,
+    base_color: "green",
   },
   {
     status: "rejected",
@@ -38,6 +41,7 @@ const DEFAULT_FORM_SUBMISSION_STATUSES = [
     sort_order: 400,
     is_active: true,
     is_terminal: true,
+    base_color: "red",
   },
 ];
 
@@ -161,18 +165,30 @@ export async function up(knex: Knex) {
   `);
 
   const allTenantIds = await knex("tenant").select("id");
-  for (const tenantId of allTenantIds) {
-    for (const status of DEFAULT_FORM_SUBMISSION_STATUSES) {
-      await knex("tenant_form_submission_status").insert({
-        tenant_id: tenantId.id,
-        ...status,
-      });
-    }
-    await knex("tenant_settings").insert({
+
+  // Collect all tenant_form_submission_status rows for batch insert
+  const tenantFormSubmissionStatusRows = allTenantIds.flatMap((tenantId) =>
+    DEFAULT_FORM_SUBMISSION_STATUSES.map((status) => ({
       tenant_id: tenantId.id,
-      key: "submission.default_status",
-      value: { value: "pending" },
-    });
+      ...status,
+    }))
+  );
+
+  // Batch insert tenant_form_submission_status rows
+  if (tenantFormSubmissionStatusRows.length > 0) {
+    await knex("tenant_form_submission_status").insert(tenantFormSubmissionStatusRows);
+  }
+
+  // Collect all tenant_settings rows for batch insert
+  const tenantSettingsRows = allTenantIds.map((tenantId) => ({
+    tenant_id: tenantId.id,
+    key: "submission.default_status",
+    value: { value: "pending" },
+  }));
+
+  // Batch insert tenant_settings rows
+  if (tenantSettingsRows.length > 0) {
+    await knex("tenant_settings").insert(tenantSettingsRows);
   }
 
   const submittedJourneys = await knex("journey_session")
@@ -186,31 +202,42 @@ export async function up(knex: Knex) {
     .join("form", "form.id", "=", "journey_session.entry_form_id")
     .join("tenant", "tenant.id", "=", "form.tenant_id");
 
-  for (const journey of submittedJourneys) {
-    await knex("form_submission").insert({
-      tenant_id: journey.tenant_id,
-      form_id: journey.form_id,
-      user_id: journey.user_id,
-      created_at: journey.created_at,
-    });
+  // Collect all form_submission rows for batch insert
+  const formSubmissionRows = submittedJourneys.map((journey) => ({
+    tenant_id: journey.tenant_id,
+    form_id: journey.form_id,
+    user_id: journey.user_id,
+    created_at: journey.created_at,
+  }));
+
+  // Batch insert form_submissions and get inserted rows with IDs
+  let insertedFormSubmissions: Array<{
+    id: string;
+    tenant_id: string;
+    form_id: string;
+    user_id: string;
+    created_at: Date;
+  }> = [];
+
+  if (formSubmissionRows.length > 0) {
+    insertedFormSubmissions = await knex("form_submission")
+      .insert(formSubmissionRows)
+      .returning(["id", "tenant_id", "form_id", "user_id", "created_at"]);
   }
 
-  const formSubmissions = await knex("form_submission").select(
-    "id",
-    "tenant_id",
-    "form_id",
-    "user_id",
-    "created_at"
-  );
-  for (const formSubmission of formSubmissions) {
-    await knex("form_submission_status").insert({
-      form_submission_id: formSubmission.id,
-      status: "pending",
-      performed_by_user_id: SYSTEM_USER.id,
-      performed_at: formSubmission.created_at,
-      valid_from: formSubmission.created_at,
-      valid_to: null,
-    });
+  // Collect all form_submission_status rows for batch insert
+  const formSubmissionStatusRows = insertedFormSubmissions.map((formSubmission) => ({
+    form_submission_id: formSubmission.id,
+    status: "pending",
+    performed_by_user_id: SYSTEM_USER.id,
+    performed_at: formSubmission.created_at,
+    valid_from: formSubmission.created_at,
+    valid_to: null,
+  }));
+
+  // Batch insert form_submission_status rows
+  if (formSubmissionStatusRows.length > 0) {
+    await knex("form_submission_status").insert(formSubmissionStatusRows);
   }
 }
 

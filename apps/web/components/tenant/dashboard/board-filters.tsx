@@ -1,18 +1,13 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Button } from "components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "components/ui/dialog";
-import { Input } from "components/ui/input";
 import { Badge } from "components/ui/badge";
-import { Filter, X } from "lucide-react";
-import { format, subDays, startOfMonth, startOfToday } from "date-fns";
+import { Button } from "components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "components/ui/dialog";
+import { Input } from "components/ui/input";
+import { format, startOfMonth, startOfToday, subDays } from "date-fns";
+import { X } from "lucide-react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 interface BoardFiltersProps {
   open: boolean;
@@ -48,19 +43,19 @@ const QUICK_FILTERS: QuickFilter[] = [
  */
 export function useActiveFiltersCount() {
   const searchParams = useSearchParams();
-  
+
   return useMemo(() => {
     const fromDate = searchParams.get("from") || "";
     const toDate = searchParams.get("to") || "";
     const userSearch = searchParams.get("search") || "";
     const submissionIds = searchParams.get("submissionIds") || "";
-    
+
     let count = 0;
     if (fromDate) count++;
     if (toDate) count++;
     if (userSearch) count++;
     if (submissionIds) count++;
-    
+
     return count;
   }, [searchParams]);
 }
@@ -77,6 +72,7 @@ export function useActiveFiltersCount() {
  */
 export function BoardFilters({ open, onOpenChange }: BoardFiltersProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
 
   // Get current applied filter values from URL
@@ -102,20 +98,20 @@ export function BoardFilters({ open, onOpenChange }: BoardFiltersProps) {
   // Apply filters to URL
   const applyFilters = useCallback(() => {
     const params = new URLSearchParams(searchParams);
-    
+
     // Update params with current local state
     if (fromDate) {
       params.set("from", fromDate);
     } else {
       params.delete("from");
     }
-    
+
     if (toDate) {
       params.set("to", toDate);
     } else {
       params.delete("to");
     }
-    
+
     if (searchInput.trim()) {
       params.set("search", searchInput.trim());
     } else {
@@ -123,9 +119,9 @@ export function BoardFilters({ open, onOpenChange }: BoardFiltersProps) {
     }
 
     const queryString = params.toString();
-    router.push(queryString ? `?${queryString}` : window.location.pathname);
+    router.replace(queryString ? `?${queryString}` : pathname);
     onOpenChange(false);
-  }, [router, searchParams, fromDate, toDate, searchInput, onOpenChange]);
+  }, [router, pathname, searchParams, fromDate, toDate, searchInput, onOpenChange]);
 
   // Reset filters to empty and apply immediately
   const handleClearFilters = useCallback(() => {
@@ -135,9 +131,9 @@ export function BoardFilters({ open, onOpenChange }: BoardFiltersProps) {
     const params = new URLSearchParams(searchParams);
     params.delete("submissionIds");
     const queryString = params.toString();
-    router.push(queryString ? `?${queryString}` : window.location.pathname);
+    router.replace(queryString ? `?${queryString}` : pathname);
     onOpenChange(false);
-  }, [router, searchParams, onOpenChange]);
+  }, [router, pathname, searchParams, onOpenChange]);
 
   // Close without applying changes
   const handleClose = useCallback(() => {
@@ -149,33 +145,28 @@ export function BoardFilters({ open, onOpenChange }: BoardFiltersProps) {
   }, [appliedFromDate, appliedToDate, appliedSearch, onOpenChange]);
 
   // Handle quick filter selection (updates local state only)
-  const handleQuickFilter = useCallback(
-    (filter: QuickFilter) => {
-      setFromDate(format(filter.from, "yyyy-MM-dd"));
-      setToDate(format(filter.to, "yyyy-MM-dd"));
-    },
-    []
-  );
+  const handleQuickFilter = useCallback((filter: QuickFilter) => {
+    setFromDate(format(filter.from, "yyyy-MM-dd"));
+    setToDate(format(filter.to, "yyyy-MM-dd"));
+  }, []);
 
   const hasLocalChanges =
-    fromDate !== appliedFromDate ||
-    toDate !== appliedToDate ||
-    searchInput !== appliedSearch;
+    fromDate !== appliedFromDate || toDate !== appliedToDate || searchInput !== appliedSearch;
 
   const hasActiveFilters =
-    fromDate !== "" ||
-    toDate !== "" ||
-    searchInput.trim() !== "" ||
-    appliedSubmissionIds !== "";
+    fromDate !== "" || toDate !== "" || searchInput.trim() !== "" || appliedSubmissionIds !== "";
 
   return (
-    <Dialog open={open} onOpenChange={(newOpen) => {
-      if (!newOpen) {
-        handleClose();
-      } else {
-        onOpenChange(newOpen);
-      }
-    }}>
+    <Dialog
+      open={open}
+      onOpenChange={(newOpen) => {
+        if (!newOpen) {
+          handleClose();
+        } else {
+          onOpenChange(newOpen);
+        }
+      }}
+    >
       <DialogContent className="sm:max-w-[600px]">
         <DialogHeader>
           <DialogTitle>Filters</DialogTitle>
@@ -189,7 +180,7 @@ export function BoardFilters({ open, onOpenChange }: BoardFiltersProps) {
                 const isActive =
                   fromDate === format(filter.from, "yyyy-MM-dd") &&
                   toDate === format(filter.to, "yyyy-MM-dd");
-                
+
                 return (
                   <Button
                     key={filter.label}
@@ -250,7 +241,8 @@ export function BoardFilters({ open, onOpenChange }: BoardFiltersProps) {
                 <span className="text-sm font-medium">Submission Filter</span>
                 <div className="flex items-center gap-2 p-2 bg-muted rounded-md">
                   <Badge variant="secondary" className="text-xs">
-                    {appliedSubmissionIds.split(",").length} submission{appliedSubmissionIds.split(",").length !== 1 ? "s" : ""} selected
+                    {appliedSubmissionIds.split(",").length} submission
+                    {appliedSubmissionIds.split(",").length !== 1 ? "s" : ""} selected
                   </Badge>
                   <span className="text-xs text-muted-foreground">
                     Filtered by specific submission IDs
@@ -273,18 +265,10 @@ export function BoardFilters({ open, onOpenChange }: BoardFiltersProps) {
               Clear all
             </Button>
             <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                onClick={handleClose}
-                type="button"
-              >
+              <Button variant="outline" onClick={handleClose} type="button">
                 Close
               </Button>
-              <Button
-                onClick={applyFilters}
-                type="button"
-                disabled={!hasLocalChanges}
-              >
+              <Button onClick={applyFilters} type="button" disabled={!hasLocalChanges}>
                 Apply Filters
               </Button>
             </div>
@@ -294,4 +278,3 @@ export function BoardFilters({ open, onOpenChange }: BoardFiltersProps) {
     </Dialog>
   );
 }
-

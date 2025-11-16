@@ -41,11 +41,7 @@ export function StickyHeader({
   const router = useRouter();
 
   const handleBack = () => {
-    if (typeof backButton === "string") {
-      router.push(backButton);
-    } else {
-      router.back();
-    }
+    router.back();
   };
 
   return (
@@ -58,25 +54,31 @@ export function StickyHeader({
     >
       <div className="flex items-center gap-4 px-4 py-3">
         {backButton && (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={handleBack}
-            className="shrink-0"
-            asChild={typeof backButton === "string" ? false : undefined}
-          >
+          <>
             {typeof backButton === "string" ? (
-              <Link href={backButton} className="flex items-center gap-1">
-                <ChevronLeft className="h-4 w-4" />
-                <span>{backLabel}</span>
-              </Link>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="shrink-0"
+                asChild
+              >
+                <Link href={backButton} className="flex items-center gap-1">
+                  <ChevronLeft className="h-4 w-4" />
+                  <span>{backLabel}</span>
+                </Link>
+              </Button>
             ) : (
-              <>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleBack}
+                className="shrink-0"
+              >
                 <ChevronLeft className="h-4 w-4" />
                 <span>{backLabel}</span>
-              </>
+              </Button>
             )}
-          </Button>
+          </>
         )}
         <div className="flex-1 min-w-0">{children}</div>
       </div>
