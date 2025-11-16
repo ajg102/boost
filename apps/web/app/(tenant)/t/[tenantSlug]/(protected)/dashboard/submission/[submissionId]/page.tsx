@@ -1,8 +1,6 @@
 import { initDao, knex } from "@boost/db";
 import { getSubmissionDetails } from "app/actions/submissions/getSubmissionDetails";
-import { SubmissionDetailsContent } from "components/tenant/dashboard/submission-details-content";
-import { StickyHeader, StickyHeaderTitle } from "components/tenant/sticky-header";
-import { ScrollToTop } from "components/ui/scroll-to-top";
+import { SubmissionPageWrapper } from "components/tenant/dashboard/submission-page-wrapper";
 import { isErr } from "models/error/utils";
 import { notFound } from "next/navigation";
 
@@ -44,22 +42,5 @@ export default async function SubmissionPage({ params }: SubmissionPageProps) {
 
   const data = result.data;
 
-  return (
-    <div>
-      <StickyHeader backButton={true}>
-        <StickyHeaderTitle>
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight">Submission Details</h1>
-            <p className="text-sm text-muted-foreground">
-              View complete details for this submission
-            </p>
-          </div>
-        </StickyHeaderTitle>
-      </StickyHeader>
-      <div className="px-4 py-8">
-        <SubmissionDetailsContent data={data} submissionId={submissionId} />
-      </div>
-      <ScrollToTop position="top-right" />
-    </div>
-  );
+  return <SubmissionPageWrapper data={data} submissionId={submissionId} tenantId={tenant.id} />;
 }

@@ -67,7 +67,7 @@ export function BoardCards({ submissions, tenantId, staleSubmissionIds }: BoardC
             index === 0 && "mt-4",
             index === submissions.length - 1 && "mb-4"
           )}
-          aria-label={`View submission details for ${submission.form_title || "Untitled Form"}`}
+          aria-label={`View submission details for ${submission.user_name || submission.user_id}`}
         >
           <Card className="hover:shadow-md transition-shadow">
             <CardContent className="p-3">
@@ -75,11 +75,9 @@ export function BoardCards({ submissions, tenantId, staleSubmissionIds }: BoardC
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex-1 min-w-0">
                     <p className="font-medium text-sm line-clamp-2">
-                      {submission.form_title || "Untitled Form"}
+                      {submission.user_name || "Anonymous User"}
                     </p>
-                    {submission.user_name && (
-                      <p className="text-xs text-muted-foreground mt-1">{submission.user_name}</p>
-                    )}
+                    <p className="text-xs text-muted-foreground mt-1">{submission.user_email}</p>
                   </div>
                   {staleSubmissionIds.has(submission.form_submission_id) && (
                     <Tooltip>
@@ -94,15 +92,23 @@ export function BoardCards({ submissions, tenantId, staleSubmissionIds }: BoardC
                     </Tooltip>
                   )}
                 </div>
-                <div className="flex items-center justify-between text-xs text-muted-foreground">
-                  <span>
-                    {formatDistanceToNow(new Date(submission.created_at), {
-                      addSuffix: true,
-                    })}
-                  </span>
-                  {submission.user_email && (
-                    <span className="truncate max-w-[120px]">{submission.user_email}</span>
-                  )}
+                <div className="flex flex-col gap-1 text-xs text-muted-foreground">
+                  <div className="flex items-center justify-between">
+                    <span>Last Updated:</span>
+                    <span>
+                      {formatDistanceToNow(new Date(submission.form_submission_status_valid_from), {
+                        addSuffix: true,
+                      })}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span>Created:</span>
+                    <span>
+                      {formatDistanceToNow(new Date(submission.created_at), {
+                        addSuffix: true,
+                      })}
+                    </span>
+                  </div>
                 </div>
               </div>
             </CardContent>

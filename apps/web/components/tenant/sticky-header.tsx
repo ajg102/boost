@@ -2,10 +2,12 @@
 
 import { Button } from "components/ui/button";
 import { cn } from "lib/utils";
-import { ChevronLeft } from "lucide-react";
+import throttle from "lodash.throttle";
+import { ArrowUp, ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as React from "react";
+import { useEffect, useState } from "react";
 
 interface StickyHeaderProps {
   children: React.ReactNode;
@@ -19,6 +21,21 @@ interface StickyHeaderProps {
    * Custom back button label. Defaults to "Back".
    */
   backLabel?: string;
+  /**
+   * Show a scroll-to-top button on the right side of the header.
+   * The button appears after scrolling past the threshold.
+   * @default false
+   */
+  showScrollToTop?: boolean;
+  /**
+   * Scroll threshold in pixels before showing the scroll-to-top button.
+   * @default 400
+   */
+  scrollThreshold?: number;
+  /**
+   * Reference to the content container.
+   */
+  contentContainerRef?: React.RefObject<HTMLDivElement | null>;
 }
 
 /**
@@ -37,12 +54,63 @@ export function StickyHeader({
   className,
   backButton,
   backLabel = "Back",
+  showScrollToTop = false,
+  scrollThreshold = 400,
+  contentContainerRef,
 }: StickyHeaderProps) {
   const router = useRouter();
+  const [showScrollButton, setShowScrollButton] = useState(false);
 
   const handleBack = () => {
     router.back();
   };
+
+  const scrollToTop = () => {
+    if (contentContainerRef?.current) {
+      contentContainerRef.current.scrollTo({
+        top: 0,
+        behavior: "smooth",
+      });
+    } else {
+      window.scrollTo({
+        top: 0,
+        behavior: "smooth",
+      });
+    }
+  };
+
+  useEffect(() => {
+    if (!showScrollToTop) return;
+
+    const container = contentContainerRef?.current;
+    const isWindow = !container;
+
+    const toggleVisibility = () => {
+      const scrollY = isWindow ? window.scrollY : container.scrollTop;
+      setShowScrollButton(scrollY > scrollThreshold);
+    };
+
+    const throttledHandler = throttle(toggleVisibility, 100);
+
+    // Attach listener to the correct element
+    if (isWindow) {
+      window.addEventListener("scroll", throttledHandler, { passive: true });
+    } else {
+      container.addEventListener("scroll", throttledHandler, { passive: true });
+    }
+
+    // Initial check
+    toggleVisibility();
+
+    return () => {
+      throttledHandler.cancel();
+      if (isWindow) {
+        window.removeEventListener("scroll", throttledHandler);
+      } else {
+        container.removeEventListener("scroll", throttledHandler);
+      }
+    };
+  }, [showScrollToTop, scrollThreshold, contentContainerRef]);
 
   return (
     <header
@@ -56,24 +124,14 @@ export function StickyHeader({
         {backButton && (
           <>
             {typeof backButton === "string" ? (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="shrink-0"
-                asChild
-              >
+              <Button variant="ghost" size="sm" className="shrink-0" asChild>
                 <Link href={backButton} className="flex items-center gap-1">
                   <ChevronLeft className="h-4 w-4" />
                   <span>{backLabel}</span>
                 </Link>
               </Button>
             ) : (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={handleBack}
-                className="shrink-0"
-              >
+              <Button variant="ghost" size="sm" onClick={handleBack} className="shrink-0">
                 <ChevronLeft className="h-4 w-4" />
                 <span>{backLabel}</span>
               </Button>
@@ -81,6 +139,17 @@ export function StickyHeader({
           </>
         )}
         <div className="flex-1 min-w-0">{children}</div>
+        {showScrollToTop && showScrollButton && (
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={scrollToTop}
+            className="shrink-0"
+            aria-label="Scroll to top"
+          >
+            <ArrowUp className="h-4 w-4" />
+          </Button>
+        )}
       </div>
     </header>
   );

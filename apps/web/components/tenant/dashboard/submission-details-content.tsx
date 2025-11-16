@@ -1,14 +1,30 @@
+"use client";
+
 import type { SubmissionDetailsData } from "app/actions/submissions/getSubmissionDetails";
+import { getTenantStatuses } from "app/actions/submissions/getTenantStatuses";
+import { updateSubmissionStatus } from "app/actions/submissions/updateSubmissionStatus";
 import { CollapsibleSection } from "components/tenant/dashboard/collapsible-section";
 import { ScoringDisplay } from "components/tenant/dashboard/scoring-display";
 import { Badge } from "components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "components/ui/card";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "components/ui/select";
 import { Calendar, CheckCircle2, Clock, FileText, Target } from "lucide-react";
+import { isErr } from "models/error/utils";
+import { useEffect, useState } from "react";
+import { getStatusColors } from "services/submissions/status-colors";
 import { getPriorityColor, getRecommendationIcon } from "services/submissions/submission-helpers";
+import { toast } from "sonner";
 
 interface SubmissionDetailsContentProps {
   data: SubmissionDetailsData;
   submissionId: string;
+  tenantId: string;
 }
 
 /**
@@ -16,11 +32,73 @@ interface SubmissionDetailsContentProps {
  *
  * @param data - Submission details data from getSubmissionDetails
  * @param submissionId - The submission/journey session ID
+ * @param tenantId - The tenant ID
  * @returns The submission details UI content
  */
-export function SubmissionDetailsContent({ data, submissionId }: SubmissionDetailsContentProps) {
-  const { journeySession, formAnswers, answers, recommendations, todos, milestones, scoringUrl } =
-    data;
+export function SubmissionDetailsContent({
+  data,
+  submissionId,
+  tenantId,
+}: SubmissionDetailsContentProps) {
+  const {
+    journeySession,
+    formSubmissionId,
+    formSubmissionStatus,
+    canEdit,
+    formAnswers,
+    answers,
+    recommendations,
+    todos,
+    milestones,
+    scoringUrl,
+  } = data;
+
+  const [availableStatuses, setAvailableStatuses] = useState<
+    Array<{ status: string; label: string; base_color: string }>
+  >([]);
+  const [currentStatus, setCurrentStatus] = useState(formSubmissionStatus?.status || "");
+  const [isUpdating, setIsUpdating] = useState(false);
+
+  useEffect(() => {
+    if (canEdit && formSubmissionId) {
+      getTenantStatuses({ tenantId })
+        .then((result) => {
+          if (!isErr(result)) {
+            setAvailableStatuses(result.data);
+          }
+        })
+        .catch(() => {
+          // Silently fail - statuses are optional
+        });
+    }
+  }, [canEdit, formSubmissionId, tenantId]);
+
+  const handleStatusChange = async (newStatus: string) => {
+    if (!formSubmissionId || newStatus === currentStatus) return;
+
+    setIsUpdating(true);
+    const result = await updateSubmissionStatus({
+      tenantId,
+      formSubmissionId,
+      status: newStatus,
+    });
+
+    if (isErr(result)) {
+      toast.error(result.error.message || "Failed to update status");
+      setIsUpdating(false);
+    } else {
+      setCurrentStatus(newStatus);
+      // Update the status label and color from available statuses
+      const newStatusInfo = availableStatuses.find((s) => s.status === newStatus);
+      if (newStatusInfo && formSubmissionStatus) {
+        formSubmissionStatus.status = newStatusInfo.status;
+        formSubmissionStatus.status_label = newStatusInfo.label;
+        formSubmissionStatus.status_base_color = newStatusInfo.base_color;
+      }
+      toast.success("Status updated successfully");
+      setIsUpdating(false);
+    }
+  };
 
   // Build quick links based on available sections
   const quickLinks = [];
@@ -56,17 +134,66 @@ export function SubmissionDetailsContent({ data, submissionId }: SubmissionDetai
             <div className="flex items-center gap-4 pt-4 border-t">
               <div>
                 <p className="text-sm text-muted-foreground">Status</p>
-                <Badge
-                  className={
-                    journeySession.status === "completed"
-                      ? "bg-green-100 text-green-800 border-green-300"
-                      : journeySession.status === "active"
-                      ? "bg-blue-100 text-blue-800 border-blue-300"
-                      : "bg-gray-100 text-gray-800 border-gray-300"
-                  }
-                >
-                  {journeySession.status}
-                </Badge>
+                {formSubmissionStatus ? (
+                  canEdit && formSubmissionId ? (
+                    <Select
+                      value={currentStatus}
+                      onValueChange={handleStatusChange}
+                      disabled={isUpdating}
+                    >
+                      <SelectTrigger
+                        className={`w-[180px] ${
+                          getStatusColors(
+                            availableStatuses.find((s) => s.status === currentStatus)?.base_color ||
+                              formSubmissionStatus.status_base_color ||
+                              "gray"
+                          ).badge
+                        }`}
+                      >
+                        <SelectValue>
+                          {availableStatuses.find((s) => s.status === currentStatus)?.label ||
+                            formSubmissionStatus.status_label ||
+                            formSubmissionStatus.status}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        {availableStatuses.map((status) => {
+                          const colors = getStatusColors(status.base_color);
+                          return (
+                            <SelectItem key={status.status} value={status.status}>
+                              <div className="flex items-center gap-2">
+                                <Badge className={colors.badge} variant="secondary">
+                                  {status.label}
+                                </Badge>
+                              </div>
+                            </SelectItem>
+                          );
+                        })}
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <Badge
+                      className={
+                        getStatusColors(formSubmissionStatus.status_base_color || "gray").badge
+                      }
+                      variant="secondary"
+                    >
+                      {formSubmissionStatus.status_label || formSubmissionStatus.status}
+                    </Badge>
+                  )
+                ) : (
+                  <Badge
+                    className={
+                      journeySession.status === "completed"
+                        ? "bg-green-100 text-green-800 border-green-300"
+                        : journeySession.status === "active"
+                        ? "bg-blue-100 text-blue-800 border-blue-300"
+                        : "bg-gray-100 text-gray-800 border-gray-300"
+                    }
+                  >
+                    {journeySession.status}
+                  </Badge>
+                )}
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Started</p>

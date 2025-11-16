@@ -65,6 +65,7 @@ export async function up(knex: Knex) {
     table.uuid("tenant_id").notNullable().references("id").inTable("tenant").onDelete("CASCADE");
     table.uuid("form_id").notNullable().references("id").inTable("form").onDelete("CASCADE");
     table.uuid("user_id").notNullable().references("id").inTable("user").onDelete("CASCADE");
+    table.jsonb("metadata").notNullable().defaultTo(knex.raw(`'{}'::jsonb`));
     table.timestamp("created_at").notNullable().defaultTo(knex.fn.now());
   });
 
@@ -107,6 +108,7 @@ export async function up(knex: Knex) {
           "form_submission.tenant_id",
           "form_submission.form_id",
           "form_submission.user_id",
+          "form_submission.metadata",
           "form_submission.created_at",
           "form_submission_status.status",
           "form_submission_status.performed_by_user_id",
@@ -193,6 +195,7 @@ export async function up(knex: Knex) {
 
   const submittedJourneys = await knex("journey_session")
     .select(
+      "journey_session.id as id",
       "journey_session.entry_form_id as form_id",
       "journey_session.user_id as user_id",
       "journey_session.completed_at as created_at",
@@ -208,6 +211,9 @@ export async function up(knex: Knex) {
     form_id: journey.form_id,
     user_id: journey.user_id,
     created_at: journey.created_at,
+    metadata: {
+      journey_session_id: journey.id,
+    },
   }));
 
   // Batch insert form_submissions and get inserted rows with IDs
@@ -217,12 +223,15 @@ export async function up(knex: Knex) {
     form_id: string;
     user_id: string;
     created_at: Date;
+    metadata: {
+      journey_session_id: string;
+    };
   }> = [];
 
   if (formSubmissionRows.length > 0) {
     insertedFormSubmissions = await knex("form_submission")
       .insert(formSubmissionRows)
-      .returning(["id", "tenant_id", "form_id", "user_id", "created_at"]);
+      .returning(["id", "tenant_id", "form_id", "user_id", "created_at", "metadata"]);
   }
 
   // Collect all form_submission_status rows for batch insert

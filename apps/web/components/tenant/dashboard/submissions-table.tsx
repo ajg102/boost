@@ -12,43 +12,37 @@ import {
   getSortedRowModel,
   useReactTable,
 } from "@tanstack/react-table";
+import { Badge } from "components/ui/badge";
 import { Button } from "components/ui/button";
 import { Input } from "components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "components/ui/table";
 import { ArrowUpDown, ChevronDown, ChevronUp, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { getStatusColors } from "services/submissions/status-colors";
 
-interface JourneySubmission {
-  id: string;
-  status: string;
-  started_at: Date;
-  completed_at: Date | null;
-  form_title: string;
-  form_slug: string;
+interface FormSubmission {
+  id: string; // form_submission_id
+  status: string; // form submission status key (e.g., "pending", "in_review", "approved", "rejected")
+  status_label?: string; // display label for the status
+  status_base_color?: string; // base color for styling
+  created_at: Date;
   user_name: string | null;
   user_email: string | null;
 }
 
 interface SubmissionsTableProps {
-  submissions: JourneySubmission[];
+  submissions: FormSubmission[];
 }
 
-const getStatusBadge = (status: string) => {
-  const variants = {
-    completed: "bg-green-100 text-green-800 border-green-300",
-    active: "bg-blue-100 text-blue-800 border-blue-300",
-    abandoned: "bg-gray-100 text-gray-800 border-gray-300",
-  } as const;
-
+const getStatusBadge = (label: string | undefined, baseColor: string | undefined) => {
+  const safeLabel = label || "Unknown";
+  const safeColor = baseColor || "gray";
+  const colors = getStatusColors(safeColor);
   return (
-    <span
-      className={`px-2 py-1 rounded-md text-xs font-medium border ${
-        variants[status as keyof typeof variants] || variants.abandoned
-      }`}
-    >
-      {status}
-    </span>
+    <Badge className={colors.badge} variant="secondary">
+      {safeLabel}
+    </Badge>
   );
 };
 
@@ -67,11 +61,11 @@ const formatDate = (date: Date | null) => {
  * @returns The rendered table element displaying the provided submissions along with filtering, sorting, pagination, and action controls.
  */
 export function SubmissionsTable({ submissions }: SubmissionsTableProps) {
-  const [sorting, setSorting] = useState<SortingState>([{ id: "completed_at", desc: true }]);
+  const [sorting, setSorting] = useState<SortingState>([{ id: "created_at", desc: true }]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [globalFilter, setGlobalFilter] = useState("");
 
-  const columns: ColumnDef<JourneySubmission>[] = useMemo(
+  const columns: ColumnDef<FormSubmission>[] = useMemo(
     () => [
       {
         accessorKey: "user_name",
@@ -122,7 +116,7 @@ export function SubmissionsTable({ submissions }: SubmissionsTableProps) {
         ),
       },
       {
-        accessorKey: "status",
+        accessorKey: "status_label",
         header: ({ column }) => {
           return (
             <Button
@@ -141,35 +135,14 @@ export function SubmissionsTable({ submissions }: SubmissionsTableProps) {
             </Button>
           );
         },
-        cell: ({ row }) => getStatusBadge(row.getValue("status")),
-      },
-      {
-        accessorKey: "started_at",
-        header: ({ column }) => {
-          return (
-            <Button
-              variant="ghost"
-              onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-              className="h-8 px-2 lg:px-3"
-            >
-              Started
-              {column.getIsSorted() === "asc" ? (
-                <ChevronUp className="ml-2 h-4 w-4" />
-              ) : column.getIsSorted() === "desc" ? (
-                <ChevronDown className="ml-2 h-4 w-4" />
-              ) : (
-                <ArrowUpDown className="ml-2 h-4 w-4" />
-              )}
-            </Button>
-          );
-        },
         cell: ({ row }) => {
-          const date = new Date(row.getValue("started_at"));
-          return <div>{formatDate(date)}</div>;
+          const submission = row.original;
+          console.log(submission);
+          return getStatusBadge(submission.status_label, submission.status_base_color);
         },
       },
       {
-        accessorKey: "completed_at",
+        accessorKey: "created_at",
         header: ({ column }) => {
           return (
             <Button
@@ -189,7 +162,7 @@ export function SubmissionsTable({ submissions }: SubmissionsTableProps) {
           );
         },
         cell: ({ row }) => {
-          const date = row.getValue("completed_at") as Date | null;
+          const date = row.getValue("created_at") as Date | null;
           return <div>{formatDate(date)}</div>;
         },
       },
@@ -216,7 +189,8 @@ export function SubmissionsTable({ submissions }: SubmissionsTableProps) {
 
   // Global filter function for searching across user_name and user_email
   const globalFilterFn = useMemo(
-    () => (row: Row<JourneySubmission>, columnId: string, filterValue: string) => {
+    () => (row: Row<FormSubmission>, columnId: string, filterValue: string) => {
+      if (!filterValue) return true;
       const searchValue = filterValue.toLowerCase();
       const userName = (row.original.user_name || "").toLowerCase();
       const userEmail = (row.original.user_email || "").toLowerCase();

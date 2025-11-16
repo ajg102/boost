@@ -30,6 +30,13 @@ export interface SubmissionDetailsData {
     user_name: string | null;
     user_email: string | null;
   };
+  formSubmissionId: string | null;
+  formSubmissionStatus: {
+    status: string;
+    status_label: string | null;
+    status_base_color: string | null;
+  } | null;
+  canEdit: boolean;
   formAnswers: FormAnswer[];
   answers: Record<string, unknown>;
   recommendations: (JourneyRecommendation & {
@@ -65,42 +72,56 @@ export async function getSubmissionDetails(input: z.infer<typeof schema>) {
       }
 
       const openfga = new OpenFgaDao();
-      const allowed = await openfga.check({
-        user: user(session.user.id),
-        relation: "viewer",
-        object: obj("tenant", tenant.id),
-      });
-      if (!allowed) {
+      const [canView, canEdit] = await Promise.all([
+        openfga.check({
+          user: user(session.user.id),
+          relation: "viewer",
+          object: obj("tenant", tenant.id),
+        }),
+        openfga.check({
+          user: user(session.user.id),
+          relation: "editor",
+          object: obj("tenant", tenant.id),
+        }),
+      ]);
+      if (!canView) {
         return AppError.unauthorized("Unauthorized");
       }
 
-      // Try to find as journey_session first (for backward compatibility)
-      let journeySessionResult = await db<JourneySession>("journey_session")
-        .join("user", "journey_session.user_id", "user.id")
-        .where("journey_session.tenant_id", tenantId)
-        .where("journey_session.id", submissionId)
-        .select("journey_session.*", "user.name as user_name", "user.email as user_email")
+      // First, try to find as form_submission (primary path)
+      let journeySessionResult:
+        | (JourneySession & { user_name: string | null; user_email: string | null })
+        | undefined;
+
+      const formSubmission = await db("form_submission")
+        .where("id", submissionId)
+        .where("tenant_id", tenantId)
         .first();
 
-      // If not found as journey_session, try to find via form_submission -> journey_session
-      if (!journeySessionResult) {
-        const formSubmission = await db("form_submission")
-          .where("id", submissionId)
-          .where("tenant_id", tenantId)
-          .first();
+      if (formSubmission) {
+        // Extract journey_session_id from metadata
+        const metadata = formSubmission.metadata as { journey_session_id?: string } | null;
+        const journeySessionId = metadata?.journey_session_id;
 
-        if (formSubmission) {
-          // Find journey_session by matching form_id and user_id
-          // Try to find a journey_session that matches the form_submission's form and user
+        if (journeySessionId) {
+          // Find journey_session using the ID from metadata
           journeySessionResult = await db<JourneySession>("journey_session")
             .join("user", "journey_session.user_id", "user.id")
             .where("journey_session.tenant_id", tenantId)
-            .where("journey_session.entry_form_id", formSubmission.form_id)
-            .where("journey_session.user_id", formSubmission.user_id)
+            .where("journey_session.id", journeySessionId)
             .select("journey_session.*", "user.name as user_name", "user.email as user_email")
-            .orderBy("journey_session.started_at", "desc")
             .first();
         }
+      }
+
+      // Fallback: Try to find as journey_session directly (for backward compatibility)
+      if (!journeySessionResult) {
+        journeySessionResult = await db<JourneySession>("journey_session")
+          .join("user", "journey_session.user_id", "user.id")
+          .where("journey_session.tenant_id", tenantId)
+          .where("journey_session.id", submissionId)
+          .select("journey_session.*", "user.name as user_name", "user.email as user_email")
+          .first();
       }
 
       if (!journeySessionResult) {
@@ -111,6 +132,38 @@ export async function getSubmissionDetails(input: z.infer<typeof schema>) {
         user_name: string | null;
         user_email: string | null;
       };
+
+      // Get form submission status if formSubmission exists
+      let formSubmissionId: string | null = null;
+      let formSubmissionStatus: {
+        status: string;
+        status_label: string | null;
+        status_base_color: string | null;
+      } | null = null;
+
+      if (formSubmission) {
+        formSubmissionId = formSubmission.id;
+        // Get current status from view
+        const currentStatus = await db("form_submission_status_current")
+          .where("form_submission_id", formSubmission.id)
+          .first();
+
+        if (currentStatus) {
+          // Get status label and color from tenant_form_submission_status
+          const tenantStatus = await db("tenant_form_submission_status")
+            .where("tenant_id", tenantId)
+            .where("status", currentStatus.status)
+            .where("is_active", true)
+            .whereNull("archived_at")
+            .first();
+
+          formSubmissionStatus = {
+            status: currentStatus.status,
+            status_label: tenantStatus?.label || currentStatus.status,
+            status_base_color: tenantStatus?.base_color || "gray",
+          };
+        }
+      }
 
       // Get form answers
       const formAnswers = await db<FormAnswer>("form_answer")
@@ -178,6 +231,9 @@ export async function getSubmissionDetails(input: z.infer<typeof schema>) {
 
       return {
         journeySession,
+        formSubmissionId,
+        formSubmissionStatus,
+        canEdit,
         formAnswers,
         answers,
         recommendations: recommendationsWithPrograms,
