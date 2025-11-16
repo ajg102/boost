@@ -3,7 +3,6 @@ import EnsureAuth from "components/auth/ensure-auth";
 import { ThemeProvider } from "components/theme-provider";
 import { TrackingProvider } from "components/tracking";
 import { PageViewTracker } from "components/tracking/page-view-tracker";
-import { FloatingBugReport } from "components/ui/floating-bug-report";
 import { Toaster } from "components/ui/sonner";
 import type { Metadata, Viewport } from "next";
 import { SessionProvider } from "next-auth/react";
@@ -115,7 +114,7 @@ export default async function RootLayout({
             </TrackingProvider>
           </EnsureAuth>
         </SessionProvider>
-        <FloatingBugReport />
+        {/* <FloatingBugReport /> */}
         <Toaster closeButton />
       </body>
     </html>

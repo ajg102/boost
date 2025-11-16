@@ -17,10 +17,10 @@ import { Badge } from "components/ui/badge";
 import { Button } from "components/ui/button";
 import { Input } from "components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "components/ui/table";
+import { getStatusColors } from "lib/status-colors";
 import { ArrowUpDown, ChevronDown, ChevronUp, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { getStatusColors } from "services/submissions/status-colors";
 
 /**
  * Enriched form submission type for UI display.

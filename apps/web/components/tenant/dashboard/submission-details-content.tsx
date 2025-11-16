@@ -1,9 +1,9 @@
 "use client";
 
 import type { SubmissionDetailsData } from "app/actions/submissions/getSubmissionDetails";
-import { getTenantStatuses } from "app/actions/submissions/getTenantStatuses";
 import { updateSubmissionStatus } from "app/actions/submissions/updateSubmissionStatus";
 import { CollapsibleSection } from "components/tenant/dashboard/collapsible-section";
+import { useDashboardStatuses } from "components/tenant/dashboard/dashboard-settings-context";
 import { ScoringDisplay } from "components/tenant/dashboard/scoring-display";
 import { Badge } from "components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "components/ui/card";
@@ -14,10 +14,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "components/ui/select";
+import { getStatusColors } from "lib/status-colors";
 import { Calendar, CheckCircle2, Clock, FileText, Target } from "lucide-react";
 import { isErr } from "models/error/utils";
 import { useEffect, useState } from "react";
-import { getStatusColors } from "services/submissions/status-colors";
 import { getPriorityColor, getRecommendationIcon } from "services/submissions/submission-helpers";
 import { toast } from "sonner";
 
@@ -53,9 +53,7 @@ export function SubmissionDetailsContent({
     scoringUrl,
   } = data;
 
-  const [availableStatuses, setAvailableStatuses] = useState<
-    Array<{ status: string; label: string; base_color: string }>
-  >([]);
+  const availableStatuses = useDashboardStatuses();
   const [currentStatus, setCurrentStatus] = useState(formSubmissionStatus?.status || "");
   const [isUpdating, setIsUpdating] = useState(false);
 
@@ -65,20 +63,6 @@ export function SubmissionDetailsContent({
       setCurrentStatus(formSubmissionStatus.status);
     }
   }, [formSubmissionStatus?.status]);
-
-  useEffect(() => {
-    if (canEdit && formSubmissionId) {
-      getTenantStatuses({ tenantId })
-        .then((result) => {
-          if (!isErr(result)) {
-            setAvailableStatuses(result.data);
-          }
-        })
-        .catch(() => {
-          // Silently fail - statuses are optional
-        });
-    }
-  }, [canEdit, formSubmissionId, tenantId]);
 
   const handleStatusChange = async (newStatus: string) => {
     if (!formSubmissionId || newStatus === currentStatus) return;

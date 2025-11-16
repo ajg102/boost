@@ -1,10 +1,8 @@
 import { initDao, knex } from "@boost/db";
-import { BoardCards } from "components/tenant/dashboard/board-cards";
+import { BoardDndWrapper } from "components/tenant/dashboard/board-dnd-wrapper";
 import { BoardHeaderWrapper } from "components/tenant/dashboard/board-header-wrapper";
-import { Badge } from "components/ui/badge";
-import { Card, CardContent, CardHeader } from "components/ui/card";
+import { Card, CardContent } from "components/ui/card";
 import { notFound } from "next/navigation";
-import { getStatusColors } from "services/submissions/status-colors";
 
 interface BoardPageProps {
   params: Promise<{
@@ -188,49 +186,12 @@ export default async function BoardPage({ params, searchParams }: BoardPageProps
             </CardContent>
           </Card>
         ) : (
-          <div className="flex gap-4 overflow-x-auto overflow-y-hidden flex-1 min-h-0 overscroll-x-contain pb-4">
-            {tenantStatuses.map((status) => {
-              const submissions = submissionsByStatus.get(status.status) || [];
-              const colors = getStatusColors(status.base_color);
-              return (
-                <div key={status.id} className="shrink-0 w-80 flex flex-col h-full">
-                  <Card className="h-full flex flex-col overflow-hidden gap-0 pb-0 pt-0">
-                    <CardHeader
-                      className={`pb-0 shrink-0 sticky top-0 z-10 ${colors.bg} ${colors.border} border-b p-4`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <Badge
-                          variant="secondary"
-                          className={`text-sm font-semibold ${colors.badge}`}
-                        >
-                          {status.label}
-                        </Badge>
-                        <Badge variant="secondary" className={`text-xs ${colors.badge}`}>
-                          {submissions.length}
-                        </Badge>
-                      </div>
-                      {status.description && (
-                        <p className="text-xs text-muted-foreground mt-1">{status.description}</p>
-                      )}
-                    </CardHeader>
-                    <CardContent className="flex-1 overflow-y-auto space-y-2 min-h-0 px-4 pt-0">
-                      {submissions.length === 0 ? (
-                        <div className="text-center py-8 text-muted-foreground">
-                          <p className="text-xs">No submissions</p>
-                        </div>
-                      ) : (
-                        <BoardCards
-                          submissions={submissions}
-                          tenantId={tenant.id}
-                          staleSubmissionIds={staleSubmissionIds}
-                        />
-                      )}
-                    </CardContent>
-                  </Card>
-                </div>
-              );
-            })}
-          </div>
+          <BoardDndWrapper
+            tenantId={tenant.id}
+            tenantStatuses={tenantStatuses}
+            initialSubmissionsByStatus={submissionsByStatus}
+            staleSubmissionIds={staleSubmissionIds}
+          />
         )}
       </div>
     </div>

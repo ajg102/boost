@@ -1,0 +1,79 @@
+"use client";
+
+import { TenantFormSubmissionStatus } from "@boost/db";
+import { TenantSettings } from "models/tenant/settings";
+import { createContext, useContext } from "react";
+
+export interface DashboardSettings {
+  isEditor: boolean;
+  isViewer: boolean;
+  statuses: TenantFormSubmissionStatus[];
+  settings: TenantSettings;
+}
+
+interface DashboardSettingsContextValue {
+  dashboardSettings: DashboardSettings;
+}
+
+const DashboardSettingsContext = createContext<DashboardSettingsContextValue | null>(null);
+
+interface DashboardSettingsProviderProps {
+  children: React.ReactNode;
+  dashboardSettings: DashboardSettings;
+}
+
+/**
+ * Provides dashboard settings (statuses, permissions, tenant settings) to descendant components.
+ *
+ * The provider exposes dashboard settings via context so child components can access status information,
+ * permissions, and tenant settings without prop drilling or redundant API calls.
+ *
+ * @param children - React children that will receive the dashboard settings context
+ * @param dashboardSettings - Dashboard settings including statuses, permissions, and tenant settings
+ * @returns The DashboardSettingsContext provider element that wraps `children`
+ */
+export function DashboardSettingsProvider({
+  children,
+  dashboardSettings,
+}: DashboardSettingsProviderProps) {
+  return (
+    <DashboardSettingsContext.Provider value={{ dashboardSettings }}>
+      {children}
+    </DashboardSettingsContext.Provider>
+  );
+}
+
+/**
+ * Retrieves the current dashboard settings context value.
+ *
+ * @returns The dashboard settings context value containing `dashboardSettings`.
+ * @throws Error if used outside of a `DashboardSettingsProvider`.
+ */
+export function useDashboardSettings(): DashboardSettingsContextValue {
+  const context = useContext(DashboardSettingsContext);
+  if (!context) {
+    throw new Error("useDashboardSettings must be used within a DashboardSettingsProvider");
+  }
+  return context;
+}
+
+/**
+ * Hook to get only the statuses from dashboard settings.
+ *
+ * @returns Array of status objects with status, label, and base_color
+ */
+export function useDashboardStatuses() {
+  const { dashboardSettings } = useDashboardSettings();
+  return dashboardSettings.statuses;
+}
+
+/**
+ * Hook to get a status by its status key.
+ *
+ * @param status - The status key to look up
+ * @returns The status object if found, undefined otherwise
+ */
+export function useDashboardStatus(status: string) {
+  const statuses = useDashboardStatuses();
+  return statuses.find((s) => s.status === status);
+}
