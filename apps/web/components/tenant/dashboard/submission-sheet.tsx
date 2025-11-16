@@ -1,20 +1,23 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
-import { getSubmissionDetails, type SubmissionDetailsData } from "app/actions/submissions/getSubmissionDetails";
+import {
+  getSubmissionDetails,
+  type SubmissionDetailsData,
+} from "app/actions/submissions/getSubmissionDetails";
 import { SubmissionDetailsContent } from "components/tenant/dashboard/submission-details-content";
 import { Button } from "components/ui/button";
 import {
   Sheet,
+  SheetClose,
   SheetContent,
+  SheetDescription,
   SheetHeader,
   SheetTitle,
-  SheetDescription,
-  SheetClose,
 } from "components/ui/sheet";
 import { Skeleton } from "components/ui/skeleton";
 import { X } from "lucide-react";
 import { isErr } from "models/error/utils";
+import { useEffect, useRef, useState } from "react";
 
 interface SubmissionSheetProps {
   submissionId: string | null;
@@ -49,12 +52,12 @@ export function SubmissionSheet({
     // 3. Either we don't have data yet OR the submissionId has changed
     if (open && submissionId) {
       const submissionIdChanged = previousSubmissionIdRef.current !== submissionId;
-      
+
       if (!data || submissionIdChanged) {
         setLoading(true);
         setError(null);
         previousSubmissionIdRef.current = submissionId;
-        
+
         getSubmissionDetails({ tenantId, submissionId })
           .then((result) => {
             if (isErr(result)) {
@@ -87,10 +90,7 @@ export function SubmissionSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent 
-        side="right" 
-        className="w-full sm:max-w-4xl flex flex-col p-0"
-      >
+      <SheetContent side="right" className="w-full sm:max-w-4xl flex flex-col p-0">
         <SheetHeader className="sticky top-0 z-10 bg-background border-b pb-4 px-6 pt-6">
           <div className="flex items-start justify-between gap-4">
             <div className="flex-1 min-w-0">
@@ -112,9 +112,9 @@ export function SubmissionSheet({
         <div className="flex-1 overflow-y-auto px-6 py-6">
           {loading && (
             <div className="space-y-6">
-              <Skeleton className="h-32 w-full" />
-              <Skeleton className="h-64 w-full" />
-              <Skeleton className="h-48 w-full" />
+              <Skeleton className="h-32 w-full rounded-lg bg-gray-400" />
+              <Skeleton className="h-64 w-full rounded-lg bg-gray-400" />
+              <Skeleton className="h-48 w-full rounded-lg bg-gray-400" />
             </div>
           )}
           {error && (
@@ -123,11 +123,10 @@ export function SubmissionSheet({
             </div>
           )}
           {!loading && !error && data && submissionId && (
-            <SubmissionDetailsContent data={data} submissionId={submissionId} />
+            <SubmissionDetailsContent data={data} submissionId={submissionId} tenantId={tenantId} />
           )}
         </div>
       </SheetContent>
     </Sheet>
   );
 }
-
