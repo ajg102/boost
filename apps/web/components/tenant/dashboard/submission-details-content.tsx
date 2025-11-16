@@ -59,6 +59,13 @@ export function SubmissionDetailsContent({
   const [currentStatus, setCurrentStatus] = useState(formSubmissionStatus?.status || "");
   const [isUpdating, setIsUpdating] = useState(false);
 
+  // Sync currentStatus when formSubmissionStatus prop changes
+  useEffect(() => {
+    if (formSubmissionStatus?.status) {
+      setCurrentStatus(formSubmissionStatus.status);
+    }
+  }, [formSubmissionStatus?.status]);
+
   useEffect(() => {
     if (canEdit && formSubmissionId) {
       getTenantStatuses({ tenantId })
@@ -88,13 +95,6 @@ export function SubmissionDetailsContent({
       setIsUpdating(false);
     } else {
       setCurrentStatus(newStatus);
-      // Update the status label and color from available statuses
-      const newStatusInfo = availableStatuses.find((s) => s.status === newStatus);
-      if (newStatusInfo && formSubmissionStatus) {
-        formSubmissionStatus.status = newStatusInfo.status;
-        formSubmissionStatus.status_label = newStatusInfo.label;
-        formSubmissionStatus.status_base_color = newStatusInfo.base_color;
-      }
       toast.success("Status updated successfully");
       setIsUpdating(false);
     }
@@ -145,15 +145,15 @@ export function SubmissionDetailsContent({
                         className={`w-[180px] ${
                           getStatusColors(
                             availableStatuses.find((s) => s.status === currentStatus)?.base_color ||
-                              formSubmissionStatus.status_base_color ||
+                              formSubmissionStatus?.status_base_color ||
                               "gray"
                           ).badge
                         }`}
                       >
                         <SelectValue>
                           {availableStatuses.find((s) => s.status === currentStatus)?.label ||
-                            formSubmissionStatus.status_label ||
-                            formSubmissionStatus.status}
+                            formSubmissionStatus?.status_label ||
+                            currentStatus}
                         </SelectValue>
                       </SelectTrigger>
                       <SelectContent>

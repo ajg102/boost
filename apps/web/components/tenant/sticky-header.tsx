@@ -110,7 +110,7 @@ export function StickyHeader({
         container.removeEventListener("scroll", throttledHandler);
       }
     };
-  }, [showScrollToTop, scrollThreshold, contentContainerRef]);
+  }, [showScrollToTop, scrollThreshold, contentContainerRef?.current]);
 
   return (
     <header

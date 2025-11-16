@@ -1,5 +1,6 @@
 "use client";
 
+import { FormSubmission } from "@boost/types";
 import {
   ColumnDef,
   ColumnFiltersState,
@@ -21,18 +22,20 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { getStatusColors } from "services/submissions/status-colors";
 
-interface FormSubmission {
-  id: string; // form_submission_id
+/**
+ * Enriched form submission type for UI display.
+ * Extends the base FormSubmission with UI-only fields for status display and user information.
+ */
+interface EnrichedFormSubmission extends Pick<FormSubmission, "id" | "created_at"> {
   status: string; // form submission status key (e.g., "pending", "in_review", "approved", "rejected")
   status_label?: string; // display label for the status
   status_base_color?: string; // base color for styling
-  created_at: Date;
-  user_name: string | null;
-  user_email: string | null;
+  user_name?: string | null;
+  user_email?: string | null;
 }
 
 interface SubmissionsTableProps {
-  submissions: FormSubmission[];
+  submissions: EnrichedFormSubmission[];
 }
 
 const getStatusBadge = (label: string | undefined, baseColor: string | undefined) => {
@@ -65,7 +68,7 @@ export function SubmissionsTable({ submissions }: SubmissionsTableProps) {
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [globalFilter, setGlobalFilter] = useState("");
 
-  const columns: ColumnDef<FormSubmission>[] = useMemo(
+  const columns: ColumnDef<EnrichedFormSubmission>[] = useMemo(
     () => [
       {
         accessorKey: "user_name",
@@ -137,7 +140,6 @@ export function SubmissionsTable({ submissions }: SubmissionsTableProps) {
         },
         cell: ({ row }) => {
           const submission = row.original;
-          console.log(submission);
           return getStatusBadge(submission.status_label, submission.status_base_color);
         },
       },
@@ -189,7 +191,7 @@ export function SubmissionsTable({ submissions }: SubmissionsTableProps) {
 
   // Global filter function for searching across user_name and user_email
   const globalFilterFn = useMemo(
-    () => (row: Row<FormSubmission>, columnId: string, filterValue: string) => {
+    () => (row: Row<EnrichedFormSubmission>, columnId: string, filterValue: string) => {
       if (!filterValue) return true;
       const searchValue = filterValue.toLowerCase();
       const userName = (row.original.user_name || "").toLowerCase();

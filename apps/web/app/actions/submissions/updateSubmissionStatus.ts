@@ -93,7 +93,7 @@ export async function updateSubmissionStatus(input: z.infer<typeof schema>) {
       });
 
       // Revalidate the submission details page
-      revalidatePath(`/dashboard/submission/${formSubmissionId}`);
+      revalidatePath(`/t/${tenant.slug}/(protected)/dashboard/submission/${formSubmissionId}`);
 
       return { success: true };
     },
