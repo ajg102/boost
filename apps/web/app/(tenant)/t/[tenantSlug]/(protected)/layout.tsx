@@ -1,6 +1,12 @@
 import { initDao, knex } from "@boost/db";
 import { obj, OpenFgaDao, user } from "@boost/openfga";
 import { auth } from "auth";
+import {
+  TenantSidebar,
+  TenantSidebarContent,
+  TenantSidebarProvider,
+} from "components/tenant/tenant-sidebar";
+import { Card } from "components/ui/card";
 import { notFound, unauthorized } from "next/navigation";
 import React from "react";
 
@@ -40,7 +46,18 @@ async function TenantProtectedLayout({
   if (!allowed) {
     return unauthorized();
   }
-  return <>{children}</>;
+  return (
+    <div className="px-6 pt-4 ">
+      <Card className="p-0 overflow-hidden flex-1">
+        <TenantSidebarProvider>
+          <div className="flex h-[calc(100vh-8rem)]">
+            <TenantSidebar />
+            <TenantSidebarContent>{children}</TenantSidebarContent>
+          </div>
+        </TenantSidebarProvider>
+      </Card>
+    </div>
+  );
 }
 
 export default TenantProtectedLayout;
