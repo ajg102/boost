@@ -13,6 +13,7 @@ export { type jsonb_from_dotted_params } from './public/jsonb_from_dotted';
 export { type jsonb_build_nested_params } from './public/jsonb_build_nested';
 export { type jsonb_deep_merge_params } from './public/jsonb_deep_merge';
 export { type TenantId, type default as Tenant, type TenantInitializer, type TenantMutator, tenantId, tenant, tenantInitializer, tenantMutator } from './Tenant';
+export { type SubmissionCommentId, type default as SubmissionComment, type SubmissionCommentInitializer, type SubmissionCommentMutator, submissionCommentId, submissionComment, submissionCommentInitializer, submissionCommentMutator } from './SubmissionComment';
 export { type MetricsEventId, type default as MetricsEvent, type MetricsEventInitializer, type MetricsEventMutator, metricsEventId, metricsEvent, metricsEventInitializer, metricsEventMutator } from './MetricsEvent';
 export { type ProgramId, type default as Program, type ProgramInitializer, type ProgramMutator, programId, program, programInitializer, programMutator } from './Program';
 export { type FormId, type default as Form, type FormInitializer, type FormMutator, formId, form, formInitializer, formMutator } from './Form';
