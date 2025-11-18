@@ -66,6 +66,17 @@ export async function GET(
     // Decode the S3 key (it may be URL encoded)
     const decodedS3Key = decodeURIComponent(s3Key);
 
+    // Verify the S3 key belongs to the requested submission
+    // This prevents cross-tenant data leakage by ensuring users can't access
+    // attachments from other submissions by guessing S3 keys
+    const expectedPrefix = `submissions/${submissionId}/attachments/`;
+    if (!decodedS3Key.startsWith(expectedPrefix)) {
+      return NextResponse.json(
+        { error: "Invalid attachment key for this submission" },
+        { status: 403 }
+      );
+    }
+
     // Get object metadata to determine content disposition and get ETag
     const metadata = await getS3ObjectMetadata({
       bucketName,
@@ -77,6 +88,24 @@ export async function GET(
         { error: metadata.error || "Failed to get object metadata" },
         { status: 404 }
       );
+    }
+
+    // Handle conditional GET requests using If-None-Match header
+    if (metadata.etag) {
+      const ifNoneMatch = req.headers.get("if-none-match");
+      if (ifNoneMatch) {
+        // Normalize the ETag by stripping quotes (ETags are stored unquoted in metadata)
+        const normalizedIfNoneMatch = ifNoneMatch.replace(/^"|"$/g, "");
+        if (normalizedIfNoneMatch === metadata.etag) {
+          // Resource hasn't changed, return 304 Not Modified
+          return new NextResponse(null, {
+            status: 304,
+            headers: {
+              ETag: `"${metadata.etag}"`,
+            },
+          });
+        }
+      }
     }
 
     // Override content disposition to inline if it's not already inline
@@ -160,11 +189,13 @@ export async function POST(
     }
 
     const formData = await req.formData();
-    const file = formData.get("file") as File | null;
+    const fileEntry = formData.get("file");
 
-    if (!file) {
+    if (!fileEntry || !(fileEntry instanceof File)) {
       return NextResponse.json({ error: "No file provided" }, { status: 400 });
     }
+
+    const file = fileEntry;
 
     // Validate file type
     if (!(COMMENT_ATTACHMENT_ACCEPTED_MIME_TYPES as readonly string[]).includes(file.type)) {
@@ -195,6 +226,7 @@ export async function POST(
 
     // Create S3 key using MD5 hash for deduplication
     // Format: submissions/{submissionId}/attachments/{md5}-{originalName}
+    // Note: MD5 is used here only for deduplication, not for security purposes
     const sanitizedName = file.name.replace(/[^a-zA-Z0-9.-]/g, "_");
     const s3Key = `submissions/${submissionId}/attachments/${md5Hash}-${sanitizedName}`;
 

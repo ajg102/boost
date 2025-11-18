@@ -146,7 +146,7 @@ export async function getSubmissionHistory(input: z.infer<typeof schema>) {
             historyItems.push({
               id: `status-${statusChange.id}`,
               type: "status_change",
-              timestamp: statusChange.performed_at,
+              timestamp: new Date(statusChange.performed_at),
               user: {
                 id: statusChange.performed_by_user_id,
                 name: statusChange.performed_by_user_name,
@@ -167,7 +167,7 @@ export async function getSubmissionHistory(input: z.infer<typeof schema>) {
             historyItems.push({
               id: `comment-${comment.id}`,
               type: "comment",
-              timestamp: comment.created_at,
+              timestamp: new Date(comment.created_at),
               user: {
                 id: comment.created_by_user_id,
                 name: comment.created_by_user_name,
