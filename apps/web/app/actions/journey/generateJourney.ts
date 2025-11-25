@@ -134,14 +134,16 @@ export async function generateJourney(input: z.infer<typeof schema>) {
           .update({ attrs_json: newAttrs, status: "completed", completed_at: db.fn.now() })
           .where({ id: journeySession.id });
 
-        await trx<FormSubmission>("form_submission").insert({
-          tenant_id: tenant.id,
-          form_id: journeySession.entry_form_id,
-          user_id: session.user.id as UserId,
-          metadata: {
-            journey_session_id: journeySession.id,
-          },
-        });
+        const [formSubmission] = await trx<FormSubmission>("form_submission")
+          .insert({
+            tenant_id: tenant.id,
+            form_id: journeySession.entry_form_id,
+            user_id: session.user.id as UserId,
+            metadata: {
+              journey_session_id: journeySession.id,
+            },
+          })
+          .returning("id");
 
         const defaultStatus = await trx<TenantSettings>("tenant_settings")
           .where("tenant_id", tenant.id)
@@ -154,6 +156,7 @@ export async function generateJourney(input: z.infer<typeof schema>) {
           performed_at: db.fn.now(),
           valid_from: db.fn.now(),
           valid_to: null,
+          form_submission_id: formSubmission.id,
         });
 
         return {
