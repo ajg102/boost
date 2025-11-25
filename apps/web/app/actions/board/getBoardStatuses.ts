@@ -1,6 +1,7 @@
 "use server";
 
 import { initDao, knex } from "@boost/db";
+import { obj, OpenFgaDao, user } from "@boost/openfga";
 import { auth } from "auth";
 import { AppError, safeAction } from "models/error";
 import { z } from "zod";
@@ -48,6 +49,17 @@ export async function getBoardStatuses(input: z.infer<typeof schema>) {
         return AppError.notFound("Tenant not found");
       }
 
+      // Check viewer or member permissions
+      const openfga = new OpenFgaDao();
+      const canView = await openfga.check({
+        user: user(session.user.id),
+        relation: "viewer",
+        object: obj("tenant", tenant.id),
+      });
+      if (!canView) {
+        return AppError.forbidden("Unauthorized");
+      }
+
       // Fetch only active tenant statuses ordered by sort_order
       const statuses = await db<TenantFormSubmissionStatus>("tenant_form_submission_status")
         .where("tenant_id", tenant.id)
@@ -65,4 +77,3 @@ export async function getBoardStatuses(input: z.infer<typeof schema>) {
     }
   );
 }
-

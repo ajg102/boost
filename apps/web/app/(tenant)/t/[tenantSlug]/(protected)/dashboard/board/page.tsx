@@ -2,6 +2,7 @@ import { initDao, knex } from "@boost/db";
 import { BoardDndWrapper } from "components/tenant/dashboard/board-dnd-wrapper";
 import { BoardHeaderWrapper } from "components/tenant/dashboard/board-header-wrapper";
 import { Card, CardContent } from "components/ui/card";
+import { dateStringToDate } from "lib/date-utils";
 import { notFound } from "next/navigation";
 
 interface BoardPageProps {
@@ -98,13 +99,15 @@ export default async function BoardPage({ params, searchParams }: BoardPageProps
     );
   }
   if (filters.to) {
-    const toDate = new Date(filters.to);
-    toDate.setHours(23, 59, 59, 999); // Include the entire end date
-    formSubmissionsQuery = formSubmissionsQuery.where(
-      "form_submission.created_at",
-      "<=",
-      toDate.toISOString()
-    );
+    const toDate = dateStringToDate(filters.to);
+    if (toDate) {
+      toDate.setUTCHours(23, 59, 59, 999); // Include the entire end date in UTC
+      formSubmissionsQuery = formSubmissionsQuery.where(
+        "form_submission.created_at",
+        "<=",
+        toDate.toISOString()
+      );
+    }
   }
 
   // Apply user search filter
