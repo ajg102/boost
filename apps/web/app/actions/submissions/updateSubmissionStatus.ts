@@ -4,7 +4,7 @@ import { initDao, knex } from "@boost/db";
 import { obj, OpenFgaDao, user } from "@boost/openfga";
 import { auth } from "auth";
 import { AppError, safeAction } from "models/error";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { z } from "zod";
 
 const schema = z.object({
@@ -93,7 +93,11 @@ export async function updateSubmissionStatus(input: z.infer<typeof schema>) {
       });
 
       // Revalidate the submission details page
-      revalidatePath(`/t/${tenant.slug}/(protected)/dashboard/submission/${formSubmissionId}`);
+      revalidatePath(`/t/${tenant.slug}/dashboard/submission/${formSubmissionId}`);
+
+      // Invalidate history cache
+      revalidateTag(`history-${formSubmissionId}`);
+      revalidateTag(`history-tenant-${tenantId}`);
 
       return { success: true };
     },

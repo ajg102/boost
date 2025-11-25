@@ -19,6 +19,8 @@ export default interface FormSubmission {
 
   user_id: UserId;
 
+  metadata: unknown;
+
   created_at: Date;
 }
 
@@ -32,6 +34,9 @@ export interface FormSubmissionInitializer {
   form_id: FormId;
 
   user_id: UserId;
+
+  /** Default value: '{}'::jsonb */
+  metadata?: unknown;
 
   /** Default value: CURRENT_TIMESTAMP */
   created_at?: Date;
@@ -47,6 +52,8 @@ export interface FormSubmissionMutator {
 
   user_id?: UserId;
 
+  metadata?: unknown;
+
   created_at?: Date;
 }
 
@@ -57,6 +64,7 @@ export const formSubmission = z.object({
   tenant_id: tenantId,
   form_id: formId,
   user_id: userId,
+  metadata: z.unknown(),
   created_at: z.date(),
 }) as unknown as z.Schema<FormSubmission>;
 
@@ -65,6 +73,7 @@ export const formSubmissionInitializer = z.object({
   tenant_id: tenantId,
   form_id: formId,
   user_id: userId,
+  metadata: z.unknown().optional(),
   created_at: z.date().optional(),
 }) as unknown as z.Schema<FormSubmissionInitializer>;
 
@@ -73,5 +82,6 @@ export const formSubmissionMutator = z.object({
   tenant_id: tenantId.optional(),
   form_id: formId.optional(),
   user_id: userId.optional(),
+  metadata: z.unknown().optional(),
   created_at: z.date().optional(),
 }) as unknown as z.Schema<FormSubmissionMutator>;

@@ -17,6 +17,8 @@ export default interface FormSubmissionStatusCurrent {
 
   user_id: UserId;
 
+  metadata: unknown;
+
   created_at: Date;
 
   status: string;
@@ -35,6 +37,7 @@ export const formSubmissionStatusCurrent = z.object({
   tenant_id: tenantId,
   form_id: formId,
   user_id: userId,
+  metadata: z.unknown(),
   created_at: z.date(),
   status: z.string(),
   performed_by_user_id: userId,

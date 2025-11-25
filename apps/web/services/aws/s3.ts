@@ -89,22 +89,26 @@ export async function uploadToS3({
  * @param bucketName - Name of the S3 bucket containing the object.
  * @param key - Object key (path) in the bucket.
  * @param expiresIn - Time in seconds before the presigned URL expires (default: 3600).
+ * @param responseContentDisposition - Optional override for Content-Disposition header (e.g., "inline" or "attachment").
  * @returns An object with `success: true` and `url` when generation succeeds, or `success: false` and `error` with a human-readable message on failure.
  */
 export async function getS3PresignedUrl({
   bucketName,
   key,
   expiresIn = 3600,
+  responseContentDisposition,
 }: {
   bucketName: string;
   key: string;
   expiresIn?: number;
+  responseContentDisposition?: string;
 }): Promise<{ success: boolean; url?: string; error?: string }> {
   try {
     const client = getS3Client();
     const command = new GetObjectCommand({
       Bucket: bucketName,
       Key: key,
+      ResponseContentDisposition: responseContentDisposition,
     });
 
     const presignedUrl = await getSignedUrl(client, command, {
@@ -114,6 +118,71 @@ export async function getS3PresignedUrl({
     return { success: true, url: presignedUrl };
   } catch (error) {
     console.error("S3 presigned URL generation error:", error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Unknown error",
+    };
+  }
+}
+
+/**
+ * Get object metadata from S3.
+ *
+ * @param bucketName - The name of the S3 bucket containing the object.
+ * @param key - The object key (path) within the bucket.
+ * @returns An object with metadata including ETag, ContentDisposition, ContentType, etc.
+ */
+export async function getS3ObjectMetadata({
+  bucketName,
+  key,
+}: {
+  bucketName: string;
+  key: string;
+}): Promise<{
+  success: boolean;
+  etag?: string;
+  contentDisposition?: string;
+  contentType?: string;
+  error?: string;
+}> {
+  try {
+    const client = getS3Client();
+    const command = new HeadObjectCommand({
+      Bucket: bucketName,
+      Key: key,
+    });
+
+    const response = await client.send(command);
+    const etag = response.ETag ? response.ETag.replace(/"/g, "") : undefined;
+
+    return {
+      success: true,
+      etag,
+      contentDisposition: response.ContentDisposition,
+      contentType: response.ContentType,
+    };
+  } catch (error) {
+    const metadata =
+      typeof error === "object" && error
+        ? (error as {
+            $metadata?: { httpStatusCode?: number };
+            name?: string;
+            Code?: string;
+          })
+        : undefined;
+    if (
+      metadata?.$metadata?.httpStatusCode === 404 ||
+      metadata?.name === "NotFound" ||
+      metadata?.name === "NoSuchKey" ||
+      metadata?.Code === "NotFound"
+    ) {
+      return {
+        success: false,
+        error: "Object not found",
+      };
+    }
+
+    console.error("S3 object metadata error:", error);
     return {
       success: false,
       error: error instanceof Error ? error.message : "Unknown error",

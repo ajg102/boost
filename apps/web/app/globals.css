@@ -274,41 +274,27 @@ body {
   }
 }
 
-/* Founder-specific styles */
-.founder-layout {
-  /* Ensure consistent background across all founder pages */
-  background: linear-gradient(135deg, var(--background) 0%, var(--muted) 100%);
-}
-
-/* Founder journey specific animations */
-@keyframes founder-fade-in {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.founder-fade-in {
-  animation: founder-fade-in 0.6s ease-out;
-}
-
-/* State selection specific styles */
-.state-selection-card {
-  backdrop-filter: blur(10px);
-  background: rgba(255, 255, 255, 0.9);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-}
-
-.dark .state-selection-card {
-  background: rgba(0, 0, 0, 0.9);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-}
-
 /* Preserve newlines in blog content */
 .blog-content {
   white-space: pre-line;
+}
+
+.ProseMirror {
+  min-height: 88px;
+  &:not([contenteditable="true"]):not([contenteditable=""]) {
+    min-height: 0;
+  }
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.ProseMirror .mention {
+  background: hsl(var(--accent));
+  padding: 0 6px;
+  border-radius: 999px;
+}
+.ProseMirror pre {
+  background: hsl(var(--muted));
+  padding: 0.75rem;
+  border-radius: 0.75rem;
+  overflow-x: auto;
 }
