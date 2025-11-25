@@ -6,7 +6,7 @@ import { useTheme } from "components/theme-provider";
 import { Avatar, AvatarFallback, AvatarImage } from "components/ui/avatar";
 import { Button } from "components/ui/button";
 import { cn } from "lib/utils";
-import { ChevronLeft, ChevronRight, Columns3, LayoutDashboard } from "lucide-react";
+import { ChevronLeft, ChevronRight, Columns3, LayoutDashboard, Workflow } from "lucide-react";
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
 
@@ -74,17 +74,19 @@ export function TenantSidebar({ className }: TenantSidebarProps) {
         title: "Dashboard",
         url: `/dashboard`,
         icon: LayoutDashboard,
-        isActive: mounted
-          ? pathname === `/dashboard` ||
-            (pathname.startsWith(`/dashboard/submission`) &&
-              !pathname.startsWith(`/dashboard/board`))
-          : false,
+        isActive: mounted && pathname === `/dashboard`,
       },
       {
         title: "Board",
         url: `/dashboard/board`,
         icon: Columns3,
-        isActive: mounted && pathname === `/dashboard/board`,
+        isActive: mounted && pathname.startsWith(`/dashboard/board`),
+      },
+      {
+        title: "Workflows",
+        url: `/dashboard/workflows`,
+        icon: Workflow,
+        isActive: mounted && pathname.startsWith(`/dashboard/workflows`),
       },
     ],
     [mounted, pathname]

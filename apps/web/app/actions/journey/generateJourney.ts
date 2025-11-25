@@ -12,6 +12,7 @@ import {
   UserId,
 } from "@boost/db";
 import { auth } from "auth";
+import { NodeType } from "components/workflow-editor/node-factory";
 import { AppError, safeAction } from "models/error";
 import { redirect } from "next/navigation";
 import { generateJourneyContext } from "services/ai/generateJourneyContext";
@@ -26,6 +27,7 @@ import { scrubFormAnswers } from "services/ai/pii";
 import { generateAndUploadPDF } from "services/pdf/generatePdf";
 import startEngagement from "services/tenants/startEngagement";
 import { z } from "zod";
+import { startExecution } from "../workflow/startExecution";
 
 const schema = z.object({
   journeySessionId: z.string(),
@@ -163,6 +165,15 @@ export async function generateJourney(input: z.infer<typeof schema>) {
         };
       });
 
+      const workflows = await db("workflow")
+        .select("workflow.*")
+        .join("workflow_node", "workflow.id", "workflow_node.workflow_id")
+        .where("tenant_id", tenant.id)
+        .where("workflow_node.type", NodeType.BOOST_FORM_SUBMISSION);
+      const uniqueWorkflows = [...new Set(workflows.map((workflow) => workflow.id))];
+      await Promise.all(
+        uniqueWorkflows.map((workflowId) => startExecution(workflowId, { journeySessionId }))
+      );
       try {
         const tenantBrand = await dao.tenantBrand.getByTenantId(tenant.id);
         const pdfResult = await generateAndUploadPDF({
