@@ -3,6 +3,7 @@
 import ProfileButton from "components/profile-button";
 import { useTheme } from "components/theme-provider";
 import { Avatar, AvatarFallback, AvatarImage } from "components/ui/avatar";
+import { Button } from "components/ui/button";
 import Link from "next/link";
 
 /**
@@ -12,7 +13,7 @@ import Link from "next/link";
  *
  * @returns The header JSX element, or `null` if no tenant is available.
  */
-export function TenantHeader() {
+export function TenantHeader({ isTenantMember }: { isTenantMember: boolean }) {
   const { theme, tenant } = useTheme();
   if (!tenant) return null;
 
@@ -50,8 +51,17 @@ export function TenantHeader() {
             <span className="text-xs text-muted-foreground">Powered theme</span>
           </div>
         </Link>
+        <div className="flex items-center gap-2">
+          {isTenantMember ? (
+            <Button variant="outline" size="sm" asChild>
+              <Link href={`/dashboard`}>
+                <span>Organization Dashboard</span>
+              </Link>
+            </Button>
+          ) : null}
 
-        <ProfileButton />
+          <ProfileButton />
+        </div>
       </div>
     </header>
   );

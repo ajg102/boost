@@ -23,8 +23,14 @@ export function SanitizedHtml({ html, className }: SanitizedHtmlProps) {
       return;
     }
 
+    // Convert newlines to <br> tags before sanitizing
+    // This preserves line breaks in the content. The CSS white-space: pre-line
+    // will also help preserve newlines, but converting to <br> ensures compatibility
+    // with content that might not have proper HTML structure.
+    const htmlWithBreaks = html.replace(/\n/g, "<br>");
+
     // Sanitize HTML on the client side
-    const clean = DOMPurify.sanitize(html, {
+    const clean = DOMPurify.sanitize(htmlWithBreaks, {
       ALLOWED_TAGS: [
         "h1",
         "h2",

@@ -57,6 +57,7 @@ export interface ContentfulBlogPost {
     author?: {
       fields?: {
         name?: string;
+        avatar?: Asset;
       };
     };
   };
