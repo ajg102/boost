@@ -1,10 +1,5 @@
 import type { Knex } from "knex";
-import {
-  createJsonbDeepMergeAggregate,
-  createJsonbDeepMergeFunction,
-  createJsonbFromDottedFunction,
-  dropJsonbHelperFunctions,
-} from "../src/helpers/sql-functions";
+import { dropJsonbHelperFunctions } from "../src/helpers/sql-functions";
 
 const DEFAULT_FORM_SUBMISSION_STATUSES = [
   {
@@ -47,9 +42,9 @@ const DEFAULT_FORM_SUBMISSION_STATUSES = [
 
 export async function up(knex: Knex) {
   // Create JSONB helper functions
-  await knex.raw(createJsonbFromDottedFunction());
-  await knex.raw(createJsonbDeepMergeFunction());
-  await knex.raw(createJsonbDeepMergeAggregate());
+  // await knex.raw(createJsonbFromDottedFunction());
+  // await knex.raw(createJsonbDeepMergeFunction());
+  // await knex.raw(createJsonbDeepMergeAggregate());
 
   const [SYSTEM_USER] = await knex("user")
     .insert({

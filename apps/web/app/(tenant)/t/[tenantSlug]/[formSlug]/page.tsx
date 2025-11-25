@@ -4,10 +4,14 @@ import TenantLandingPage from "components/tenant/landing-page";
 import { notFound } from "next/navigation";
 import getPublishedFormBySlug from "services/tenants/getPublishedFormBySlug";
 
+// Force dynamic rendering to ensure fresh session data on each request
+export const dynamic = "force-dynamic";
+
 /**
  * Renders the tenant-specific landing page for a published form using the current authenticated user and any existing journey.
  *
- * Invokes `notFound()` (resulting in a 404 response) if the user is unauthenticated, the tenant does not exist, or the published form does not exist.
+ * Invokes `notFound()` (resulting in a 404 response) if the tenant does not exist or the published form does not exist.
+ * Note: Session authentication is handled by EnsureAuth in the root layout to avoid race conditions.
  *
  * @param params - A promise that resolves to an object containing `tenantSlug` and `formSlug`
  * @returns A TenantLandingPage React element configured for the resolved tenant and published form, including computed `journeyState`, `questionCount`, `entryFormId`, `tenantId`, and any `existingJourney`
@@ -17,11 +21,14 @@ async function TenantFormPage({
 }: {
   params: Promise<{ tenantSlug: string; formSlug: string }>;
 }) {
-  const session = await auth();
-  if (!session || !session.user.id) {
-    notFound();
-  }
   const { tenantSlug, formSlug } = await params;
+  const session = await auth();
+
+  if (!session?.user?.id) {
+    // If we somehow get here without a session, let EnsureAuth handle it
+    // by returning early - it will show nothing until session is ready
+    return null;
+  }
 
   const db = knex();
   const dao = initDao(db);
