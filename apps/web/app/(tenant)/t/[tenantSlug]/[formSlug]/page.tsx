@@ -1,7 +1,7 @@
 import { initDao, JourneySession, knex } from "@boost/db";
 import { auth } from "auth";
 import TenantLandingPage from "components/tenant/landing-page";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import getPublishedFormBySlug from "services/tenants/getPublishedFormBySlug";
 
 // Force dynamic rendering to ensure fresh session data on each request
@@ -25,9 +25,8 @@ async function TenantFormPage({
   const session = await auth();
 
   if (!session?.user?.id) {
-    // If we somehow get here without a session, let EnsureAuth handle it
-    // by returning early - it will show nothing until session is ready
-    return null;
+    // redirect to the base tenant page to get a session
+    redirect("/");
   }
 
   const db = knex();
