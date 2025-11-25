@@ -97,24 +97,12 @@ export function BoardStatusesSettings({ tenantSlug }: BoardStatusesSettingsProps
   };
 
   const handleEditStatus = (status: TenantFormSubmissionStatus) => {
-    // If clicking edit on another row while editing, discard current edits
-    if (editingStatusId !== null && editingStatusId !== status.id) {
-      // Discard current edits and start editing the new row
-      setEditingStatusId(status.id);
-      setEditingValues({
-        label: status.label,
-        description: status.description || "",
-        base_color: status.base_color,
-      });
-    } else {
-      // Start editing this row
-      setEditingStatusId(status.id);
-      setEditingValues({
-        label: status.label,
-        description: status.description || "",
-        base_color: status.base_color,
-      });
-    }
+    setEditingStatusId(status.id);
+    setEditingValues({
+      label: status.label,
+      description: status.description || "",
+      base_color: status.base_color,
+    });
   };
 
   const handleCancelEdit = () => {

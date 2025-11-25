@@ -20,23 +20,30 @@ interface QuickFilter {
   to: Date;
 }
 
-const QUICK_FILTERS: QuickFilter[] = [
-  {
-    label: "Last 7 days",
-    from: subDays(startOfToday(), 7),
-    to: startOfToday(),
-  },
-  {
-    label: "Last 30 days",
-    from: subDays(startOfToday(), 30),
-    to: startOfToday(),
-  },
-  {
-    label: "This month",
-    from: startOfMonth(startOfToday()),
-    to: startOfToday(),
-  },
-];
+/**
+ * Computes quick filter options with current date values.
+ * Called at runtime to ensure dates are always current.
+ */
+function getQuickFilters(): QuickFilter[] {
+  const today = startOfToday();
+  return [
+    {
+      label: "Last 7 days",
+      from: subDays(today, 7),
+      to: today,
+    },
+    {
+      label: "Last 30 days",
+      from: subDays(today, 30),
+      to: today,
+    },
+    {
+      label: "This month",
+      from: startOfMonth(today),
+      to: today,
+    },
+  ];
+}
 
 /**
  * Hook to count active filters from URL search params.
@@ -129,6 +136,9 @@ export function BoardFilters({ open, onOpenChange }: BoardFiltersProps) {
     setToDate("");
     setSearchInput("");
     const params = new URLSearchParams(searchParams);
+    params.delete("from");
+    params.delete("to");
+    params.delete("search");
     params.delete("submissionIds");
     const queryString = params.toString();
     router.replace(queryString ? `?${queryString}` : pathname);
@@ -143,6 +153,9 @@ export function BoardFilters({ open, onOpenChange }: BoardFiltersProps) {
     setSearchInput(appliedSearch);
     onOpenChange(false);
   }, [appliedFromDate, appliedToDate, appliedSearch, onOpenChange]);
+
+  // Compute quick filters lazily when dialog opens to ensure dates are current
+  const quickFilters = useMemo(() => getQuickFilters(), [open]);
 
   // Handle quick filter selection (updates local state only)
   const handleQuickFilter = useCallback((filter: QuickFilter) => {
@@ -176,7 +189,7 @@ export function BoardFilters({ open, onOpenChange }: BoardFiltersProps) {
           <div className="space-y-2">
             <span className="text-sm font-medium">Quick filters</span>
             <div className="flex flex-wrap items-center gap-2">
-              {QUICK_FILTERS.map((filter) => {
+              {quickFilters.map((filter) => {
                 const isActive =
                   fromDate === format(filter.from, "yyyy-MM-dd") &&
                   toDate === format(filter.to, "yyyy-MM-dd");

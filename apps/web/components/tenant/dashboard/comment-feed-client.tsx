@@ -116,8 +116,22 @@ function CommentItem({ comment, formSubmissionId }: CommentItemProps) {
           );
 
           if (response.status === 304) {
-            // Not modified - use cached URL
-            urls[attachment.s3Key] = cached.url;
+            // Not modified - use cached URL and refresh expiration
+            if (cached) {
+              // Extract TTL from Cache-Control header or use default
+              const cacheControl = response.headers.get("Cache-Control");
+              let expiresIn = 3600; // Default TTL in seconds
+              if (cacheControl) {
+                const maxAgeMatch = cacheControl.match(/max-age=(\d+)/);
+                if (maxAgeMatch) {
+                  expiresIn = parseInt(maxAgeMatch[1], 10);
+                }
+              }
+              // Update cache expiration
+              cached.expiresAt = now + expiresIn * 1000;
+              cache[attachment.s3Key] = cached;
+              urls[attachment.s3Key] = cached.url;
+            }
             continue;
           }
 

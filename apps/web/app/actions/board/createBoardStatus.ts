@@ -1,6 +1,7 @@
 "use server";
 
 import { initDao, knex } from "@boost/db";
+import { obj, OpenFgaDao, user } from "@boost/openfga";
 import { auth } from "auth";
 import { AppError, safeAction } from "models/error";
 import slugify from "slugify";
@@ -54,6 +55,17 @@ export async function createBoardStatus(input: z.infer<typeof schema>) {
       const tenant = await dao.tenant.getTenantBySlug(tenantSlug);
       if (!tenant) {
         return AppError.notFound("Tenant not found");
+      }
+
+      // Check editor permissions
+      const openfga = new OpenFgaDao();
+      const canEdit = await openfga.check({
+        user: user(session.user.id),
+        relation: "editor",
+        object: obj("tenant", tenant.id),
+      });
+      if (!canEdit) {
+        return AppError.forbidden("You do not have permission to create statuses");
       }
 
       // Slugify the label to create the status code
