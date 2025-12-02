@@ -1,4 +1,6 @@
 import { initDao, knex } from "@boost/db";
+import { obj, OpenFgaDao, user } from "@boost/openfga";
+import { auth } from "auth";
 import { BoostBadge } from "components/boost-badge";
 import { TenantHeader } from "components/tenant/tenant-header";
 import { ThemeProvider } from "components/theme-provider";
@@ -89,6 +91,17 @@ const Layout = async ({ children, params }: LayoutProps) => {
     notFound();
   }
 
+  const session = await auth();
+  const openfga = new OpenFgaDao();
+  let allowed = false;
+  if (session?.user?.id) {
+    allowed = await openfga.check({
+      user: user(session.user.id),
+      relation: "viewer",
+      object: obj("tenant", tenant.id),
+    });
+  }
+
   const brand = await dao.tenantBrand.getByTenantId(tenant.id);
   const theme = tenantToTheme(tenant, brand ?? null);
 
@@ -96,7 +109,7 @@ const Layout = async ({ children, params }: LayoutProps) => {
     <TrackingProvider config={{ tenantId: tenant.id }}>
       <ThemeProvider initialTheme={theme} tenant={tenant}>
         <main className="flex-1 min-h-screen flex flex-col">
-          <TenantHeader />
+          <TenantHeader isTenantMember={allowed} />
           {children}
         </main>
         <BoostBadge />
