@@ -50,6 +50,24 @@ interface FormSubmissionWithDetails {
 }
 
 /**
+ * Creates a stable key from filter values for React component keys.
+ * More efficient than JSON.stringify and handles edge cases better.
+ */
+function createFilterKey(filters: {
+  from?: string;
+  to?: string;
+  search?: string;
+  submissionIds?: string;
+}): string {
+  const parts: string[] = [];
+  if (filters.from) parts.push(`from:${filters.from}`);
+  if (filters.to) parts.push(`to:${filters.to}`);
+  if (filters.search) parts.push(`search:${filters.search}`);
+  if (filters.submissionIds) parts.push(`ids:${filters.submissionIds.split(",").length}`);
+  return parts.length > 0 ? parts.join("|") : "no-filters";
+}
+
+/**
  * Renders a kanban board view of form submissions grouped by status.
  *
  * Fetches tenant statuses and form submissions with their current status,
@@ -190,6 +208,7 @@ export default async function BoardPage({ params, searchParams }: BoardPageProps
           </Card>
         ) : (
           <BoardDndWrapper
+            key={createFilterKey(filters)}
             tenantId={tenant.id}
             tenantStatuses={tenantStatuses}
             initialSubmissionsByStatus={submissionsByStatus}

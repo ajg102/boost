@@ -17,10 +17,13 @@ import { Badge } from "components/ui/badge";
 import { Button } from "components/ui/button";
 import { Input } from "components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "components/ui/table";
+import { downloadFile } from "lib/downloadFile";
 import { getStatusColors } from "lib/status-colors";
-import { ArrowUpDown, ChevronDown, ChevronUp, ExternalLink } from "lucide-react";
+import { ArrowUpDown, ChevronDown, ChevronUp, Download, ExternalLink } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useParams } from "next/navigation";
+import { useCallback, useMemo, useState } from "react";
+import { toast } from "sonner";
 
 /**
  * Enriched form submission type for UI display.
@@ -67,6 +70,8 @@ export function SubmissionsTable({ submissions }: SubmissionsTableProps) {
   const [sorting, setSorting] = useState<SortingState>([{ id: "created_at", desc: true }]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [globalFilter, setGlobalFilter] = useState("");
+  const [isExporting, setIsExporting] = useState(false);
+  const params = useParams<{ tenantSlug: string }>();
 
   const columns: ColumnDef<EnrichedFormSubmission>[] = useMemo(
     () => [
@@ -219,6 +224,26 @@ export function SubmissionsTable({ submissions }: SubmissionsTableProps) {
     },
   });
 
+  const exportSubmissions = useCallback(async () => {
+    if (!params.tenantSlug) {
+      return;
+    }
+    setIsExporting(true);
+    try {
+      const response = await fetch(`/api/submissions/export-csv?tenantSlug=${params.tenantSlug}`);
+      if (!response.ok) {
+        throw new Error(response.statusText || "Failed to export submissions");
+      }
+      await downloadFile(response, `submissions-${new Date().toLocaleString("en-US")}.csv`);
+      toast.success("Submissions exported successfully");
+    } catch (error) {
+      console.error("Error exporting submissions:", error);
+      toast.error("Failed to export submissions");
+    } finally {
+      setIsExporting(false);
+    }
+  }, [params]);
+
   return (
     <div className="w-full">
       <div className="flex items-center justify-between py-4">
@@ -228,6 +253,10 @@ export function SubmissionsTable({ submissions }: SubmissionsTableProps) {
           onChange={(event) => setGlobalFilter(event.target.value)}
           className="max-w-sm"
         />
+        <Button disabled={isExporting} onClick={exportSubmissions}>
+          <Download className="h-4 w-4" />
+          {isExporting ? "Preparing download..." : "Export"}
+        </Button>
       </div>
       <div className="rounded-md border">
         <Table>

@@ -28,7 +28,7 @@ export function BoardHeader({ staleSubmissionIds = [] }: BoardHeaderProps) {
     if (!staleSubmissionIds || staleSubmissionIds.length === 0) return;
     const params = new URLSearchParams(window.location.search);
     params.set("submissionIds", staleSubmissionIds.join(","));
-    router.push(`?${params.toString()}`);
+    router.replace(`?${params.toString()}`);
     setAlertDismissed(true);
   };
 

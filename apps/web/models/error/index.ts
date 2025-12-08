@@ -1,6 +1,6 @@
 import removePII from "@coffeeandfun/remove-pii";
 import { Session } from "next-auth";
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { v4 } from "uuid";
 import { ZodError } from "zod";
 import emitMetric from "./emitMetric";
@@ -623,6 +623,10 @@ export async function safeApiRoute<T>(
       durationMs,
       meta: { ...baseOptions.meta, startedAt: new Date(startedAt) },
     });
+
+    if (data instanceof NextResponse || data instanceof Response) {
+      return data;
+    }
 
     return new Response(JSON.stringify({ ok: true, data }), {
       status: options?.successStatus ?? 200,
