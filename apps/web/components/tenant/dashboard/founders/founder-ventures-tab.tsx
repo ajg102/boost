@@ -125,30 +125,37 @@ export function FounderVenturesTab({
 
   const handleImportFromSubmission = async (submission: FormSubmission) => {
     setIsImporting(true);
-    // Fetch form answers for this submission
-    const answersResult = await getSubmissionFormAnswers({
-      tenantSlug,
-      submissionId: submission.id,
-    });
+    try {
+      // Fetch form answers for this submission
+      const answersResult = await getSubmissionFormAnswers({
+        tenantSlug,
+        submissionId: submission.id,
+      });
 
-    if (isErr(answersResult)) {
-      toast.error(answersResult.error.message || "Failed to load submission data");
-      return;
+      if (isErr(answersResult)) {
+        toast.error(answersResult.error.message || "Failed to load submission data");
+        return;
+      }
+
+      const answers = answersResult.data.answers;
+      const extractedData = await importFromJourney({ answers, tenantId: submission.tenant_id });
+
+      if (isErr(extractedData)) {
+        toast.error(extractedData.error.message || "Failed to import venture data");
+        return;
+      }
+
+      setSelectedSubmission(submission);
+      setImportedData(extractedData.data);
+      setIsAddDialogOpen(true);
+      setIsImportDialogOpen(false);
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "An unexpected error occurred during import"
+      );
+    } finally {
+      setIsImporting(false);
     }
-
-    const answers = answersResult.data.answers;
-    const extractedData = await importFromJourney({ answers, tenantId: submission.tenant_id });
-
-    if (isErr(extractedData)) {
-      toast.error(extractedData.error.message || "Failed to import venture data");
-      return;
-    }
-
-    setSelectedSubmission(submission);
-    setImportedData(extractedData.data);
-    setIsAddDialogOpen(true);
-    setIsImportDialogOpen(false);
-    setIsImporting(false);
   };
 
   // Calculate metrics

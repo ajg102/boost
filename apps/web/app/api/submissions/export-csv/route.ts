@@ -9,6 +9,7 @@ import {
   JourneyTodo,
   ProgramCurrent,
   ProgramId,
+  User,
 } from "@boost/types";
 import { auth } from "auth";
 import { json2csv } from "json-2-csv";
@@ -48,8 +49,12 @@ export async function GET(req: NextRequest) {
       }
 
       const submissions = await db<FormSubmission>("form_submission")
-        .select("form_submission.*", "user.name as user_name", "user.email as user_email")
-        .join("user", "form_submission.user_id", "user.id")
+        .select<(FormSubmission & { user_name: string; user_email: string })[]>(
+          "form_submission.*",
+          "user.name as user_name",
+          "user.email as user_email"
+        )
+        .join<User>("user", "form_submission.user_id", "user.id")
         .where("tenant_id", tenant.id);
 
       const journeyIds = submissions

@@ -459,8 +459,16 @@ export async function safeAction<T>(
   const correlationId = v4();
 
   // Sanitize params for metrics only (not included in client response)
-  const params = removePII(JSON.stringify(options?.params ?? {}));
-  const sanitizedParams = JSON.parse(params);
+  let sanitizedParams = {};
+  try {
+    const params = removePII(JSON.stringify(options?.params ?? {}));
+    sanitizedParams = JSON.parse(params);
+  } catch (parseError) {
+    // If removePII returns invalid JSON, fall back to empty object
+    // Log the error for debugging
+    console.error("Failed to parse sanitized params JSON:", parseError);
+    sanitizedParams = {};
+  }
 
   const baseOptions = {
     emitMetric: emitMetric,

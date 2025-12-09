@@ -2,12 +2,27 @@ import { knex, MetricsEvent } from "@boost/db";
 import { removePII } from "@coffeeandfun/remove-pii";
 const emitMetric = async (event: Omit<MetricsEvent, "id">) => {
   const db = knex();
-  const sanitizedProps = removePII(JSON.stringify(event.props));
-  const sanitizedEvent = {
-    ...event,
-    props: JSON.parse(sanitizedProps),
-  };
-  await db("metrics_event").insert(sanitizedEvent);
+  try {
+    const sanitizedProps = removePII(JSON.stringify(event.props));
+    let parsedProps;
+    try {
+      parsedProps = JSON.parse(sanitizedProps);
+    } catch (parseError) {
+      // If removePII returns invalid JSON, fall back to an empty object
+      // Log the error for debugging
+      console.error("Failed to parse sanitized props JSON:", parseError);
+      console.error("Sanitized props string:", sanitizedProps);
+      parsedProps = {};
+    }
+    const sanitizedEvent = {
+      ...event,
+      props: parsedProps,
+    };
+    await db("metrics_event").insert(sanitizedEvent);
+  } catch (error) {
+    // If anything else fails, log it but don't throw - metrics shouldn't break the app
+    console.error("Failed to emit metric:", error);
+  }
 };
 
 export default emitMetric;

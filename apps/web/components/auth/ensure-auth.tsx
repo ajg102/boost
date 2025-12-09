@@ -2,6 +2,7 @@
 
 import { ANON_COOKIE_MAX_AGE_SECONDS, ANONYMOUS_COOKIE_NAME } from "lib/auth/session";
 import { signIn, useSession } from "next-auth/react";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { v4 as uuidv4 } from "uuid";
 
@@ -31,6 +32,7 @@ const EnsureAuth = ({ children }: { children: React.ReactNode }) => {
   const { data: session } = useSession();
   const [retryCount, setRetryCount] = useState(0);
   const [hasFailed, setHasFailed] = useState(false);
+  const router = useRouter();
 
   useEffect(() => {
     // If session exists, reset retry state and return early
@@ -40,9 +42,8 @@ const EnsureAuth = ({ children }: { children: React.ReactNode }) => {
       return;
     }
 
-    // Don't attempt if we've exceeded max retries
     if (retryCount >= MAX_RETRIES) {
-      setHasFailed(true);
+      router.refresh();
       return;
     }
 

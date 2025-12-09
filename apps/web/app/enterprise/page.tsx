@@ -13,6 +13,7 @@ import {
   Target,
   Users,
 } from "lucide-react";
+import Image from "next/image";
 
 export const metadata = {
   title: "Enterprise Solutions | Boost - Transform Your Rotational Programs",
@@ -122,8 +123,7 @@ const teamMembers = [
     firstSentence: "Sees programs experience differently.",
     restOfDescription:
       "He's creating the north star for programs and redefining program experiences. A serial program builder with experience building and running programs for multiple entrepreneurial ecosystems, supporting hundreds of participants and driving millions of dollars of growth.",
-    imageUrl:
-      "https://media.licdn.com/dms/image/v2/D5603AQF9awQ_R40CpA/profile-displayphoto-shrink_400_400/profile-displayphoto-shrink_400_400/0/1710378015243?e=1766620800&v=beta&t=6D6NHD9DBDKp-n3f1lWUUmtBfIGaiPxrlqJYXaHd5uQ", // User will add image links
+    imageUrl: "/images/team-members/blake.jpeg",
   },
   {
     name: "Alex Glick",
@@ -131,8 +131,7 @@ const teamMembers = [
     firstSentence: "Been there, done that.",
     restOfDescription:
       "Experience at enterprises with some of the highest-rated development programs in the country. Built internal tools to support rotational program efforts and scaled them across the organization. Former hiring manager for rotational program associates.",
-    imageUrl:
-      "https://media.licdn.com/dms/image/v2/D4E03AQHwEPDtchDPgw/profile-displayphoto-shrink_400_400/profile-displayphoto-shrink_400_400/0/1724630461176?e=1766620800&v=beta&t=pbGQaN9n60MuwQRT3tlbtSglgg9euLvlb8uUgj2uP8Y", // User will add image links
+    imageUrl: "/images/team-members/alex.jpeg",
   },
   {
     name: "Ben Stover",
@@ -140,8 +139,7 @@ const teamMembers = [
     firstSentence: "Making sure results happen.",
     restOfDescription:
       "Hands-on experience inside rotational programs. He knows how they should be built from the inside out. Expert in implementation and roll-out of large-scale enterprise projects, driving positive experiences and measurable outcomes for enterprise customers.",
-    imageUrl:
-      "https://media.licdn.com/dms/image/v2/D4E03AQHcM42FTC3nmw/profile-displayphoto-shrink_400_400/profile-displayphoto-shrink_400_400/0/1662658772017?e=1766620800&v=beta&t=MAsPb8qA0cgEnZMrkOEJf17fEeiq9VGbtX8q1_d7lLo", // User will add image links
+    imageUrl: "/images/team-members/ben.jpeg",
   },
 ];
 
@@ -252,15 +250,9 @@ export default function EnterprisePage() {
               >
                 <div className="absolute inset-0 bg-linear-to-br from-primary/5 via-transparent to-primary/10 opacity-0 transition group-hover:opacity-100" />
                 <div className="relative z-10">
-                  {member.imageUrl && (
-                    <div className="mb-6 aspect-square w-full overflow-hidden rounded-2xl bg-muted">
-                      <img
-                        src={member.imageUrl}
-                        alt={member.name}
-                        className="h-full w-full object-cover"
-                      />
-                    </div>
-                  )}
+                  <div className="mb-6 aspect-square w-full overflow-hidden rounded-2xl bg-muted relative">
+                    <Image src={member.imageUrl} alt={member.name} fill className="object-cover" />
+                  </div>
                   <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs font-medium text-primary mb-3">
                     {member.role}
                   </div>

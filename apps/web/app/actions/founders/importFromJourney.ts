@@ -2,6 +2,7 @@
 
 import { createAmazonBedrock } from "@ai-sdk/amazon-bedrock";
 import { fromIni } from "@aws-sdk/credential-provider-ini";
+import { fromContainerMetadata } from "@aws-sdk/credential-providers";
 import { initDao, knex } from "@boost/db";
 import { obj, OpenFgaDao, user } from "@boost/openfga";
 import { generateObject } from "ai";
@@ -87,11 +88,13 @@ export async function importFromJourney(input: z.infer<typeof schema>) {
       return AppError.forbidden("You do not have permission to import from a journey");
     }
 
+    const credentials = process.env.AWS_PROFILE
+      ? fromIni({ profile: process.env.AWS_PROFILE })
+      : fromContainerMetadata();
+
     const bedrock = createAmazonBedrock({
       region: process.env.AWS_REGION || "us-east-1",
-      ...(process.env.AWS_PROFILE
-        ? { credentials: fromIni({ profile: process.env.AWS_PROFILE }) }
-        : {}),
+      credentialProvider: credentials,
     });
 
     const data = await generateObject({
