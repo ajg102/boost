@@ -64,7 +64,7 @@ const TenantDashboardPage = async ({ params }: DashboardPageProps) => {
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Submissions Dashboard</h1>
           <p className="text-muted-foreground">
-            View and manage all journey submissions for this tenant
+            View and manage all journey submissions for your organization
           </p>
         </div>
       </div>

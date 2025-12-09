@@ -33,7 +33,6 @@ export default async function middleware(req: NextRequest) {
     }
     throw e;
   }
-  logger.debug({ where: "middleware:start", host: resolved.host, path: pathname, requestId });
 
   // --- Maintenance handling ---
   if (pathname.startsWith("/maintenance")) {
@@ -70,18 +69,13 @@ export default async function middleware(req: NextRequest) {
   // --- Get session once ---
   const session = await auth();
   const hasSession = Boolean(session);
-  logger.debug({ where: "middleware:session", requestId, hasSession });
 
   // SUBDOMAIN
   if (!resolved.isApex && resolved.tenantSlug) {
     if (hasSession && pathname.startsWith("/auth")) {
       const apexUrl = new URL(pathname, `${req.nextUrl.protocol}//${resolved.apex}`);
       apexUrl.search = req.nextUrl.search;
-      logger.debug({
-        where: "subdomain:authed:redirect-auth->apex",
-        to: apexUrl.toString(),
-        requestId,
-      });
+
       return NextResponse.redirect(apexUrl);
     }
 
@@ -92,7 +86,7 @@ export default async function middleware(req: NextRequest) {
         resolved.origin
       );
       resolved.searchParams.forEach((v, k) => u.searchParams.set(k, v));
-      logger.debug({ where: "subdomain:rewrite->tenant", to: u.toString(), requestId });
+
       return NextResponse.rewrite(u);
     }
     return NextResponse.next();

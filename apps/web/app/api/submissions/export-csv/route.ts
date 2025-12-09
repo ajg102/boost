@@ -34,7 +34,7 @@ export async function GET(req: NextRequest) {
       const dao = initDao(db);
       const tenant = await dao.tenant.getTenantBySlug(tenantSlug);
       if (!tenant) {
-        return AppError.notFound("Tenant not found").toClient();
+        return AppError.notFound("Tenant not found");
       }
 
       const openfga = new OpenFgaDao();
@@ -44,7 +44,7 @@ export async function GET(req: NextRequest) {
         object: obj("tenant", tenant.id),
       });
       if (!canView) {
-        return AppError.unauthorized("Unauthorized").toClient();
+        return AppError.unauthorized("Unauthorized");
       }
 
       const submissions = await db<FormSubmission>("form_submission")

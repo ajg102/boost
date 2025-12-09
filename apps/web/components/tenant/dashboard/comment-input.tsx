@@ -50,6 +50,7 @@ export default function CommentInput({
   placeholder = "Write a comment…",
   maxHeight = 220,
   submissionId,
+  attachmentUploadUrl,
 }: {
   initialContent?: any;
   onSubmit?: (payload: {
@@ -68,6 +69,7 @@ export default function CommentInput({
   placeholder?: string;
   maxHeight?: number;
   submissionId: string;
+  attachmentUploadUrl?: string;
 }) {
   const [openEmoji, setOpenEmoji] = useState(false);
   const [attachments, setAttachments] = useState<Attachment[]>([]);
@@ -147,7 +149,8 @@ export default function CommentInput({
             const formData = new FormData();
             formData.append("file", file);
 
-            const response = await fetch(`/api/submissions/${submissionId}/attachments`, {
+            const uploadUrl = attachmentUploadUrl || `/api/submissions/${submissionId}/attachments`;
+            const response = await fetch(uploadUrl, {
               method: "POST",
               body: formData,
             });
@@ -197,7 +200,7 @@ export default function CommentInput({
         })
       );
     },
-    [attachments.length, submissionId]
+    [attachments.length, submissionId, attachmentUploadUrl]
   );
 
   const onDrop = useCallback(

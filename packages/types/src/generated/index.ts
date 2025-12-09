@@ -12,12 +12,15 @@ export { type default as MilestoneState, milestoneState } from './MilestoneState
 export { type jsonb_from_dotted_params } from './public/jsonb_from_dotted';
 export { type jsonb_build_nested_params } from './public/jsonb_build_nested';
 export { type jsonb_deep_merge_params } from './public/jsonb_deep_merge';
+export { type FounderNoteId, type default as FounderNote, type FounderNoteInitializer, type FounderNoteMutator, founderNoteId, founderNote, founderNoteInitializer, founderNoteMutator } from './FounderNote';
 export { type TenantId, type default as Tenant, type TenantInitializer, type TenantMutator, tenantId, tenant, tenantInitializer, tenantMutator } from './Tenant';
 export { type SubmissionCommentId, type default as SubmissionComment, type SubmissionCommentInitializer, type SubmissionCommentMutator, submissionCommentId, submissionComment, submissionCommentInitializer, submissionCommentMutator } from './SubmissionComment';
 export { type MetricsEventId, type default as MetricsEvent, type MetricsEventInitializer, type MetricsEventMutator, metricsEventId, metricsEvent, metricsEventInitializer, metricsEventMutator } from './MetricsEvent';
 export { type ProgramId, type default as Program, type ProgramInitializer, type ProgramMutator, programId, program, programInitializer, programMutator } from './Program';
 export { type FormId, type default as Form, type FormInitializer, type FormMutator, formId, form, formInitializer, formMutator } from './Form';
 export { type FormSubmissionStatusId, type default as FormSubmissionStatus, type FormSubmissionStatusInitializer, type FormSubmissionStatusMutator, formSubmissionStatusId, formSubmissionStatus, formSubmissionStatusInitializer, formSubmissionStatusMutator } from './FormSubmissionStatus';
+export { type FounderProfileId, type default as FounderProfile, type FounderProfileInitializer, type FounderProfileMutator, founderProfileId, founderProfile, founderProfileInitializer, founderProfileMutator } from './FounderProfile';
+export { type FounderVentureId, type default as FounderVenture, type FounderVentureInitializer, type FounderVentureMutator, founderVentureId, founderVenture, founderVentureInitializer, founderVentureMutator } from './FounderVenture';
 export { type VerificationTokenIdentifier, type VerificationTokenToken, type default as VerificationToken, type VerificationTokenInitializer, type VerificationTokenMutator, verificationTokenIdentifier, verificationTokenToken, verificationToken, verificationTokenInitializer, verificationTokenMutator } from './VerificationToken';
 export { type JourneyMilestoneId, type default as JourneyMilestone, type JourneyMilestoneInitializer, type JourneyMilestoneMutator, journeyMilestoneId, journeyMilestone, journeyMilestoneInitializer, journeyMilestoneMutator } from './JourneyMilestone';
 export { type FormAnswerId, type default as FormAnswer, type FormAnswerInitializer, type FormAnswerMutator, formAnswerId, formAnswer, formAnswerInitializer, formAnswerMutator } from './FormAnswer';
@@ -29,6 +32,8 @@ export { type TenantBrandId, type default as TenantBrand, type TenantBrandInitia
 export { type UserId, type default as User, type UserInitializer, type UserMutator, userId, user, userInitializer, userMutator } from './User';
 export { type ProgramVersionId, type default as ProgramVersion, type ProgramVersionInitializer, type ProgramVersionMutator, programVersionId, programVersion, programVersionInitializer, programVersionMutator } from './ProgramVersion';
 export { type FormFieldId, type default as FormField, type FormFieldInitializer, type FormFieldMutator, formFieldId, formField, formFieldInitializer, formFieldMutator } from './FormField';
+export { type FounderDocumentId, type default as FounderDocument, type FounderDocumentInitializer, type FounderDocumentMutator, founderDocumentId, founderDocument, founderDocumentInitializer, founderDocumentMutator } from './FounderDocument';
+export { type FounderActionItemId, type default as FounderActionItem, type FounderActionItemInitializer, type FounderActionItemMutator, founderActionItemId, founderActionItem, founderActionItemInitializer, founderActionItemMutator } from './FounderActionItem';
 export { type AdminUserId, type default as AdminUser, type AdminUserInitializer, type AdminUserMutator, adminUserId, adminUser, adminUserInitializer, adminUserMutator } from './AdminUser';
 export { type TenantPaymentId, type default as TenantPayment, type TenantPaymentInitializer, type TenantPaymentMutator, tenantPaymentId, tenantPayment, tenantPaymentInitializer, tenantPaymentMutator } from './TenantPayment';
 export { type JourneyTodoId, type default as JourneyTodo, type JourneyTodoInitializer, type JourneyTodoMutator, journeyTodoId, journeyTodo, journeyTodoInitializer, journeyTodoMutator } from './JourneyTodo';
