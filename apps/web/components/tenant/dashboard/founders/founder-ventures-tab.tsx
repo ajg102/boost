@@ -12,6 +12,7 @@ import {
 import { getFounderSubmissions } from "app/actions/founders/getFounderSubmissions";
 import { getFounderVentures } from "app/actions/founders/getFounderVentures";
 import { getSubmissionFormAnswers } from "app/actions/founders/getSubmissionFormAnswers";
+import { importFromJourney } from "app/actions/founders/importFromJourney";
 import { Badge } from "components/ui/badge";
 import { Button } from "components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "components/ui/card";
@@ -32,6 +33,7 @@ import {
   Download,
   ExternalLink,
   LayoutGrid,
+  Loader2,
   MapPin,
   Plus,
   Table as TableIcon,
@@ -68,6 +70,7 @@ export function FounderVenturesTab({
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isImportDialogOpen, setIsImportDialogOpen] = useState(false);
   const [selectedSubmission, setSelectedSubmission] = useState<FormSubmission | null>(null);
+  const [isImporting, setIsImporting] = useState(false);
   const [importedData, setImportedData] = useState<Partial<any> | null>(null);
   const [editingVenture, setEditingVenture] = useState<FounderVenture | null>(null);
   const [viewMode, setViewMode] = useState<"cards" | "table">("cards");
@@ -121,8 +124,7 @@ export function FounderVenturesTab({
   };
 
   const handleImportFromSubmission = async (submission: FormSubmission) => {
-    setIsImportDialogOpen(false);
-
+    setIsImporting(true);
     // Fetch form answers for this submission
     const answersResult = await getSubmissionFormAnswers({
       tenantSlug,
@@ -135,114 +137,18 @@ export function FounderVenturesTab({
     }
 
     const answers = answersResult.data.answers;
-    const extractedData = extractVentureDataFromSubmission(answers);
+    const extractedData = await importFromJourney({ answers, tenantId: submission.tenant_id });
+
+    if (isErr(extractedData)) {
+      toast.error(extractedData.error.message || "Failed to import venture data");
+      return;
+    }
 
     setSelectedSubmission(submission);
-    setImportedData(extractedData);
+    setImportedData(extractedData.data);
     setIsAddDialogOpen(true);
-  };
-
-  const extractVentureDataFromSubmission = (answers: Record<string, unknown>): Partial<any> => {
-    // Map common question keys to venture fields
-    // This is a best-effort mapping - adjust question keys based on your actual form structure
-    const getAnswer = (keys: string[]): string | undefined => {
-      for (const key of keys) {
-        const value = answers[key];
-        if (value && typeof value === "string" && value.trim()) {
-          return value.trim();
-        }
-        if (Array.isArray(value) && value.length > 0) {
-          return String(value[0]);
-        }
-      }
-      return undefined;
-    };
-
-    const getNumber = (keys: string[]): number | undefined => {
-      for (const key of keys) {
-        const value = answers[key];
-        if (typeof value === "number") {
-          return value;
-        }
-        if (typeof value === "string" && value.trim()) {
-          const parsed = parseInt(value);
-          if (!isNaN(parsed)) {
-            return parsed;
-          }
-        }
-      }
-      return undefined;
-    };
-
-    const getBoolean = (keys: string[]): boolean | undefined => {
-      for (const key of keys) {
-        const value = answers[key];
-        if (typeof value === "boolean") {
-          return value;
-        }
-        if (typeof value === "string") {
-          const lower = value.toLowerCase();
-          if (lower === "true" || lower === "yes") return true;
-          if (lower === "false" || lower === "no") return false;
-        }
-      }
-      return undefined;
-    };
-
-    return {
-      name:
-        getAnswer([
-          "company_name",
-          "business_name",
-          "venture_name",
-          "startup_name",
-          "name",
-          "companyName",
-          "businessName",
-        ]) || "",
-      description:
-        getAnswer([
-          "company_description",
-          "business_description",
-          "description",
-          "about",
-          "companyDescription",
-          "businessDescription",
-        ]) || "",
-      website_url:
-        getAnswer(["website", "website_url", "company_website", "url", "companyWebsite"]) || "",
-      industry: getAnswer(["industry", "sector", "business_industry", "company_industry"]) || "",
-      industry_category: getAnswer(["industry_category", "industryCategory", "category"]) || "",
-      business_type: getAnswer(["business_type", "businessType", "type", "company_type"]) || "",
-      company_stage:
-        getAnswer(["company_stage", "stage", "companyStage", "startup_stage", "growth_stage"]) ||
-        "",
-      company_size:
-        getAnswer(["company_size", "size", "companySize", "team_size", "employees"]) || "",
-      revenue_range:
-        getAnswer(["revenue_range", "revenue", "revenueRange", "annual_revenue"]) || "",
-      revenue_model:
-        getAnswer(["revenue_model", "revenueModel", "business_model", "monetization"]) || "",
-      funding_stage:
-        getAnswer(["funding_stage", "fundingStage", "funding_round", "investment_stage"]) || "",
-      funding_amount_range:
-        getAnswer(["funding_amount", "fundingAmount", "funding_range", "investment_amount"]) || "",
-      country_code: getAnswer(["country", "country_code", "countryCode", "location_country"]) || "",
-      region_code: getAnswer(["region", "region_code", "regionCode", "state", "province"]) || "",
-      city: getAnswer(["city", "location_city", "headquarters"]) || "",
-      customer_count_range_min: getNumber(["customer_count_min", "customers_min", "users_min"]),
-      customer_count_range_max: getNumber(["customer_count_max", "customers_max", "users_max"]),
-      has_traction: getBoolean(["has_traction", "hasTraction", "traction", "has_customers"]),
-      traction_description:
-        getAnswer([
-          "traction_description",
-          "tractionDescription",
-          "traction_details",
-          "milestones",
-        ]) || "",
-      founded_year:
-        getAnswer(["founded_year", "foundedYear", "year_founded", "founding_year"]) || "",
-    };
+    setIsImportDialogOpen(false);
+    setIsImporting(false);
   };
 
   // Calculate metrics
@@ -482,8 +388,7 @@ export function FounderVenturesTab({
         </div>
         <div className="flex gap-2">
           <Button
-            variant="outline"
-            size="sm"
+            variant="ghost"
             onClick={() => setViewMode(viewMode === "cards" ? "table" : "cards")}
           >
             {viewMode === "cards" ? (
@@ -819,37 +724,44 @@ export function FounderVenturesTab({
               available information.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-2">
-            {submissions.length === 0 ? (
-              <p className="text-sm text-muted-foreground text-center py-8">
-                No submissions found.
-              </p>
-            ) : (
-              submissions.map((submission) => (
-                <Card
-                  key={submission.id}
-                  className="cursor-pointer hover:bg-muted/50 transition-colors"
-                  onClick={() => handleImportFromSubmission(submission)}
-                >
-                  <CardContent className="pt-4">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="font-medium">
-                          {(submission as any).form_title || "Form Submission"}
-                        </p>
-                        <p className="text-sm text-muted-foreground">
-                          {new Date(submission.created_at).toLocaleDateString()}
-                        </p>
+          {!isImporting ? (
+            <div className="space-y-2">
+              {submissions.length === 0 ? (
+                <p className="text-sm text-muted-foreground text-center py-8">
+                  No submissions found.
+                </p>
+              ) : (
+                submissions.map((submission) => (
+                  <Card
+                    key={submission.id}
+                    className="cursor-pointer hover:bg-muted/50 transition-colors"
+                    onClick={() => handleImportFromSubmission(submission)}
+                  >
+                    <CardContent className="pt-4">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="font-medium">
+                            {(submission as any).form_title || "Form Submission"}
+                          </p>
+                          <p className="text-sm text-muted-foreground">
+                            {new Date(submission.created_at).toLocaleDateString()}
+                          </p>
+                        </div>
+                        <Button variant="outline" size="sm">
+                          Import
+                        </Button>
                       </div>
-                      <Button variant="outline" size="sm">
-                        Import
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))
-            )}
-          </div>
+                    </CardContent>
+                  </Card>
+                ))
+              )}
+            </div>
+          ) : (
+            <div className="space-y-2 flex flex-col items-center justify-center">
+              <Loader2 className="h-10 w-10 animate-spin" />
+              <p className="text-sm text-muted-foreground text-center">Importing venture data...</p>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </div>

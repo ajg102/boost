@@ -17,13 +17,13 @@ import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(req: NextRequest) {
   const session = await auth();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
 
   return safeApiRoute(
     req,
     async (req) => {
+      if (!session) {
+        return AppError.unauthorized("Unauthorized");
+      }
       const sp = req.nextUrl.searchParams;
       const tenantSlug = sp.get("tenantSlug");
       if (!tenantSlug) {
@@ -140,7 +140,9 @@ export async function GET(req: NextRequest) {
           todos: todoData,
           milestones: milestoneData,
           recommendations: recommendationData,
-          pdfUrl: `https://${apexDomain}/api/journeys/${submission.journey_id}/pdf-url`,
+          pdfUrl: submission.journey_id
+            ? `https://${apexDomain}/api/journeys/${submission.journey_id}/pdf-url`
+            : "No PDF Available",
         };
       });
 
@@ -153,7 +155,7 @@ export async function GET(req: NextRequest) {
           "Content-Type": "text/csv",
           "Content-Disposition": `attachment; filename="submissions-${new Date()
             .toISOString()
-            .replace(/[:.]/g, "-")}}.csv"`,
+            .replace(/[:.]/g, "-")}.csv"`,
         },
       });
     },

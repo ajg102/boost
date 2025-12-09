@@ -66,8 +66,8 @@ export function FounderPageWrapper({
       >
         <StickyHeaderTitle className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">{user.name}</h1>
-            <p className="text-sm text-muted-foreground">{user.email}</p>
+            <h1 className="text-3xl font-bold tracking-tight">{user?.name ?? "Anonymous User"}</h1>
+            <p className="text-sm text-muted-foreground">{user?.email ?? "No email provided"}</p>
           </div>
           {user.email && (
             <Button variant="outline" size="sm" asChild>
