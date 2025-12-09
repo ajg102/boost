@@ -2,7 +2,7 @@
 
 import { initDao, knex } from "@boost/db";
 import { obj, OpenFgaDao, user } from "@boost/openfga";
-import type { FounderActionItemMutator, UserId } from "@boost/types";
+import type { FounderActionItemMutator } from "@boost/types";
 import { auth } from "auth";
 import { AppError, safeAction } from "models/error";
 import { revalidatePath } from "next/cache";
@@ -18,7 +18,6 @@ const schema = z.object({
     priority: z.number().optional(),
     due_at: z.date().nullable().optional(),
     completed_at: z.date().nullable().optional(),
-    assigned_to_user_id: z.string().nullable().optional(),
     metadata_json: z.any().optional(),
   }),
 });
@@ -59,12 +58,8 @@ export async function updateFounderActionItem(input: z.infer<typeof schema>) {
       }
 
       // Convert empty strings to null for nullable fields
-      const cleanedUpdates = {
+      const cleanedUpdates: typeof updates = {
         ...updates,
-        assigned_to_user_id:
-          updates.assigned_to_user_id && updates.assigned_to_user_id.trim() !== ""
-            ? (updates.assigned_to_user_id as UserId)
-            : null,
       };
 
       const mutator: FounderActionItemMutator = {

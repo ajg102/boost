@@ -78,6 +78,11 @@ export async function GET(req: NextRequest) {
         programMap.set(program.program_id, program);
       }
 
+      const apexDomain = process.env.NEXT_PUBLIC_APEX_DOMAIN;
+      if (!apexDomain) {
+        throw new Error("NEXT_PUBLIC_APEX_DOMAIN environment variable is not set");
+      }
+
       const submissionsWithJourneyData = submissions.map((submission) => {
         const journeySession = journeySessions.find(
           (journeySession) => journeySession.id === submission.journey_id
@@ -135,7 +140,7 @@ export async function GET(req: NextRequest) {
           todos: todoData,
           milestones: milestoneData,
           recommendations: recommendationData,
-          pdfUrl: `https://${process.env.NEXT_PUBLIC_APEX_DOMAIN}/api/journeys/${submission.journey_id}/pdf-url`,
+          pdfUrl: `https://${apexDomain}/api/journeys/${submission.journey_id}/pdf-url`,
         };
       });
 
@@ -146,9 +151,9 @@ export async function GET(req: NextRequest) {
       return new NextResponse(csvData, {
         headers: {
           "Content-Type": "text/csv",
-          "Content-Disposition": `attachment; filename="submissions-${new Date().toLocaleString(
-            "en-US"
-          )}.csv"`,
+          "Content-Disposition": `attachment; filename="submissions-${new Date()
+            .toISOString()
+            .replace(/[:.]/g, "-")}}.csv"`,
         },
       });
     },

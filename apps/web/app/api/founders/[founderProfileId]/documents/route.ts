@@ -78,6 +78,11 @@ export async function GET(
     // Decode the S3 key (it may be URL encoded)
     const decodedS3Key = decodeURIComponent(s3Key);
 
+    // Check for path traversal attempts
+    if (decodedS3Key.includes("..") || decodedS3Key.includes("\0")) {
+      return NextResponse.json({ error: "Invalid document path" }, { status: 403 });
+    }
+
     // Verify the S3 key belongs to the requested founder profile
     const expectedPrefix = `founders/${founderProfileId}/documents/`;
     if (!decodedS3Key.startsWith(expectedPrefix)) {
@@ -202,7 +207,9 @@ export async function POST(
     // Determine content disposition based on file type
     const isInlineType = file.type.startsWith("image/") || file.type === "application/pdf";
     const dispositionType = isInlineType ? "inline" : "attachment";
-    const contentDisposition = `${dispositionType}; ${sanitizeFilenameForHeader(file.name)}`;
+    const contentDisposition = `${dispositionType}; filename=${sanitizeFilenameForHeader(
+      file.name
+    )}`;
 
     // Upload to S3
     const uploadResult = await uploadToS3({

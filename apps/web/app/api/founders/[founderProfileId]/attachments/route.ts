@@ -106,7 +106,9 @@ export async function POST(
     // Determine content disposition based on file type
     const isInlineType = file.type.startsWith("image/") || file.type === "application/pdf";
     const dispositionType = isInlineType ? "inline" : "attachment";
-    const contentDisposition = `${dispositionType}; ${sanitizeFilenameForHeader(file.name)}`;
+    const contentDisposition = `${dispositionType}; filename=${sanitizeFilenameForHeader(
+      file.name
+    )}`;
 
     // Upload to S3
     const uploadResult = await uploadToS3({

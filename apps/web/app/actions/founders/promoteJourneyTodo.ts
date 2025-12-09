@@ -2,7 +2,7 @@
 
 import { initDao, knex } from "@boost/db";
 import { obj, OpenFgaDao, user } from "@boost/openfga";
-import type { FounderActionItemInitializer } from "@boost/types";
+import type { FounderActionItemInitializer, FounderProfileId, UserId } from "@boost/types";
 import { auth } from "auth";
 import { AppError, safeAction } from "models/error";
 import { revalidatePath } from "next/cache";
@@ -73,8 +73,8 @@ export async function promoteJourneyTodo(input: z.infer<typeof schema>) {
       // Create action item from todo
       const initializer: FounderActionItemInitializer = {
         tenant_id: tenant.id,
-        founder_profile_id: founderProfileId as any,
-        created_by_user_id: session.user.id as any,
+        founder_profile_id: founderProfileId as FounderProfileId,
+        created_by_user_id: session.user.id as UserId,
         title: todo.title,
         description: todo.description,
         status: "pending",

@@ -36,7 +36,6 @@ const actionItemSchema = z.object({
   status: z.string(),
   priority: z.number().min(0).max(2),
   due_at: z.string().nullable().optional(),
-  assigned_to_user_id: z.string().nullable().optional(),
 });
 
 type ActionItemFormData = z.infer<typeof actionItemSchema>;
@@ -66,7 +65,6 @@ export function FounderActionItemForm({
       status: "pending",
       priority: 0,
       due_at: "",
-      assigned_to_user_id: "",
     },
   });
 
@@ -79,7 +77,6 @@ export function FounderActionItemForm({
         status: actionItem.status || "pending",
         priority: actionItem.priority ?? 0,
         due_at: actionItem.due_at ? new Date(actionItem.due_at).toISOString().split("T")[0] : "",
-        assigned_to_user_id: actionItem.assigned_to_user_id || "",
       });
     } else {
       form.reset({
@@ -88,7 +85,6 @@ export function FounderActionItemForm({
         status: "pending",
         priority: 0,
         due_at: "",
-        assigned_to_user_id: "",
       });
     }
   }, [actionItem, form]);
@@ -105,10 +101,6 @@ export function FounderActionItemForm({
     const actionItemData = {
       ...data,
       due_at: dueAt,
-      assigned_to_user_id:
-        data.assigned_to_user_id && data.assigned_to_user_id.trim() !== ""
-          ? data.assigned_to_user_id
-          : null,
     };
 
     let result;

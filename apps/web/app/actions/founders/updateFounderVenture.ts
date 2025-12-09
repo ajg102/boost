@@ -58,7 +58,7 @@ export async function updateFounderVenture(input: z.infer<typeof schema>) {
         object: obj("tenant", tenant.id),
       });
       if (!canEdit) {
-        return AppError.unauthorized("You do not have permission to update ventures");
+        return AppError.forbidden("You do not have permission to update ventures");
       }
 
       const venture = await db("founder_venture")

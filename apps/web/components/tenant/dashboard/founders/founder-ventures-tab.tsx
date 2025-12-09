@@ -48,6 +48,15 @@ interface FounderVenturesTabProps {
   tenantSlug: string;
 }
 
+const isValidUrl = (url: string): boolean => {
+  try {
+    const parsedUrl = new URL(url);
+    return ["http:", "https:"].includes(parsedUrl.protocol);
+  } catch {
+    return false;
+  }
+};
+
 export function FounderVenturesTab({
   founderProfileId,
   userId,
@@ -679,7 +688,7 @@ export function FounderVenturesTab({
                   </div>
                 )}
 
-                {venture.website_url && (
+                {venture.website_url && isValidUrl(venture.website_url) && (
                   <a
                     href={venture.website_url}
                     target="_blank"

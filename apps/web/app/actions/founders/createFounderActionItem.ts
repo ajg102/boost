@@ -2,7 +2,7 @@
 
 import { initDao, knex } from "@boost/db";
 import { obj, OpenFgaDao, user } from "@boost/openfga";
-import type { FounderActionItemInitializer } from "@boost/types";
+import type { FounderActionItemInitializer, FounderProfileId, UserId } from "@boost/types";
 import { auth } from "auth";
 import { AppError, safeAction } from "models/error";
 import { revalidatePath } from "next/cache";
@@ -17,7 +17,6 @@ const schema = z.object({
     status: z.string().optional(),
     priority: z.number().optional(),
     due_at: z.date().nullable().optional(),
-    assigned_to_user_id: z.string().nullable().optional(),
     metadata_json: z.any().optional(),
   }),
 });
@@ -60,17 +59,13 @@ export async function createFounderActionItem(input: z.infer<typeof schema>) {
 
       const initializer: FounderActionItemInitializer = {
         tenant_id: tenant.id,
-        founder_profile_id: founderProfileId as any,
-        created_by_user_id: session.user.id as any,
+        founder_profile_id: founderProfileId as FounderProfileId,
+        created_by_user_id: session.user.id as UserId,
         title: actionItem.title,
         description: actionItem.description ?? null,
         status: actionItem.status ?? "pending",
         priority: actionItem.priority ?? 0,
         due_at: actionItem.due_at ?? null,
-        assigned_to_user_id:
-          actionItem.assigned_to_user_id && actionItem.assigned_to_user_id.trim() !== ""
-            ? (actionItem.assigned_to_user_id as any)
-            : null,
         metadata_json: actionItem.metadata_json ?? {},
       };
 

@@ -142,8 +142,8 @@ export function FounderVentureForm({
             region_code: venture.region_code || "",
             city: venture.city || "",
             revenue_model: venture.revenue_model || "",
-            customer_count_range_min: venture.customer_count_range_min || undefined,
-            customer_count_range_max: venture.customer_count_range_max || undefined,
+            customer_count_range_min: venture.customer_count_range_min ?? undefined,
+            customer_count_range_max: venture.customer_count_range_max ?? undefined,
             has_traction: venture.has_traction || false,
             traction_description: venture.traction_description || "",
             founded_year: venture.founded_year
