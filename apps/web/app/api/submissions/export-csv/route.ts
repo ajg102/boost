@@ -139,7 +139,7 @@ export async function GET(req: NextRequest) {
         };
       });
 
-      const csvData = json2csv(submissionsWithJourneyData, {
+      const csvData = await json2csv(submissionsWithJourneyData, {
         arrayIndexesAsKeys: true,
         unwindArrays: true,
       });

@@ -1,11 +1,11 @@
-import { GetObjectCommand, HeadObjectCommand } from "@aws-sdk/client-s3";
-import { appEnvSchema } from "@boost/config";
+import { HeadObjectCommand } from "@aws-sdk/client-s3";
+import { appEnvSchema } from "@boost/config/web";
 import { knex } from "@boost/db";
 import { obj, OpenFgaDao, user } from "@boost/openfga";
 import { auth } from "auth";
 import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { getS3Client, getSignedUrl, uploadToS3 } from "services/aws/s3";
+import { getS3Client, getS3PresignedUrl, uploadToS3 } from "services/aws/s3";
 
 const COMMENT_ATTACHMENT_MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 const COMMENT_ATTACHMENT_ACCEPTED_MIME_TYPES = [
@@ -98,16 +98,18 @@ export async function GET(
     }
 
     // Generate presigned URL
-    const url = await getSignedUrl(
-      s3Client,
-      new GetObjectCommand({ Bucket: bucketName, Key: decodedS3Key }),
-      {
-        expiresIn: 900, // 15 minutes
-      }
-    );
+    const url = await getS3PresignedUrl({
+      bucketName,
+      key: decodedS3Key,
+      expiresIn: 900, // 15 minutes
+    });
+
+    if (!url.success || !url.url) {
+      return NextResponse.json({ error: "Failed to generate presigned URL" }, { status: 500 });
+    }
 
     // Redirect to the presigned URL
-    return NextResponse.redirect(url);
+    return NextResponse.redirect(url.url);
   } catch (error) {
     console.error("Document download error:", error);
     return NextResponse.json(

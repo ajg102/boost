@@ -2,7 +2,7 @@
 
 import { initDao, knex } from "@boost/db";
 import { obj, OpenFgaDao, user } from "@boost/openfga";
-import type { FounderActionItemMutator } from "@boost/types";
+import type { FounderActionItemMutator, UserId } from "@boost/types";
 import { auth } from "auth";
 import { AppError, safeAction } from "models/error";
 import { revalidatePath } from "next/cache";
@@ -63,7 +63,7 @@ export async function updateFounderActionItem(input: z.infer<typeof schema>) {
         ...updates,
         assigned_to_user_id:
           updates.assigned_to_user_id && updates.assigned_to_user_id.trim() !== ""
-            ? updates.assigned_to_user_id
+            ? (updates.assigned_to_user_id as UserId)
             : null,
       };
 

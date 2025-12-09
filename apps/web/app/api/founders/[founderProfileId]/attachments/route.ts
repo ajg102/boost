@@ -1,4 +1,4 @@
-import { appEnvSchema } from "@boost/config";
+import { appEnvSchema } from "@boost/config/web";
 import { knex } from "@boost/db";
 import { obj, OpenFgaDao, user } from "@boost/openfga";
 import { auth } from "auth";
