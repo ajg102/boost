@@ -80,7 +80,7 @@ export function PublicResourceCard({
     } else {
       toast.error("Share not available");
     }
-  }, [resource, tenantSlug, searchQuery, selectedType, selectedTag]);
+  }, [resource, searchQuery, selectedType, selectedTag]);
   const formatType = (type: string): string => {
     return type.toUpperCase();
   };

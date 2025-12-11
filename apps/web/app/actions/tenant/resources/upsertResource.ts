@@ -64,7 +64,7 @@ export async function upsertResource(input: z.infer<typeof schema>) {
       });
 
       if (!isEditor) {
-        return AppError.unauthorized("Unauthorized - editor access required");
+        return AppError.forbidden("Forbidden - editor access required");
       }
 
       // Ensure either file or external URL is provided

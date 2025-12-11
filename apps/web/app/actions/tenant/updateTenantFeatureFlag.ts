@@ -51,7 +51,7 @@ export async function updateTenantFeatureFlag(input: z.infer<typeof schema>) {
       // Check if this setting requires super admin access
       if (lockedFeatureFlagsKeys.includes(key)) {
         const isSuperAdmin = await openfga.check({
-          user: `user:${session.user.id}`,
+          user: user(session.user.id),
           relation: "super_admin",
           object: "system:root",
         });
@@ -87,11 +87,11 @@ export async function updateTenantFeatureFlag(input: z.infer<typeof schema>) {
           value,
         });
 
-      // Revalidate the specified path or default to tenant resources page
+      // Revalidate the specified path or default to feature flags settings page
       if (pathToRevalidate) {
         revalidatePath(pathToRevalidate);
       } else {
-        revalidatePath(`/t/${tenantSlug}/resources`);
+        revalidatePath(`/t/${tenantSlug}/dashboard/settings/feature-flags`);
       }
 
       return { success: true };

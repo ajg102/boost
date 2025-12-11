@@ -98,10 +98,17 @@ function sanitizeFilenameForHeader(filename: string): string {
 
   // Limit length to prevent excessively long filenames (255 bytes is a common limit)
   // We'll use 200 characters to be safe, accounting for encoding overhead
-  if (sanitized.length > 200) {
+  const encoder = new TextEncoder();
+  if (encoder.encode(sanitized).length > 200) {
     const ext = sanitized.includes(".") ? sanitized.substring(sanitized.lastIndexOf(".")) : "";
     const nameWithoutExt = sanitized.substring(0, sanitized.lastIndexOf(".") || sanitized.length);
-    sanitized = nameWithoutExt.substring(0, 200 - ext.length) + ext;
+    // Trim to fit within byte limit
+    const maxNameBytes = 200 - encoder.encode(ext).length;
+    let truncated = nameWithoutExt;
+    while (encoder.encode(truncated).length > maxNameBytes && truncated.length > 0) {
+      truncated = truncated.slice(0, -1);
+    }
+    sanitized = truncated + ext;
   }
 
   // If sanitized name is empty, use a safe default
@@ -128,14 +135,34 @@ function sanitizeFilenameForHeader(filename: string): string {
 export const getContentDisposition = (file: File) => {
   const isInlineType = file.type.startsWith("image/") || file.type === "application/pdf";
   const dispositionType = isInlineType ? "inline" : "attachment";
-  const contentDisposition = `${dispositionType}; filename="${sanitizeFilenameForHeader(
-    file.name
-  )}"`;
+  const contentDisposition = `${dispositionType}; ${sanitizeFilenameForHeader(file.name)}`;
   return contentDisposition;
 };
 
+/**
+ * Formats S3 tags as a URL-encoded query string for the x-amz-tagging header.
+ * Tags must be UTF-8 encoded then URL-encoded as query parameters.
+ *
+ * @param tags - Record of tag key-value pairs
+ * @returns URL-encoded query string in format "key1=value1&key2=value2"
+ */
 export const getS3Tags = (tags: Record<string, string>) => {
-  return Object.entries(tags)
-    .map(([key, value]) => `${key}=${value}`)
-    .join(",");
+  // Ensure no duplicate keys
+  const uniqueTags = new Map<string, string>();
+  Object.entries(tags).forEach(([key, value]) => {
+    if (key && value) {
+      uniqueTags.set(key, value);
+    }
+  });
+
+  // Format as URL-encoded query string
+  // Each key and value must be URL-encoded separately
+  return Array.from(uniqueTags.entries())
+    .map(([key, value]) => {
+      // URL-encode both key and value
+      const encodedKey = encodeURIComponent(key);
+      const encodedValue = encodeURIComponent(value);
+      return `${encodedKey}=${encodedValue}`;
+    })
+    .join("&");
 };
