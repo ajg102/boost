@@ -3,32 +3,14 @@ import { initDao, knex } from "@boost/db";
 import { obj, OpenFgaDao, user } from "@boost/openfga";
 import { auth } from "auth";
 import crypto from "crypto";
+import {
+  getContentDisposition,
+  getS3Tags,
+  RESOURCE_ACCEPTED_MIME_TYPES,
+  RESOURCE_MAX_FILE_SIZE,
+} from "lib/file-upload-helpers";
 import { NextRequest, NextResponse } from "next/server";
-import { getS3PresignedUrl, uploadToS3 } from "services/aws/s3";
-
-const RESOURCE_MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB
-const RESOURCE_ACCEPTED_MIME_TYPES = [
-  "image/jpeg",
-  "image/png",
-  "image/gif",
-  "image/webp",
-  "application/pdf",
-  "application/msword",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  "application/vnd.ms-excel",
-  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  "application/vnd.ms-powerpoint",
-  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-  "text/plain",
-  "text/csv",
-  "video/mp4",
-  "video/mpeg",
-  "video/quicktime",
-] as const;
-
-function sanitizeFilenameForHeader(filename: string): string {
-  return filename.replace(/[^\w\s.-]/g, "_").replace(/\s+/g, "_");
-}
+import { uploadToS3 } from "services/aws/s3";
 
 /**
  * POST: Uploads a file for a tenant resource to S3.
@@ -80,7 +62,11 @@ export async function POST(
     const file = fileEntry;
 
     // Validate file type
-    if (!(RESOURCE_ACCEPTED_MIME_TYPES as readonly string[]).includes(file.type)) {
+    if (
+      !RESOURCE_ACCEPTED_MIME_TYPES.includes(
+        file.type as (typeof RESOURCE_ACCEPTED_MIME_TYPES)[number]
+      )
+    ) {
       return NextResponse.json({ error: "Invalid file type" }, { status: 400 });
     }
 
@@ -110,11 +96,7 @@ export async function POST(
     const s3Key = `tenants/${tenant.id}/resources/${md5Hash}-${sanitizedName}`;
 
     // Determine content disposition based on file type
-    const isInlineType = file.type.startsWith("image/") || file.type === "application/pdf";
-    const dispositionType = isInlineType ? "inline" : "attachment";
-    const contentDisposition = `${dispositionType}; filename=${sanitizeFilenameForHeader(
-      file.name
-    )}`;
+    const contentDisposition = getContentDisposition(file);
 
     // Upload to S3
     const uploadResult = await uploadToS3({
@@ -123,6 +105,10 @@ export async function POST(
       body: buffer,
       contentType: file.type,
       contentDisposition,
+      tags: getS3Tags({
+        tenant: tenant.id,
+        uploadedByUserId: session.user.id,
+      }),
     });
 
     if (!uploadResult.success) {
@@ -132,18 +118,12 @@ export async function POST(
       );
     }
 
-    // Generate presigned URL for immediate access
-    const urlResult = await getS3PresignedUrl({
-      bucketName,
-      key: s3Key,
-      expiresIn: 3600 * 24 * 7, // 7 days
-    });
-
-    // Return the S3 key, URL, and metadata
+    // Return the S3 key and metadata
+    // Note: s3Url will be set to the API endpoint in upsertResource after the resource is created
     return NextResponse.json({
       success: true,
       s3Key,
-      s3Url: urlResult.success ? urlResult.url : null,
+      s3Url: null, // Will be set to API endpoint after resource creation
       md5Hash,
       name: file.name,
       mime: file.type,

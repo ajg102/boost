@@ -7,7 +7,8 @@ import { Button } from "components/ui/button";
 import { Input } from "components/ui/input";
 import { Filter, Search, X } from "lucide-react";
 import { isErr } from "models/error/utils";
-import { useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { PublicResourceCard } from "./public-resource-card";
 
 interface PublicResourcesListProps {
@@ -18,12 +19,34 @@ interface PublicResourcesListProps {
  * Public resources list component with search and filter functionality.
  */
 export function PublicResourcesList({ tenantSlug }: PublicResourcesListProps) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const [resources, setResources] = useState<TenantResource[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedType, setSelectedType] = useState<string | null>(null);
-  const [selectedTag, setSelectedTag] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState(searchParams.get("search") || "");
+  const [selectedType, setSelectedType] = useState<string | null>(searchParams.get("type") || null);
+  const [selectedTag, setSelectedTag] = useState<string | null>(searchParams.get("tag") || null);
   const [showFilters, setShowFilters] = useState(false);
+
+  // Update URL when filters change (but not on initial mount)
+  const isInitialMount = useRef(true);
+  useEffect(() => {
+    if (isInitialMount.current) {
+      isInitialMount.current = false;
+      return;
+    }
+
+    const params = new URLSearchParams();
+    if (searchQuery) params.set("search", searchQuery);
+    if (selectedType) params.set("type", selectedType);
+    if (selectedTag) params.set("tag", selectedTag);
+
+    const newUrl = params.toString()
+      ? `${window.location.pathname}?${params.toString()}`
+      : window.location.pathname;
+
+    router.replace(newUrl, { scroll: false });
+  }, [searchQuery, selectedType, selectedTag, router]);
 
   // Load resources
   useEffect(() => {
@@ -38,10 +61,21 @@ export function PublicResourcesList({ tenantSlug }: PublicResourcesListProps) {
         setResources(result.data.resources);
       }
       setIsLoading(false);
+
+      // Scroll to resource if specified in URL
+      const resourceId = searchParams.get("resource");
+      if (resourceId) {
+        setTimeout(() => {
+          const element = document.getElementById(`resource-${resourceId}`);
+          if (element) {
+            element.scrollIntoView({ behavior: "smooth", block: "center" });
+          }
+        }, 100);
+      }
     };
 
     void loadResources();
-  }, [tenantSlug]);
+  }, [tenantSlug, searchParams]);
 
   // Get all unique types and tags
   const allTypes = useMemo(() => {
@@ -229,9 +263,24 @@ export function PublicResourcesList({ tenantSlug }: PublicResourcesListProps) {
         </div>
       ) : (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {filteredResources.map((resource) => (
-            <PublicResourceCard key={resource.id} resource={resource} tenantSlug={tenantSlug} />
-          ))}
+          {filteredResources.map((resource) => {
+            const resourceId = searchParams.get("resource");
+            return (
+              <div
+                key={resource.id}
+                id={resourceId === resource.id ? `resource-${resource.id}` : undefined}
+                className={resourceId === resource.id ? "scroll-mt-24" : ""}
+              >
+                <PublicResourceCard
+                  resource={resource}
+                  tenantSlug={tenantSlug}
+                  searchQuery={searchQuery}
+                  selectedType={selectedType}
+                  selectedTag={selectedTag}
+                />
+              </div>
+            );
+          })}
         </div>
       )}
     </div>

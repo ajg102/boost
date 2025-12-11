@@ -1,6 +1,6 @@
 "use client";
 
-import type { TenantResource } from "@boost/types";
+import { resourceType, type TenantResource } from "@boost/types";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { upsertResource } from "app/actions/tenant/resources/upsertResource";
 import ChipsInput from "components/admin/forms/chips-input";
@@ -39,7 +39,7 @@ const resourceSchema = z
     title: z.string().min(1, "Title is required"),
     description: z.string().nullable().optional(),
     tags: z.array(z.string()).default([]),
-    type: z.enum(["template", "video", "article", "course", "tool", "document", "other"]),
+    type: resourceType,
     s3_key: z.string().nullable().optional(),
     s3_url: z.string().nullable().optional(),
     file_name: z.string().nullable().optional(),

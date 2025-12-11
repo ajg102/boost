@@ -6,6 +6,7 @@ import type { TenantResource, TenantResourceId, UserId } from "@boost/types";
 import { auth } from "auth";
 import { AppError, safeAction } from "models/error";
 import { revalidatePath } from "next/cache";
+import { v4 as uuidv4 } from "uuid";
 import { z } from "zod";
 
 const schema = z.object({
@@ -40,6 +41,8 @@ export async function upsertResource(input: z.infer<typeof schema>) {
   return safeAction(
     async () => {
       const validated = schema.parse(input);
+
+      const resourceId = validated.id || uuidv4();
 
       if (!session) {
         return AppError.unauthorized("Unauthorized");
@@ -80,7 +83,9 @@ export async function upsertResource(input: z.infer<typeof schema>) {
         tags: validated.tags ?? [],
         type: validated.type,
         s3_key: validated.s3_key ?? null,
-        s3_url: validated.s3_url ?? null,
+        s3_url: validated.s3_key
+          ? `/api/tenant/${validated.tenantSlug}/resources/${resourceId}/download`
+          : null,
         file_name: validated.file_name ?? null,
         mime_type: validated.mime_type ?? null,
         file_size_bytes: validated.file_size_bytes ?? null,
@@ -95,7 +100,7 @@ export async function upsertResource(input: z.infer<typeof schema>) {
       // For existing resources (with id): conflict triggers, merge updates with updated fields
       const insertData = {
         ...resourceData,
-        id: validated.id as TenantResourceId | undefined,
+        id: resourceId as TenantResourceId,
         created_by_user_id: validated.id ? undefined : userId,
         created_at: validated.id ? undefined : now,
         updated_at: now,

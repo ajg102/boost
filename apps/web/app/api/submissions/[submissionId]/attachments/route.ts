@@ -1,57 +1,16 @@
-import {
-  COMMENT_ATTACHMENT_ACCEPTED_MIME_TYPES,
-  COMMENT_ATTACHMENT_MAX_FILE_SIZE,
-} from "@boost/config";
 import { appEnvSchema } from "@boost/config/web";
 import { knex } from "@boost/db";
 import { obj, OpenFgaDao, user } from "@boost/openfga";
 import { auth } from "auth";
+import {
+  COMMENT_ATTACHMENT_ACCEPTED_MIME_TYPES,
+  COMMENT_ATTACHMENT_MAX_FILE_SIZE,
+  getContentDisposition,
+  getS3Tags,
+} from "lib/file-upload-helpers";
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "node:crypto";
 import { getS3ObjectMetadata, getS3PresignedUrl, uploadToS3 } from "services/aws/s3";
-
-/**
- * Sanitizes a filename for use in Content-Disposition headers.
- * Returns both a safe ASCII filename and an RFC 5987 encoded filename* parameter.
- *
- * @param filename - The original filename
- * @returns A Content-Disposition filename value with both ASCII and UTF-8 encoded versions
- */
-function sanitizeFilenameForHeader(filename: string): string {
-  // Remove/replace CR, LF, and double quotes to prevent header injection
-  let sanitized = filename
-    .replace(/[\r\n]/g, "") // Remove CR/LF
-    .replace(/"/g, "'") // Replace double quotes with single quotes
-    .trim();
-
-  // Limit length to prevent excessively long filenames (255 bytes is a common limit)
-  // We'll use 200 characters to be safe, accounting for encoding overhead
-  if (sanitized.length > 200) {
-    const ext = sanitized.includes(".") ? sanitized.substring(sanitized.lastIndexOf(".")) : "";
-    const nameWithoutExt = sanitized.substring(0, sanitized.lastIndexOf(".") || sanitized.length);
-    sanitized = nameWithoutExt.substring(0, 200 - ext.length) + ext;
-  }
-
-  // If sanitized name is empty, use a safe default
-  if (!sanitized || sanitized.length === 0) {
-    sanitized = "attachment.bin";
-  }
-
-  // Create safe ASCII filename (only printable ASCII characters)
-  const asciiFilename = sanitized.replace(/[^\x20-\x7E]/g, "_");
-
-  // RFC 5987 encoding for UTF-8 filenames
-  // Format: filename="ascii"; filename*=UTF-8''encoded
-  const utf8Encoded = encodeURIComponent(sanitized).replace(/'/g, "%27");
-
-  // If the ASCII version is the same as the original (no special chars), just use it
-  if (asciiFilename === sanitized) {
-    return `filename="${asciiFilename}"`;
-  }
-
-  // Return both ASCII and UTF-8 encoded versions
-  return `filename="${asciiFilename}"; filename*=UTF-8''${utf8Encoded}`;
-}
 
 /**
  * GET: Generates a presigned URL for downloading a comment attachment from S3.
@@ -157,7 +116,7 @@ export async function GET(
     const filenameFromKey = decodedS3Key.split("/").pop() || "attachment.bin";
     const responseContentDisposition = isAlreadyInline
       ? undefined
-      : `inline; ${sanitizeFilenameForHeader(filenameFromKey)}`;
+      : getContentDisposition(new File([], filenameFromKey, { type: metadata.contentType }));
 
     const result = await getS3PresignedUrl({
       bucketName,
@@ -276,9 +235,7 @@ export async function POST(
 
     // Determine content disposition based on file type
     // Images and PDFs should be inline (openable in browser), others should be attachments
-    const isInlineType = file.type.startsWith("image/") || file.type === "application/pdf";
-    const dispositionType = isInlineType ? "inline" : "attachment";
-    const contentDisposition = `${dispositionType}; ${sanitizeFilenameForHeader(file.name)}`;
+    const contentDisposition = getContentDisposition(file);
 
     // Upload to S3
     const uploadResult = await uploadToS3({
@@ -287,6 +244,12 @@ export async function POST(
       body: buffer,
       contentType: file.type,
       contentDisposition,
+      tags: getS3Tags({
+        tenant: formSubmission.tenant_id,
+        submissionId,
+        uploadedByUserId: session.user.id,
+        attachmentType: "comment",
+      }),
     });
 
     if (!uploadResult.success) {

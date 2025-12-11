@@ -11,7 +11,7 @@ import { z } from "zod";
 const schema = z.object({
   tenantSlug: z.string(),
   key: z.enum(featureFlagsKeys),
-  value: z.unknown(),
+  value: z.boolean(),
   revalidatePath: z.string().optional(),
 });
 

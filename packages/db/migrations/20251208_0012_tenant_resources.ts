@@ -44,7 +44,12 @@ export async function up(knex: Knex) {
 
     // File upload support (S3)
     table.text("s3_key").nullable().comment("S3 key for uploaded file");
-    table.text("s3_url").nullable().comment("Full S3 URL for the file");
+    table
+      .text("s3_url")
+      .nullable()
+      .comment(
+        "API endpoint URL for downloading the file (e.g., /api/tenant/{slug}/resources/{id}/download)"
+      );
     table.text("file_name").nullable().comment("Original filename");
     table.text("mime_type").nullable().comment("MIME type of the file");
     table.bigInteger("file_size_bytes").nullable().comment("File size in bytes");

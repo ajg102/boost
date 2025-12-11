@@ -3,25 +3,14 @@ import { knex } from "@boost/db";
 import { obj, OpenFgaDao, user } from "@boost/openfga";
 import { auth } from "auth";
 import crypto from "crypto";
+import {
+  COMMENT_ATTACHMENT_ACCEPTED_MIME_TYPES,
+  COMMENT_ATTACHMENT_MAX_FILE_SIZE,
+  getContentDisposition,
+  getS3Tags,
+} from "lib/file-upload-helpers";
 import { NextRequest, NextResponse } from "next/server";
 import { uploadToS3 } from "services/aws/s3";
-
-const COMMENT_ATTACHMENT_MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
-const COMMENT_ATTACHMENT_ACCEPTED_MIME_TYPES = [
-  "image/jpeg",
-  "image/png",
-  "image/gif",
-  "image/webp",
-  "application/pdf",
-  "application/msword",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  "text/plain",
-  "text/csv",
-] as const;
-
-function sanitizeFilenameForHeader(filename: string): string {
-  return filename.replace(/[^\w\s.-]/g, "_").replace(/\s+/g, "_");
-}
 
 /**
  * POST: Uploads an attachment for a founder note to S3.
@@ -72,7 +61,11 @@ export async function POST(
     const file = fileEntry;
 
     // Validate file type
-    if (!(COMMENT_ATTACHMENT_ACCEPTED_MIME_TYPES as readonly string[]).includes(file.type)) {
+    if (
+      !COMMENT_ATTACHMENT_ACCEPTED_MIME_TYPES.includes(
+        file.type as (typeof COMMENT_ATTACHMENT_ACCEPTED_MIME_TYPES)[number]
+      )
+    ) {
       return NextResponse.json({ error: "Invalid file type" }, { status: 400 });
     }
 
@@ -104,11 +97,7 @@ export async function POST(
     const s3Key = `founders/${founderProfileId}/attachments/${md5Hash}-${sanitizedName}`;
 
     // Determine content disposition based on file type
-    const isInlineType = file.type.startsWith("image/") || file.type === "application/pdf";
-    const dispositionType = isInlineType ? "inline" : "attachment";
-    const contentDisposition = `${dispositionType}; filename=${sanitizeFilenameForHeader(
-      file.name
-    )}`;
+    const contentDisposition = getContentDisposition(file);
 
     // Upload to S3
     const uploadResult = await uploadToS3({
@@ -117,6 +106,12 @@ export async function POST(
       body: buffer,
       contentType: file.type,
       contentDisposition,
+      tags: getS3Tags({
+        tenant: profile.tenant_id,
+        founderProfileId,
+        uploadedByUserId: session.user.id,
+        attachmentType: "comment",
+      }),
     });
 
     if (!uploadResult.success) {

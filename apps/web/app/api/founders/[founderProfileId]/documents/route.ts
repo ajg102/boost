@@ -4,26 +4,14 @@ import { knex } from "@boost/db";
 import { obj, OpenFgaDao, user } from "@boost/openfga";
 import { auth } from "auth";
 import crypto from "crypto";
+import {
+  COMMENT_ATTACHMENT_ACCEPTED_MIME_TYPES,
+  COMMENT_ATTACHMENT_MAX_FILE_SIZE,
+  getContentDisposition,
+  getS3Tags,
+} from "lib/file-upload-helpers";
 import { NextRequest, NextResponse } from "next/server";
 import { getS3Client, getS3PresignedUrl, uploadToS3 } from "services/aws/s3";
-
-const COMMENT_ATTACHMENT_MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
-const COMMENT_ATTACHMENT_ACCEPTED_MIME_TYPES = [
-  "image/jpeg",
-  "image/png",
-  "image/gif",
-  "image/webp",
-  "application/pdf",
-  "application/msword",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  "text/plain",
-  "text/csv",
-] as const;
-
-function sanitizeFilenameForHeader(filename: string): string {
-  // Remove or replace characters that could break Content-Disposition header
-  return filename.replace(/[^\w\s.-]/g, "_").replace(/\s+/g, "_");
-}
 
 /**
  * GET: Generates a presigned URL for downloading a document from S3.
@@ -205,11 +193,7 @@ export async function POST(
     const s3Key = `founders/${founderProfileId}/documents/${md5Hash}-${sanitizedName}`;
 
     // Determine content disposition based on file type
-    const isInlineType = file.type.startsWith("image/") || file.type === "application/pdf";
-    const dispositionType = isInlineType ? "inline" : "attachment";
-    const contentDisposition = `${dispositionType}; filename=${sanitizeFilenameForHeader(
-      file.name
-    )}`;
+    const contentDisposition = getContentDisposition(file);
 
     // Upload to S3
     const uploadResult = await uploadToS3({
@@ -218,6 +202,11 @@ export async function POST(
       body: buffer,
       contentType: file.type,
       contentDisposition,
+      tags: getS3Tags({
+        tenant: profile.tenant_id,
+        founderProfileId,
+        uploadedByUserId: session.user.id,
+      }),
     });
 
     if (!uploadResult.success) {

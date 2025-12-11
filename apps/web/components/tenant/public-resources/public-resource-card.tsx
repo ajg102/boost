@@ -1,7 +1,9 @@
 "use client";
 
 import type { TenantResource } from "@boost/types";
+import { TrackedElement } from "components/tracking/tracked-element";
 import { Badge } from "components/ui/badge";
+import { Button } from "components/ui/button";
 import { Card, CardContent } from "components/ui/card";
 import {
   BookOpen,
@@ -12,21 +14,73 @@ import {
   GraduationCap,
   HelpCircle,
   PlayCircle,
+  Share2,
   Star,
   Wrench,
 } from "lucide-react";
 import Link from "next/link";
+import { useCallback } from "react";
+import { toast } from "sonner";
 
 interface PublicResourceCardProps {
   resource: TenantResource;
   tenantSlug: string;
+  searchQuery?: string;
+  selectedType?: string | null;
+  selectedTag?: string | null;
 }
 
 /**
  * Card component for displaying a single public resource.
  * Simplified version without edit/delete functionality.
  */
-export function PublicResourceCard({ resource, tenantSlug }: PublicResourceCardProps) {
+export function PublicResourceCard({
+  resource,
+  tenantSlug,
+  searchQuery,
+  selectedType,
+  selectedTag,
+}: PublicResourceCardProps) {
+  const handleShare = useCallback(async () => {
+    const params = new URLSearchParams();
+    if (searchQuery) params.set("search", searchQuery);
+    if (selectedType) params.set("type", selectedType);
+    if (selectedTag) params.set("tag", selectedTag);
+    // Add resource ID to highlight it
+    params.set("resource", resource.id);
+
+    const shareUrl = `${window.location.origin}/resources${
+      params.toString() ? `?${params.toString()}` : ""
+    }`;
+
+    // DEV Note, when on lvh.me proxy navigator.share and navigator.clipboard are not available
+
+    // Try native share API first, fallback to clipboard
+    if (typeof navigator !== "undefined" && navigator.share) {
+      try {
+        await navigator.share({
+          title: resource.title,
+          text: resource.description || undefined,
+          url: shareUrl,
+        });
+        return;
+      } catch (error) {
+        // User cancelled or share failed, fall through to clipboard
+      }
+    }
+
+    // Fallback to clipboard
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        toast.success("Link copied to clipboard");
+      } catch (error) {
+        toast.error("Failed to copy link");
+      }
+    } else {
+      toast.error("Share not available");
+    }
+  }, [resource, tenantSlug, searchQuery, selectedType, selectedTag]);
   const formatType = (type: string): string => {
     return type.toUpperCase();
   };
@@ -56,7 +110,7 @@ export function PublicResourceCard({ resource, tenantSlug }: PublicResourceCardP
   const isExternalResource = !!resource.external_url;
 
   return (
-    <Card className="h-full flex flex-col gap-0">
+    <Card className="h-full flex flex-col gap-0" id={`resource-${resource.id}`}>
       <CardContent className="flex flex-col flex-1">
         <div className="flex items-start gap-3 mb-4">
           {/* Resource Type Icon */}
@@ -102,30 +156,72 @@ export function PublicResourceCard({ resource, tenantSlug }: PublicResourceCardP
           </div>
         )}
 
-        {/* Resource Action Link */}
-        {(isS3Resource || isExternalResource) && (
-          <div className="mt-auto">
-            {isS3Resource ? (
-              <Link
-                href={`/api/tenant/${tenantSlug}/resources/${resource.id}/download`}
-                className="inline-flex items-center gap-2 text-sm font-medium text-blue-600 hover:text-blue-700 transition-colors"
-              >
-                Download Resource
-                <Download className="h-4 w-4" />
-              </Link>
-            ) : (
-              <Link
-                href={resource.external_url!}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 text-sm font-medium text-blue-600 hover:text-blue-700 transition-colors"
-              >
-                View Resource
-                <ExternalLink className="h-4 w-4" />
-              </Link>
+        {/* Resource Actions */}
+        <div className="mt-auto flex items-center justify-between gap-2">
+          <div>
+            {(isS3Resource || isExternalResource) && (
+              <>
+                {isS3Resource ? (
+                  <TrackedElement
+                    as={Link}
+                    href={`/api/tenant/${tenantSlug}/resources/${resource.id}/download`}
+                    eventName="resource_download_click"
+                    properties={{
+                      resource_id: resource.id,
+                      resource_type: resource.type,
+                      resource_title: resource.title,
+                    }}
+                    elementType="link"
+                    elementText="Download Resource"
+                    className="inline-flex items-center gap-2 text-sm font-medium text-blue-600 hover:text-blue-700 transition-colors"
+                  >
+                    Download Resource
+                    <Download className="h-4 w-4" />
+                  </TrackedElement>
+                ) : (
+                  <TrackedElement
+                    as={Link}
+                    href={resource.external_url!}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    eventName="resource_external_link_click"
+                    properties={{
+                      resource_id: resource.id,
+                      resource_type: resource.type,
+                      resource_title: resource.title,
+                      external_url: resource.external_url,
+                    }}
+                    elementType="link"
+                    elementText="View Resource"
+                    className="inline-flex items-center gap-2 text-sm font-medium text-blue-600 hover:text-blue-700 transition-colors"
+                  >
+                    View Resource
+                    <ExternalLink className="h-4 w-4" />
+                  </TrackedElement>
+                )}
+              </>
             )}
           </div>
-        )}
+
+          {/* Share Button */}
+          <TrackedElement
+            as={Button}
+            variant="ghost"
+            size="sm"
+            onClick={handleShare}
+            eventName="resource_share_click"
+            properties={{
+              resource_id: resource.id,
+              resource_type: resource.type,
+              resource_title: resource.title,
+            }}
+            elementType="button"
+            elementText="Share"
+            className="shrink-0"
+          >
+            <Share2 className="h-4 w-4" />
+          </TrackedElement>
+        </div>
       </CardContent>
     </Card>
   );

@@ -38,7 +38,7 @@ export function TenantHeader({ settings }: { settings: DashboardSettings }) {
   const isMember = settings.isEditor || settings.isViewer;
   const isDashboardRoute = pathname.startsWith("/dashboard");
 
-  const { enable_resources } = settings.settings.feature_flags;
+  const enable_resources = settings.settings.feature_flags?.enable_resources ?? false;
 
   return (
     <header className="w-full border-b bg-background/80 backdrop-blur supports-backdrop-filter:bg-background/60">

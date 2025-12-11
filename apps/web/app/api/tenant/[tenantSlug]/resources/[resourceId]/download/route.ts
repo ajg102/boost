@@ -1,6 +1,7 @@
 import { HeadObjectCommand } from "@aws-sdk/client-s3";
 import { appEnvSchema } from "@boost/config/web";
 import { initDao, knex, TenantResource } from "@boost/db";
+import { getContentDisposition } from "lib/file-upload-helpers";
 import { NextRequest, NextResponse } from "next/server";
 import { getS3Client, getS3PresignedUrl } from "services/aws/s3";
 
@@ -72,14 +73,9 @@ export async function GET(
     }
 
     // Determine content disposition based on file type
-    const isInlineType =
-      resource.mime_type?.startsWith("image/") || resource.mime_type === "application/pdf";
-    const dispositionType = isInlineType ? "inline" : "attachment";
-    const filename = resource.file_name || "resource";
-    const contentDisposition = `${dispositionType}; filename="${filename.replace(
-      /[^a-zA-Z0-9.-]/g,
-      "_"
-    )}"`;
+    const contentDisposition = getContentDisposition(
+      new File([], resource.file_name || "resource", { type: resource.mime_type ?? undefined })
+    );
 
     // Generate presigned URL
     const url = await getS3PresignedUrl({
