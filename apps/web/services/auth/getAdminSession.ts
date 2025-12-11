@@ -5,7 +5,7 @@ import { AppError } from "models/error";
 const getAdminSession = async () => {
   try {
     const session = await auth();
-    if (!session || !session.user.isAdmin) {
+    if (!session) {
       return AppError.unauthorized();
     }
     const openfga = new OpenFgaDao();

@@ -40,6 +40,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { isErr } from "models/error/utils";
+import { VentureFormSchema } from "models/forms/venture-schema.zod";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { FounderVentureForm } from "./founder-venture-form";
@@ -65,13 +66,14 @@ export function FounderVenturesTab({
   tenantSlug,
 }: FounderVenturesTabProps) {
   const [ventures, setVentures] = useState<FounderVenture[]>([]);
-  const [submissions, setSubmissions] = useState<FormSubmission[]>([]);
+  const [submissions, setSubmissions] = useState<
+    (FormSubmission & { form_title: string; form_slug: string; status: string })[]
+  >([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isImportDialogOpen, setIsImportDialogOpen] = useState(false);
-  const [selectedSubmission, setSelectedSubmission] = useState<FormSubmission | null>(null);
   const [isImporting, setIsImporting] = useState(false);
-  const [importedData, setImportedData] = useState<Partial<any> | null>(null);
+  const [importedData, setImportedData] = useState<VentureFormSchema | null>(null);
   const [editingVenture, setEditingVenture] = useState<FounderVenture | null>(null);
   const [viewMode, setViewMode] = useState<"cards" | "table">("cards");
   const [sorting, setSorting] = useState<SortingState>([{ id: "name", desc: false }]);
@@ -145,7 +147,6 @@ export function FounderVenturesTab({
         return;
       }
 
-      setSelectedSubmission(submission);
       setImportedData(extractedData.data);
       setIsAddDialogOpen(true);
       setIsImportDialogOpen(false);
@@ -688,7 +689,6 @@ export function FounderVenturesTab({
         onOpenChange={(open) => {
           setIsAddDialogOpen(open);
           if (!open) {
-            setSelectedSubmission(null);
             setImportedData(null);
             setEditingVenture(null);
           }
@@ -716,7 +716,6 @@ export function FounderVenturesTab({
             // Fallback: refresh silently
             void loadVentures(false);
           }
-          setSelectedSubmission(null);
           setImportedData(null);
           setEditingVenture(null);
         }}
@@ -748,7 +747,7 @@ export function FounderVenturesTab({
                       <div className="flex items-center justify-between">
                         <div>
                           <p className="font-medium">
-                            {(submission as any).form_title || "Form Submission"}
+                            {submission.form_title || "Form Submission"}
                           </p>
                           <p className="text-sm text-muted-foreground">
                             {new Date(submission.created_at).toLocaleDateString()}

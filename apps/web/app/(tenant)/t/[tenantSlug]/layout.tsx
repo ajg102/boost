@@ -1,5 +1,4 @@
 import { initDao, knex } from "@boost/db";
-import { obj, OpenFgaDao, user } from "@boost/openfga";
 import { auth } from "auth";
 import { BoostBadge } from "components/boost-badge";
 import { TenantHeader } from "components/tenant/tenant-header";
@@ -7,8 +6,11 @@ import { ThemeProvider } from "components/theme-provider";
 import { TrackingProvider } from "components/tracking";
 // import { PageViewTracker } from "components/tracking/page-view-tracker";
 import { tenantToTheme } from "lib/theme-config";
+import { AppError } from "models/error";
+import { tenantSettingsSchema } from "models/tenant/settings";
 import { notFound } from "next/navigation";
 import React from "react";
+import getDashboardSettingsForUser from "services/tenants/getDashboardSettingsForUser";
 import isTenantValid from "services/tenants/isTenantValid";
 
 // async function getTenantSeoConfig(tenantSlug: string) {
@@ -92,14 +94,15 @@ const Layout = async ({ children, params }: LayoutProps) => {
   }
 
   const session = await auth();
-  const openfga = new OpenFgaDao();
-  let allowed = false;
-  if (session?.user?.id) {
-    allowed = await openfga.check({
-      user: user(session.user.id),
-      relation: "viewer",
-      object: obj("tenant", tenant.id),
-    });
+
+  let settings = await getDashboardSettingsForUser(session?.user?.id, tenant.id);
+  if (settings instanceof AppError) {
+    settings = {
+      isEditor: false,
+      isViewer: false,
+      statuses: [],
+      settings: tenantSettingsSchema.parse({}),
+    };
   }
 
   const brand = await dao.tenantBrand.getByTenantId(tenant.id);
@@ -109,7 +112,7 @@ const Layout = async ({ children, params }: LayoutProps) => {
     <TrackingProvider config={{ tenantId: tenant.id }}>
       <ThemeProvider initialTheme={theme} tenant={tenant}>
         <main className="flex-1 min-h-screen flex flex-col">
-          <TenantHeader isTenantMember={allowed} />
+          <TenantHeader settings={settings} />
           {children}
         </main>
         <BoostBadge />

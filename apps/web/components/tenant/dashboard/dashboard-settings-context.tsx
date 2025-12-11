@@ -2,7 +2,7 @@
 
 import { TenantFormSubmissionStatus } from "@boost/db";
 import { TenantSettings } from "models/tenant/settings";
-import { createContext, useContext } from "react";
+import { createContext, useCallback, useContext, useState } from "react";
 
 export interface DashboardSettings {
   isEditor: boolean;
@@ -13,6 +13,10 @@ export interface DashboardSettings {
 
 interface DashboardSettingsContextValue {
   dashboardSettings: DashboardSettings;
+  updateFeatureFlag: (
+    key: keyof NonNullable<TenantSettings["feature_flags"]>,
+    value: boolean
+  ) => void;
 }
 
 const DashboardSettingsContext = createContext<DashboardSettingsContextValue | null>(null);
@@ -34,10 +38,28 @@ interface DashboardSettingsProviderProps {
  */
 export function DashboardSettingsProvider({
   children,
-  dashboardSettings,
+  dashboardSettings: initialDashboardSettings,
 }: DashboardSettingsProviderProps) {
+  const [dashboardSettings, setDashboardSettings] = useState(initialDashboardSettings);
+
+  const updateFeatureFlag = useCallback(
+    (key: keyof NonNullable<TenantSettings["feature_flags"]>, value: boolean) => {
+      setDashboardSettings((prev) => ({
+        ...prev,
+        settings: {
+          ...prev.settings,
+          feature_flags: {
+            ...(prev.settings.feature_flags ?? {}),
+            [key]: value,
+          },
+        },
+      }));
+    },
+    []
+  );
+
   return (
-    <DashboardSettingsContext.Provider value={{ dashboardSettings }}>
+    <DashboardSettingsContext.Provider value={{ dashboardSettings, updateFeatureFlag }}>
       {children}
     </DashboardSettingsContext.Provider>
   );

@@ -52,7 +52,7 @@ export async function getFounderSubmissions(input: z.infer<typeof schema>) {
 
       // Get form submissions for the user with status information
       const submissions = await db<FormSubmission>("form_submission")
-        .select(
+        .select<(FormSubmission & { form_title: string; form_slug: string; status: string })[]>(
           "form_submission.*",
           "form.title as form_title",
           "form.slug as form_slug",
