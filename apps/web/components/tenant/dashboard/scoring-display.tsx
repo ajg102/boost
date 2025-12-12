@@ -121,6 +121,27 @@ export function ScoringDisplay({ journeyId, url }: ScoringDisplayProps) {
       .join(" ");
   };
 
+  // Use signal_strength as the Boost Index Score (0-100)
+  // If signal_strength is not available, show "No scoring yet"
+  const signalScore = useMemo(() => {
+    if (!scoringData) {
+      return null;
+    }
+    if (!scoringData.signal_strength) {
+      // Calculate total score and max possible score
+      let totalScore = 0;
+      let maxPossibleScore = 0;
+      Object.values(scoringData.sections).forEach((section) => {
+        Object.values(section).forEach((item) => {
+          totalScore += item.score;
+          maxPossibleScore += 5; // Assuming max score is 5 per item
+        });
+      });
+      return (totalScore / maxPossibleScore) * 100;
+    }
+    return scoringData.signal_strength;
+  }, [scoringData]);
+
   if (isLoading) {
     return (
       <Card>
@@ -146,25 +167,7 @@ export function ScoringDisplay({ journeyId, url }: ScoringDisplayProps) {
     return null;
   }
 
-  // Use signal_strength as the Boost Index Score (0-100)
-  // If signal_strength is not available, show "No scoring yet"
-  const signalScore = useMemo(() => {
-    if (!scoringData.signal_strength) {
-      // Calculate total score and max possible score
-      let totalScore = 0;
-      let maxPossibleScore = 0;
-      Object.values(scoringData.sections).forEach((section) => {
-        Object.values(section).forEach((item) => {
-          totalScore += item.score;
-          maxPossibleScore += 5; // Assuming max score is 5 per item
-        });
-      });
-      return (totalScore / maxPossibleScore) * 100;
-    }
-    return scoringData.signal_strength;
-  }, [scoringData.signal_strength, scoringData.sections]);
-
-  if (signalScore === undefined || signalScore === null) {
+  if (typeof signalScore !== "number") {
     return (
       <Card>
         <CardContent className="flex items-center justify-center py-12">
