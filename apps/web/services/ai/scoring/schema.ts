@@ -544,6 +544,9 @@ export const SCORE_SCHEMA = {
       },
     },
     overall_summary: { type: "string", minLength: 50 },
+    signal_strength: { type: "integer", minimum: 0, maximum: 100 },
+    strengths: { type: "array", items: { type: "string" } },
+    weaknesses: { type: "array", items: { type: "string" } },
   },
-  required: ["sections", "overall_summary"],
+  required: ["sections", "overall_summary", "signal_strength", "strengths", "weaknesses"],
 };

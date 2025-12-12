@@ -46,6 +46,7 @@ async function TenantFormPage({
     .where("tenant_id", tenant.id)
     .where("entry_form_id", publishedForm.id)
     .where("user_id", session.user.id)
+    .orderBy("started_at", "desc")
     .first();
 
   const journeyState =

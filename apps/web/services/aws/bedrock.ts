@@ -127,7 +127,7 @@ export class BedrockRouter {
     const executionName = `${journeyId}-${Date.now()}`;
     const region = process.env.AWS_REGION || "us-east-1";
     const accountId = process.env.AWS_ACCOUNT_ID || "643067045673";
-    const stage = process.env.STAGE || "dev";
+    const stage = process.env.STAGE === "prod" ? "prod" : "stg";
     await sfnClient.send(
       new StartExecutionCommand({
         stateMachineArn: `arn:aws:states:${region}:${accountId}:stateMachine:boost-bedrock-invoke-sfn-${stage}`,
