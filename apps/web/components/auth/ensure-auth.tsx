@@ -1,6 +1,8 @@
 "use client";
 
+import { Button } from "components/ui/button";
 import { ANON_COOKIE_MAX_AGE_SECONDS, ANONYMOUS_COOKIE_NAME } from "lib/auth/session";
+import { Loader2 } from "lucide-react";
 import { signIn, useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -43,7 +45,7 @@ const EnsureAuth = ({ children }: { children: React.ReactNode }) => {
     }
 
     if (retryCount >= MAX_RETRIES) {
-      router.refresh();
+      setHasFailed(true);
       return;
     }
 
@@ -76,6 +78,10 @@ const EnsureAuth = ({ children }: { children: React.ReactNode }) => {
     };
   }, [session, retryCount]);
 
+  if (session) {
+    return children;
+  }
+
   // Show fallback UI after max retries
   if (hasFailed) {
     return (
@@ -85,26 +91,22 @@ const EnsureAuth = ({ children }: { children: React.ReactNode }) => {
           <p className="text-muted-foreground">
             We couldn't establish a connection. Please refresh the page to try again.
           </p>
-          <button
-            onClick={() => {
-              setRetryCount(0);
-              setHasFailed(false);
-              window.location.reload();
-            }}
-            className="px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90"
-          >
+          <Button onClick={() => router.refresh()} variant="default" size="lg">
             Refresh Page
-          </button>
+          </Button>
         </div>
       </div>
     );
   }
 
-  if (!session) {
-    return null;
-  }
-
-  return children;
+  return (
+    <div className="flex min-h-screen items-center justify-center p-4">
+      <div className="text-center space-y-4">
+        <Loader2 className="h-8 w-8 animate-spin text-primary mx-auto" />
+        <p className="text-muted-foreground">Loading...</p>
+      </div>
+    </div>
+  );
 };
 
 export default EnsureAuth;
