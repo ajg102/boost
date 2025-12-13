@@ -7,6 +7,10 @@ import { getBoostIndexStage } from "lib/boost-index-score";
 import { Loader2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
+const MAX_SCORE = 5;
+// the == null is necessary to check for null and undefined
+const isNullish = (value: unknown): value is null | undefined => value == null;
+
 interface ScoringDisplayProps {
   journeyId: string;
   url: string;
@@ -122,21 +126,25 @@ export function ScoringDisplay({ journeyId, url }: ScoringDisplayProps) {
   };
 
   // Use signal_strength as the Boost Index Score (0-100)
-  // If signal_strength is not available, show "No scoring yet"
+  // If signal_strength is absent, compute a fallback score from section item scores
   const signalScore = useMemo(() => {
     if (!scoringData) {
       return null;
     }
-    if (!scoringData.signal_strength) {
+    if (isNullish(scoringData.signal_strength)) {
       // Calculate total score and max possible score
       let totalScore = 0;
       let maxPossibleScore = 0;
       Object.values(scoringData.sections).forEach((section) => {
         Object.values(section).forEach((item) => {
           totalScore += item.score;
-          maxPossibleScore += 5; // Assuming max score is 5 per item
+          maxPossibleScore += MAX_SCORE; // Assuming max score is 5 per item
         });
       });
+      // Guard against division by zero
+      if (maxPossibleScore === 0) {
+        return null;
+      }
       return (totalScore / maxPossibleScore) * 100;
     }
     return scoringData.signal_strength;

@@ -1,8 +1,8 @@
 "use server";
 
-import { initDao, knex } from "@boost/db";
+import { initDao, knex, TenantResource } from "@boost/db";
 import { obj, OpenFgaDao, user } from "@boost/openfga";
-import type { TenantResource, TenantResourceId, UserId } from "@boost/types";
+import type { TenantResourceId, UserId } from "@boost/types";
 import { auth } from "auth";
 import { AppError, safeAction } from "models/error";
 import { revalidatePath } from "next/cache";
@@ -72,6 +72,21 @@ export async function upsertResource(input: z.infer<typeof schema>) {
         return AppError.badRequest("Either a file or external URL must be provided");
       }
 
+      // Security check: when updating an existing resource, verify it belongs to the tenant
+      if (validated.id) {
+        const existingResource = await db<TenantResource>("tenant_resource")
+          .where("id", validated.id)
+          .first();
+
+        if (!existingResource) {
+          return AppError.notFound("Resource not found");
+        }
+
+        if (existingResource.tenant_id !== tenant.id) {
+          return AppError.forbidden("Forbidden - resource belongs to a different tenant");
+        }
+      }
+
       const now = new Date();
       const userId = session.user.id as UserId;
 
@@ -110,8 +125,11 @@ export async function upsertResource(input: z.infer<typeof schema>) {
 
       // Only apply onConflict if id is provided (for updates)
       if (validated.id) {
+        // Build merge data that omits tenant_id to prevent cross-tenant hijacking
+        // Include updated_by_user_id and updated_at for proper audit trail
+        const { tenant_id: _, ...mergeData } = resourceData;
         query = query.onConflict("id").merge({
-          ...resourceData,
+          ...mergeData,
           updated_by_user_id: userId,
           updated_at: now,
         });
