@@ -212,6 +212,11 @@ export function ScoringDisplay({ journeyId, url }: ScoringDisplayProps) {
                   clampedScore
                 )} transition-all duration-500 ease-out`}
                 style={{ width: `${clampedScore}%` }}
+                role="progressbar"
+                aria-valuenow={clampedScore}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label="Boost Index Score"
               />
             </div>
           </div>

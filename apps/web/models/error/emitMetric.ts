@@ -1,28 +1,10 @@
 import { knex, MetricsEvent } from "@boost/db";
-import { removePII } from "@coffeeandfun/remove-pii";
-import { repairSanitizedJson } from "./sanitization-utils";
+import { parseSanitizedJson } from "./sanitization-utils";
 
 const emitMetric = async (event: Omit<MetricsEvent, "id">) => {
   const db = knex();
   try {
-    const sanitizedProps = removePII(JSON.stringify(event.props));
-    let parsedProps;
-    try {
-      parsedProps = JSON.parse(sanitizedProps);
-    } catch (parseError) {
-      // If removePII returns invalid JSON, try to repair it
-      try {
-        const repairedJson = repairSanitizedJson(sanitizedProps);
-        parsedProps = JSON.parse(repairedJson);
-      } catch (repairError) {
-        // If repair also fails, fall back to an empty object
-        // Log the error for debugging
-        console.error("Failed to parse sanitized props JSON:", parseError);
-        console.error("Failed to repair sanitized props JSON:", repairError);
-        console.error("Sanitized props string:", sanitizedProps);
-        parsedProps = {};
-      }
-    }
+    const parsedProps = parseSanitizedJson(event.props, "props");
     const sanitizedEvent = {
       ...event,
       props: parsedProps,

@@ -1,4 +1,3 @@
-import removePII from "@coffeeandfun/remove-pii";
 import { Session } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
 import { v4 } from "uuid";
@@ -7,7 +6,7 @@ import emitMetric from "./emitMetric";
 import { finalizeErr } from "./finalizeErr";
 import { finalizeOk } from "./finalizeOk";
 import handleNextRedirect from "./handleNextRedirect";
-import { repairSanitizedJson } from "./sanitization-utils";
+import { parseSanitizedJson } from "./sanitization-utils";
 import {
   ClientError,
   Err,
@@ -460,24 +459,7 @@ export async function safeAction<T>(
   const correlationId = v4();
 
   // Sanitize params for metrics only (not included in client response)
-  let sanitizedParams = {};
-  try {
-    const params = removePII(JSON.stringify(options?.params ?? {}));
-    sanitizedParams = JSON.parse(params);
-  } catch (parseError) {
-    // If removePII returns invalid JSON, try to repair it
-    try {
-      const params = removePII(JSON.stringify(options?.params ?? {}));
-      const repairedJson = repairSanitizedJson(params);
-      sanitizedParams = JSON.parse(repairedJson);
-    } catch (repairError) {
-      // If repair also fails, fall back to empty object
-      // Log the error for debugging
-      console.error("Failed to parse sanitized params JSON:", parseError);
-      console.error("Failed to repair sanitized params JSON:", repairError);
-      sanitizedParams = {};
-    }
-  }
+  const sanitizedParams = parseSanitizedJson(options?.params ?? {}, "params");
 
   const baseOptions = {
     emitMetric: emitMetric,

@@ -101,8 +101,8 @@ export async function upsertResource(input: z.infer<typeof schema>) {
       const insertData = {
         ...resourceData,
         id: resourceId as TenantResourceId,
-        created_by_user_id: validated.id ? undefined : userId,
-        created_at: validated.id ? undefined : now,
+        created_by_user_id: userId,
+        created_at: now,
         updated_at: now,
       };
 

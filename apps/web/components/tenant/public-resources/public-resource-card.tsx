@@ -110,7 +110,7 @@ export function PublicResourceCard({
   const isExternalResource = !!resource.external_url;
 
   return (
-    <Card className="h-full flex flex-col gap-0" id={`resource-${resource.id}`}>
+    <Card className="h-full flex flex-col gap-0">
       <CardContent className="flex flex-col flex-1">
         <div className="flex items-start gap-3 mb-4">
           {/* Resource Type Icon */}
