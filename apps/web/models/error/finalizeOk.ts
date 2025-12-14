@@ -51,5 +51,6 @@ export function finalizeOk<T>(data: T, options?: FinalizeResponseOptions): Ok<T>
       console.error("Failed to emit metric:", e);
     }
   }
+
   return ok(data, options?.meta);
 }

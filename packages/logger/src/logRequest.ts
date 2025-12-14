@@ -1,4 +1,4 @@
-import { NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
 
 export function logRequest(req: NextRequest) {
   const id = req.headers.get("x-cf-debug-id") || "n/a";

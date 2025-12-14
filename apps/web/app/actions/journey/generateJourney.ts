@@ -139,19 +139,21 @@ export async function generateJourney(input: z.infer<typeof schema>) {
             tenant_id: tenant.id,
             form_id: journeySession.entry_form_id,
             user_id: session.user.id as UserId,
+            // backwards compatibility
             metadata: {
               journey_session_id: journeySession.id,
             },
+            journey_id: journeySession.id,
           })
           .returning("id");
 
         const defaultStatus = await trx<TenantSettings>("tenant_settings")
           .where("tenant_id", tenant.id)
           .where("key", "submission.default_status")
-          .first();
+          .first("value");
 
         await trx<FormSubmissionStatus>("form_submission_status").insert({
-          status: (defaultStatus?.value as { value: string })?.value || "pending",
+          status: (defaultStatus?.value as string) || "pending",
           performed_by_user_id: session.user.id as UserId,
           performed_at: db.fn.now(),
           valid_from: db.fn.now(),

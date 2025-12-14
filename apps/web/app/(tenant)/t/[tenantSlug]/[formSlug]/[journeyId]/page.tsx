@@ -42,7 +42,9 @@ async function TenantJourneyPage({
     .where("entry_form_id", publishedForm.id)
     .where("user_id", session.user.id)
     .where("id", journeyId)
+    .orderBy("started_at", "desc")
     .first();
+
   const answers: Record<string, unknown> = {};
   if (journeySession && journeySession.id) {
     const data = await db("form_answer")

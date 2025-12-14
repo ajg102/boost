@@ -11,7 +11,7 @@ type DashboardSettings = {
 };
 
 const getDashboardSettingsForUser = async (
-  userId: string,
+  userId: string | undefined,
   tenantId: string
 ): Promise<DashboardSettings | AppError> => {
   try {
@@ -22,6 +22,28 @@ const getDashboardSettingsForUser = async (
     if (!tenant) {
       return AppError.notFound("Tenant not found");
     }
+
+    const statuses = await db<TenantFormSubmissionStatus>("tenant_form_submission_status")
+      .where("tenant_id", tenantId)
+      .where("is_active", true)
+      .whereNull("archived_at")
+      .orderBy("sort_order", "asc");
+
+    const tenantSettingsRecord = await db<TenantSettingsAggregated>("tenant_settings_aggregated")
+      .where("tenant_id", tenantId)
+      .first("settings");
+
+    const settings = tenantSettingsSchema.parse(tenantSettingsRecord?.settings ?? {});
+
+    if (!userId) {
+      return {
+        isEditor: false,
+        isViewer: false,
+        statuses,
+        settings,
+      };
+    }
+
     const openfga = new OpenFgaDao();
     const [isEditor, isViewer] = await Promise.all([
       openfga.check({
@@ -39,18 +61,6 @@ const getDashboardSettingsForUser = async (
     if (!isEditor && !isViewer) {
       return AppError.unauthorized("Unauthorized");
     }
-
-    const statuses = await db<TenantFormSubmissionStatus>("tenant_form_submission_status")
-      .where("tenant_id", tenantId)
-      .where("is_active", true)
-      .whereNull("archived_at")
-      .orderBy("sort_order", "asc");
-
-    const tenantSettingsRecord = await db<TenantSettingsAggregated>("tenant_settings_aggregated")
-      .where("tenant_id", tenantId)
-      .first("settings");
-
-    const settings = tenantSettingsSchema.parse(tenantSettingsRecord?.settings ?? {});
 
     return {
       isEditor,

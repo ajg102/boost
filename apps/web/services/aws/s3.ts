@@ -43,6 +43,7 @@ export function getS3Client(): S3Client {
  * @param body - Payload to upload (Buffer, Uint8Array, or string).
  * @param contentType - Optional Content-Type header for the object.
  * @param contentDisposition - Optional Content-Disposition header for the object.
+ * @param tags - Optional tags for the object.
  * @returns An object with `success: true` on success; on failure `success: false` and `error` contains the error message.
  */
 export async function uploadToS3({
@@ -52,6 +53,7 @@ export async function uploadToS3({
   contentType,
   contentDisposition,
   cacheControl,
+  tags,
 }: {
   bucketName: string;
   key: string;
@@ -59,6 +61,7 @@ export async function uploadToS3({
   contentType?: string;
   contentDisposition?: string;
   cacheControl?: string;
+  tags?: string; // formatted as "key=value,key=value"
 }): Promise<{ success: true; etag?: string } | { success: false; error: string }> {
   try {
     const client = getS3Client();
@@ -69,6 +72,7 @@ export async function uploadToS3({
       ContentType: contentType,
       ContentDisposition: contentDisposition,
       CacheControl: cacheControl,
+      Tagging: tags,
     });
 
     const response = await client.send(command);

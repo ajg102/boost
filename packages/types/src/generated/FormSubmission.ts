@@ -4,6 +4,7 @@
 import { tenantId, type TenantId } from './Tenant';
 import { formId, type FormId } from './Form';
 import { userId, type UserId } from './User';
+import { journeySessionId, type JourneySessionId } from './JourneySession';
 import { z } from 'zod';
 
 /** Identifier type for dev.form_submission */
@@ -22,6 +23,14 @@ export default interface FormSubmission {
   metadata: unknown;
 
   created_at: Date;
+
+  journey_id: JourneySessionId | null;
+
+  /** The ID of the external system that the submission is linked to i.e. Hubspot, Salesforce, etc. */
+  external_system_id: string | null;
+
+  /** The name of the external system that the submission is linked to i.e. Hubspot, Salesforce, etc. */
+  external_system_name: string | null;
 }
 
 /** Represents the initializer for the table dev.form_submission */
@@ -40,6 +49,14 @@ export interface FormSubmissionInitializer {
 
   /** Default value: CURRENT_TIMESTAMP */
   created_at?: Date;
+
+  journey_id?: JourneySessionId | null;
+
+  /** The ID of the external system that the submission is linked to i.e. Hubspot, Salesforce, etc. */
+  external_system_id?: string | null;
+
+  /** The name of the external system that the submission is linked to i.e. Hubspot, Salesforce, etc. */
+  external_system_name?: string | null;
 }
 
 /** Represents the mutator for the table dev.form_submission */
@@ -55,6 +72,14 @@ export interface FormSubmissionMutator {
   metadata?: unknown;
 
   created_at?: Date;
+
+  journey_id?: JourneySessionId | null;
+
+  /** The ID of the external system that the submission is linked to i.e. Hubspot, Salesforce, etc. */
+  external_system_id?: string | null;
+
+  /** The name of the external system that the submission is linked to i.e. Hubspot, Salesforce, etc. */
+  external_system_name?: string | null;
 }
 
 export const formSubmissionId = z.string() as unknown as z.Schema<FormSubmissionId>;
@@ -66,6 +91,9 @@ export const formSubmission = z.object({
   user_id: userId,
   metadata: z.unknown(),
   created_at: z.date(),
+  journey_id: journeySessionId.nullable(),
+  external_system_id: z.string().nullable(),
+  external_system_name: z.string().nullable(),
 }) as unknown as z.Schema<FormSubmission>;
 
 export const formSubmissionInitializer = z.object({
@@ -75,6 +103,9 @@ export const formSubmissionInitializer = z.object({
   user_id: userId,
   metadata: z.unknown().optional(),
   created_at: z.date().optional(),
+  journey_id: journeySessionId.optional().nullable(),
+  external_system_id: z.string().optional().nullable(),
+  external_system_name: z.string().optional().nullable(),
 }) as unknown as z.Schema<FormSubmissionInitializer>;
 
 export const formSubmissionMutator = z.object({
@@ -84,4 +115,7 @@ export const formSubmissionMutator = z.object({
   user_id: userId.optional(),
   metadata: z.unknown().optional(),
   created_at: z.date().optional(),
+  journey_id: journeySessionId.optional().nullable(),
+  external_system_id: z.string().optional().nullable(),
+  external_system_name: z.string().optional().nullable(),
 }) as unknown as z.Schema<FormSubmissionMutator>;

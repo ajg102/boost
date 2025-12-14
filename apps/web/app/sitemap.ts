@@ -11,7 +11,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     return [];
   }
 
-  const paths = ["/", "/tools/roi", "/features", "/blog"] as const;
+  const paths = ["/", "/tools/roi", "/features", "/blog", "/enterprise"] as const;
   const now = new Date();
 
   return paths.map((p) => ({

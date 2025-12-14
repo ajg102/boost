@@ -4,7 +4,7 @@ import { Badge } from "components/ui/badge";
 import { Button } from "components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "components/ui/dialog";
 import { Input } from "components/ui/input";
-import { format, startOfMonth, startOfToday, subDays } from "date-fns";
+import { endOfMonth, format, startOfMonth, startOfToday, subDays } from "date-fns";
 import { X } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -40,7 +40,7 @@ function getQuickFilters(): QuickFilter[] {
     {
       label: "This month",
       from: startOfMonth(today),
-      to: today,
+      to: endOfMonth(today),
     },
   ];
 }

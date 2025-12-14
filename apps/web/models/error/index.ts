@@ -1,12 +1,12 @@
-import removePII from "@coffeeandfun/remove-pii";
 import { Session } from "next-auth";
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { v4 } from "uuid";
 import { ZodError } from "zod";
 import emitMetric from "./emitMetric";
 import { finalizeErr } from "./finalizeErr";
 import { finalizeOk } from "./finalizeOk";
 import handleNextRedirect from "./handleNextRedirect";
+import { parseSanitizedJson } from "./sanitization-utils";
 import {
   ClientError,
   Err,
@@ -459,8 +459,7 @@ export async function safeAction<T>(
   const correlationId = v4();
 
   // Sanitize params for metrics only (not included in client response)
-  const params = removePII(JSON.stringify(options?.params ?? {}));
-  const sanitizedParams = JSON.parse(params);
+  const sanitizedParams = parseSanitizedJson(options?.params ?? {}, "params");
 
   const baseOptions = {
     emitMetric: emitMetric,
@@ -623,6 +622,10 @@ export async function safeApiRoute<T>(
       durationMs,
       meta: { ...baseOptions.meta, startedAt: new Date(startedAt) },
     });
+
+    if (data instanceof NextResponse || data instanceof Response) {
+      return data;
+    }
 
     return new Response(JSON.stringify({ ok: true, data }), {
       status: options?.successStatus ?? 200,

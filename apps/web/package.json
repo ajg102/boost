@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "build": "pnpm --filter @boost/config build && pnpm --filter @boost/types build && next build",
-    "dev": "pnpm --filter @boost/config build && pnpm --filter @boost/types build && next dev",
+    "dev": "pnpm --filter @boost/config build && pnpm --filter @boost/types build && next dev --turbopack",
     "lint": "eslint",
     "start": "next start",
     "test": "vitest run",
@@ -12,6 +12,7 @@
     "coverage": "vitest run --coverage"
   },
   "dependencies": {
+    "@ai-sdk/amazon-bedrock": "^3.0.67",
     "@aws-sdk/client-bedrock-runtime": "^3.888.0",
     "@aws-sdk/client-dynamodb": "^3.888.0",
     "@aws-sdk/client-s3": "^3.893.0",
@@ -19,6 +20,7 @@
     "@aws-sdk/client-sfn": "^3.929.0",
     "@aws-sdk/client-sns": "^3.896.0",
     "@aws-sdk/client-sqs": "^3.888.0",
+    "@aws-sdk/credential-providers": "^3.947.0",
     "@aws-sdk/s3-request-presigner": "^3.893.0",
     "@aws-sdk/util-dynamodb": "^3.888.0",
     "@boost/config": "workspace:*",
@@ -48,6 +50,7 @@
     "@radix-ui/react-slot": "^1.2.3",
     "@radix-ui/react-switch": "^1.2.6",
     "@radix-ui/react-tabs": "^1.1.13",
+    "@radix-ui/react-toggle": "^1.1.10",
     "@radix-ui/react-tooltip": "^1.2.8",
     "@react-pdf/renderer": "^4.3.0",
     "@smithy/util-retry": "^4.1.2",
@@ -60,6 +63,7 @@
     "@tiptap/extension-placeholder": "^3.10.7",
     "@tiptap/react": "^3.10.7",
     "@tiptap/starter-kit": "^3.10.7",
+    "ai": "^5.0.108",
     "archiver": "^7.0.1",
     "bcryptjs": "^3.0.2",
     "class-variance-authority": "^0.7.1",
@@ -69,6 +73,7 @@
     "date-fns": "^4.1.0",
     "dompurify": "^3.3.0",
     "framer-motion": "^12.23.24",
+    "json-2-csv": "^5.5.10",
     "jsonwebtoken": "^9.0.2",
     "knex": "^3.1.0",
     "lodash.throttle": "^4.1.1",
