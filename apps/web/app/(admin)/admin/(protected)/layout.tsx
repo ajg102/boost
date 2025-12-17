@@ -23,6 +23,10 @@ export default async function ProtectedAdminLayout({ children }: { children: Rea
   if (!session || !session.user.isAdmin) {
     redirect("/admin/login");
   }
+
+  // TODO: validate there is no subdomain or remove it from URL
+  // HINT: explore middleware to handle this
+
   const tenants = await getTenants();
 
   // Create a performant key based on tenant IDs, form counts, and program counts to ensure re-render on data changes

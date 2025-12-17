@@ -98,6 +98,7 @@ export async function onboardTenant(
         );
 
         // 2. Create default tenant brand
+        // TODO: move default branding to a constant or do at DAO level
         const tenantBrand = await dao.tenantBrand.create(
           {
             tenant_id: tenant.id,
@@ -140,6 +141,8 @@ export async function onboardTenant(
         );
 
         // 5. Create form fields from INTAKE template
+        // TODO: move default form fields to a database record to avoid code updates
+        // TODO: --> Future, give admins the ability to edit default templates and create from template
         const formFieldsParams = INTAKE.map((field, index) => {
           // Extract question key from template by splitting on "--" and taking the first part
           const questionKey = field.question_key
@@ -160,6 +163,12 @@ export async function onboardTenant(
 
         await dao.formFields.createMany(formFieldsParams, trx);
 
+        // TODO: create default form submission statuses
+        // HINT: can use a constant
+
+        // TODO: create default settings
+        // HINT: can use a constant
+
         return {
           tenant,
           tenantBrand,
@@ -179,6 +188,7 @@ export async function onboardTenant(
       } catch (error) {
         console.error(error);
         // continue with onboarding, will be reconciled later
+        // TODO: retry or rollback transaction
       }
 
       revalidatePath("/admin", "layout");

@@ -96,6 +96,7 @@ export default function AdminOnboardTenant() {
       tenantEmails: data.tenantEmails.map(({ email }) => email).filter((email) => email !== ""),
     };
 
+    // TODO: this is the function that needs updated
     const result = await onboardTenant(cleanedData);
 
     if (isErr(result)) {
@@ -205,7 +206,7 @@ export default function AdminOnboardTenant() {
                         <FormItem>
                           <div className="flex gap-2">
                             <FormControl>
-                              <Input type="email" placeholder="admin@mycompany.com" {...field} />
+                              <Input placeholder="admin@mycompany.com" {...field} />
                             </FormControl>
                             <Button
                               type="button"
