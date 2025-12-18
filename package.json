@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "description": "Boost Monorepo",
-  "packageManager": "pnpm@10.19.0",
+  "packageManager": "pnpm@10.26.0",
   "scripts": {
     "build": "turbo run build",
     "lint": "turbo run lint",
@@ -13,10 +13,10 @@
     "dev": "turbo run dev --parallel"
   },
   "devDependencies": {
-    "@eslint/eslintrc": "^3.3.1",
-    "esbuild": "^0.25.11",
-    "tsx": "^4.15.0",
-    "turbo": "^2.1.0",
+    "@eslint/eslintrc": "^3.3.3",
+    "esbuild": "^0.27.2",
+    "tsx": "^4.21.0",
+    "turbo": "^2.6.3",
     "typescript": "^5.6.0"
   }
 }

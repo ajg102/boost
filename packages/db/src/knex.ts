@@ -1,3 +1,5 @@
+import type { PgError, Result } from "@boost/error";
+import { asDbResult } from "@boost/error";
 import knex, { Knex } from "knex";
 import { types as pgTypes } from "pg";
 import postgresArray from "postgres-array";
@@ -7,6 +9,19 @@ declare global {
   var __db__: Knex | undefined;
 }
 
+declare module "knex" {
+  namespace Knex {
+    interface QueryBuilder<TRecord = any, TResult = any> {
+      runSafe(): Promise<Result<TResult, PgError>>;
+    }
+  }
+}
+
+if (!global.__db__?.hasOwnProperty("runSafe")) {
+  knex.QueryBuilder.extend("runSafe", function () {
+    return asDbResult(this) as unknown as Knex.QueryBuilder; // type hack to satisfy knex's types
+  });
+}
 let registered = false;
 let inflight: Promise<void> | null = null;
 

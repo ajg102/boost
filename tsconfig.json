@@ -30,7 +30,8 @@
       "@boost/types": ["./packages/types/src"],
       "@boost/emails": ["./packages/emails/src"],
       "@boost/emails/*": ["./packages/emails/src/*"],
-      "@boost/openfga": ["./packages/openfga/src"]
+      "@boost/openfga": ["./packages/openfga/src"],
+      "@boost/error": ["./packages/error/src"]
     }
   },
   "include": ["**/*.ts", "**/*.tsx", "**/*.js", "**/*.jsx"],
