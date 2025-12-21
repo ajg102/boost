@@ -15,7 +15,10 @@ import { tenantToTheme } from "lib/theme-config";
 import { uploadToS3 } from "services/aws/s3";
 
 type GenerateAndUploadPDFParams = {
-  formAnswers: Pick<FormAnswer, "field_label_snapshot" | "value_json">[];
+  formAnswers: Pick<
+    FormAnswer,
+    "field_label_snapshot" | "value_json" | "field_type" | "question_key" | "option_key"
+  >[];
   recommendations: JourneyRecommendation[];
   todos: JourneyTodo[];
   milestones: JourneyMilestone[];
@@ -29,7 +32,7 @@ type GenerateAndUploadPDFParams = {
  * Generate a PDF for a journey from the provided data and upload it to S3.
  *
  * @param params - Input payload containing `formAnswers`, `recommendations`, `todos`, `milestones`, `programs`, `tenant`, optional `tenantBrand`, and `journeySessionId` used to build the PDF content and S3 key/filename.
- * @returns `success` is `true` and includes `s3Key` and `pdfBuffer` when the PDF was generated and uploaded successfully; otherwise `success` is `false` and `error` contains an error message. 
+ * @returns `success` is `true` and includes `s3Key` and `pdfBuffer` when the PDF was generated and uploaded successfully; otherwise `success` is `false` and `error` contains an error message.
  */
 export async function generateAndUploadPDF(
   params: GenerateAndUploadPDFParams

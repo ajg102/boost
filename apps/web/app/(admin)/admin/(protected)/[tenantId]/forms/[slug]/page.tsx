@@ -1,4 +1,4 @@
-import { FormBuilder } from "components/admin/form-builder";
+import FormBuilder from "components/admin/forms/form-builder";
 import { notFound } from "next/navigation";
 import getForm from "services/tenants/getForm";
 

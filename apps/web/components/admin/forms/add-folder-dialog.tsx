@@ -1,6 +1,6 @@
 "use client";
 
-import { createForm } from "app/actions/admin/forms/saveForm";
+import { createForm } from "app/actions/admin/forms/createForm";
 import { Button } from "components/ui/button";
 import {
   Dialog,
@@ -17,12 +17,11 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { useDebouncedCallback } from "hooks/use-debounced-callback";
 import { FolderPlus } from "lucide-react";
 import { isErr } from "models/error/utils";
-import { redirect } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import slugify from "slugify";
 import { toast } from "sonner";
-import { slugToTitle } from "./utils";
 
 interface FormData {
   slug: string;
@@ -41,6 +40,7 @@ interface AddFolderDialogProps {
  */
 export default function AddFolderDialog({ tenantId }: AddFolderDialogProps) {
   const [open, setOpen] = useState(false);
+  const router = useRouter();
 
   const form = useForm<FormData>({
     defaultValues: {
@@ -69,7 +69,7 @@ export default function AddFolderDialog({ tenantId }: AddFolderDialogProps) {
   }, 300);
 
   const onSubmit = async (data: FormData) => {
-    const finalTitle = data.title.trim() || slugToTitle(data.slug);
+    const finalTitle = data.title.trim();
     const finalSlug = data.slug.trim();
 
     const saved = await createForm({
@@ -91,7 +91,7 @@ export default function AddFolderDialog({ tenantId }: AddFolderDialogProps) {
     reset();
     setOpen(false);
 
-    redirect(`/admin/${tenantId}/forms/${saved.data.slug}`);
+    router.push(`/admin/${tenantId}/forms/${saved.data.slug}`);
   };
 
   return (

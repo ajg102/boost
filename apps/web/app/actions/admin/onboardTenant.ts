@@ -127,7 +127,7 @@ export async function onboardTenant(
         );
 
         // 3. Create intake form
-        const intakeForm = await dao.form.create(
+        const [intakeForm] = await dao.form.create(
           {
             tenant_id: tenant.id,
             slug: "intake",
@@ -161,7 +161,7 @@ export async function onboardTenant(
           };
         });
 
-        await dao.formFields.createMany(formFieldsParams, trx);
+        await dao.formFields.upsertMany(formFieldsParams, trx);
 
         // TODO: create default form submission statuses
         // HINT: can use a constant

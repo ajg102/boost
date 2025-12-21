@@ -31,6 +31,18 @@ export default interface FormField {
   created_at: Date;
 
   updated_at: Date;
+
+  enable_other: boolean;
+
+  step: number | null;
+
+  min: number | null;
+
+  max: number | null;
+
+  accept: string | null;
+
+  locale: string;
 }
 
 /** Represents the initializer for the table dev.form_field */
@@ -61,6 +73,20 @@ export interface FormFieldInitializer {
 
   /** Default value: CURRENT_TIMESTAMP */
   updated_at?: Date;
+
+  /** Default value: false */
+  enable_other?: boolean;
+
+  step?: number | null;
+
+  min?: number | null;
+
+  max?: number | null;
+
+  accept?: string | null;
+
+  /** Default value: 'en-US'::character varying */
+  locale?: string;
 }
 
 /** Represents the mutator for the table dev.form_field */
@@ -86,6 +112,18 @@ export interface FormFieldMutator {
   created_at?: Date;
 
   updated_at?: Date;
+
+  enable_other?: boolean;
+
+  step?: number | null;
+
+  min?: number | null;
+
+  max?: number | null;
+
+  accept?: string | null;
+
+  locale?: string;
 }
 
 export const formFieldId = z.string() as unknown as z.Schema<FormFieldId>;
@@ -102,6 +140,12 @@ export const formField = z.object({
   options: z.string().array().nullable(),
   created_at: z.date(),
   updated_at: z.date(),
+  enable_other: z.boolean(),
+  step: z.number().nullable(),
+  min: z.number().nullable(),
+  max: z.number().nullable(),
+  accept: z.string().nullable(),
+  locale: z.string(),
 }) as unknown as z.Schema<FormField>;
 
 export const formFieldInitializer = z.object({
@@ -116,6 +160,12 @@ export const formFieldInitializer = z.object({
   options: z.string().array().optional().nullable(),
   created_at: z.date().optional(),
   updated_at: z.date().optional(),
+  enable_other: z.boolean().optional(),
+  step: z.number().optional().nullable(),
+  min: z.number().optional().nullable(),
+  max: z.number().optional().nullable(),
+  accept: z.string().optional().nullable(),
+  locale: z.string().optional(),
 }) as unknown as z.Schema<FormFieldInitializer>;
 
 export const formFieldMutator = z.object({
@@ -130,4 +180,10 @@ export const formFieldMutator = z.object({
   options: z.string().array().optional().nullable(),
   created_at: z.date().optional(),
   updated_at: z.date().optional(),
+  enable_other: z.boolean().optional(),
+  step: z.number().optional().nullable(),
+  min: z.number().optional().nullable(),
+  max: z.number().optional().nullable(),
+  accept: z.string().optional().nullable(),
+  locale: z.string().optional(),
 }) as unknown as z.Schema<FormFieldMutator>;

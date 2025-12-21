@@ -1,5 +1,7 @@
-import { FormField, FormId } from "@boost/types";
+import { ok } from "@boost/error";
+import { FormField, FormFieldInitializer, FormId } from "@boost/types";
 import type { Knex } from "knex";
+import { toResponse } from "../../helpers/toResponse";
 import { CreateFormFieldParams, IFormFieldsDao, UpdateFormFieldParams } from "./types";
 
 /**
@@ -20,11 +22,16 @@ export class FormFieldsDao implements IFormFieldsDao {
    * @param trx - Optional database transaction
    * @returns Array of form fields belonging to the specified form
    */
-  async getByFormId(formId: FormId, trx?: Knex.Transaction): Promise<FormField[]> {
+  async getByFormId(formId: FormId, trx?: Knex.Transaction) {
     const db = this.db(trx);
-    return db<FormField>("form_field").where("form_id", formId).orderBy("position", "asc");
-  }
+    const res = await db("form_field")
+      .select<FormField[]>("*")
+      .where("form_id", formId)
+      .orderBy("position", "asc")
+      .runSafe();
 
+    return toResponse(res);
+  }
   /**
    * Updates a form field with the provided parameters.
    *
@@ -60,17 +67,40 @@ export class FormFieldsDao implements IFormFieldsDao {
   }
 
   /**
-   * Creates multiple form fields in the database.
+   * Upserts multiple form fields in the database.
+   * Performs insert or update (on conflict) operations for the provided form fields.
    *
-   * @param params - Array of parameters for creating the form fields
+   * @param params - Array of parameters for upserting the form fields
    * @param trx - Optional database transaction
-   * @returns Array of created form field records
+   * @returns Array of upserted form field records
    */
-  async createMany(params: CreateFormFieldParams[], trx?: Knex.Transaction): Promise<FormField[]> {
-    if (params.length === 0) return [];
+  async upsertMany(params: FormFieldInitializer[], trx?: Knex.Transaction) {
+    if (params.length === 0) return toResponse(ok([]));
 
     const db = this.db(trx);
-    return await db<FormField>("form_field").insert(params).returning("*");
+    const insertParams = params.map((p) => ({
+      ...p,
+      updated_at: db.fn.now(),
+    }));
+    const res = await db<FormField>("form_field")
+      .insert(insertParams)
+      .onConflict("id")
+      .merge([
+        "position",
+        "options",
+        "label",
+        "placeholder",
+        "updated_at",
+        "enable_other",
+        "step",
+        "min",
+        "max",
+        "accept",
+        "locale",
+      ])
+      .returning<FormField[]>("*")
+      .runSafe();
+    return toResponse(res);
   }
 
   /**
@@ -80,10 +110,11 @@ export class FormFieldsDao implements IFormFieldsDao {
    * @param trx - Optional database transaction
    * @returns The number of deleted records
    */
-  async deleteByIds(ids: string[], trx?: Knex.Transaction): Promise<number> {
-    if (ids.length === 0) return 0;
+  async deleteByIds(ids: string[], trx?: Knex.Transaction) {
+    if (ids.length === 0) return toResponse(ok(0));
 
     const db = this.db(trx);
-    return db<FormField>("form_field").whereIn("id", ids).del();
+    const res = await db<FormField>("form_field").whereIn("id", ids).del().runSafe();
+    return toResponse(res);
   }
 }
