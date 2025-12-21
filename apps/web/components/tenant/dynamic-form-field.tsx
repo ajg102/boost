@@ -371,7 +371,7 @@ export function FormField({ field }: FormFieldProps) {
           </div>
         );
 
-      case "currency":
+      case "currency": {
         const currencySymbol = field.locale === "en-US" ? "$" : "";
         const currencyCode = field.locale === "en-US" ? "USD" : "";
         return (
@@ -391,6 +391,7 @@ export function FormField({ field }: FormFieldProps) {
             </InputGroupAddon>
           </InputGroup>
         );
+      }
 
       case "date":
         return (

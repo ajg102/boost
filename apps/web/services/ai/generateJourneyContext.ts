@@ -35,7 +35,7 @@ export const generateJourneyContext = async (
     .where("is_current", true);
 
   const formAnswers = await knex<FormAnswer>("form_answer")
-    .select("field_label_snapshot", "value_json")
+    .select("field_label_snapshot", "value_json", "question_key", "field_type", "option_key")
     .where({ journey_session_id: journeySessionId as JourneySessionId, tenant_id: tenant.id });
 
   const programs = rawPrograms.filter((p) => {

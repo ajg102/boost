@@ -47,7 +47,7 @@ export const InputMask = forwardRef<HTMLInputElement, InputMaskProps>(
     };
 
     return (
-      <Input {...props} ref={ref || internalRef} value={displayValue} onChange={handleChange} />
+      <Input {...props} ref={ref ?? internalRef} value={displayValue} onChange={handleChange} />
     );
   }
 );
