@@ -22,12 +22,6 @@ export const DATABASE_CONSTRAINTS: DatabaseConstraint[] = [
     errorCode: "23505",
   },
   {
-    name: "program_tenant_slug_unique",
-    type: "unique",
-    columns: ["tenant_id", "slug"],
-    errorCode: "23505",
-  },
-  {
     name: "form_field_form_position_unique",
     type: "unique",
     columns: ["form_id", "position"],
@@ -85,7 +79,7 @@ export const DATABASE_CONSTRAINTS: DatabaseConstraint[] = [
   {
     name: "form_answer_session_question_unique",
     type: "unique",
-    columns: ["session_id", "question_key"],
+    columns: ["journey_session_id", "question_key"],
     table: "form_answer",
     errorCode: "23505",
   },
@@ -96,13 +90,6 @@ export const DATABASE_CONSTRAINTS: DatabaseConstraint[] = [
     errorCode: "23505",
   },
   {
-    name: "magic_token_active_unique",
-    type: "unique",
-    columns: ["email", "purpose"],
-    table: "magic_token",
-    errorCode: "23505",
-  },
-  {
     name: "user_user_id_fk",
     type: "foreign_key",
     columns: ["user_id"],
@@ -110,36 +97,10 @@ export const DATABASE_CONSTRAINTS: DatabaseConstraint[] = [
     errorCode: "23503",
   },
   {
-    name: "journeys_session_unique_active",
+    name: "journey_session_unique_active",
     type: "unique",
-    columns: ["user_session_id", "entry_form_id"],
-    table: "journeys_session",
-    errorCode: "23505",
-  },
-  {
-    name: "crm_connection_unique",
-    type: "unique",
-    columns: ["tenant_id", "provider", "environment"],
-    errorCode: "23505",
-  },
-  {
-    name: "crm_object_mapping_unique",
-    type: "unique",
-    columns: ["connection_id", "local_entity"],
-    errorCode: "23505",
-  },
-  {
-    name: "idx_tenant_domain_primary",
-    type: "unique",
-    columns: ["tenant_id"],
-    table: "tenant_domain",
-    errorCode: "23505",
-  },
-  {
-    name: "idx_crm_mapping_default",
-    type: "unique",
-    columns: ["connection_id", "local_entity"],
-    table: "crm_object_mapping",
+    columns: ["user_id", "entry_form_id"],
+    table: "journey_session",
     errorCode: "23505",
   },
 ];
@@ -169,15 +130,6 @@ export function handleDatabaseConstraintError(error: unknown): never {
           safeMessage: "Branding settings already exist for this tenant.",
           details: { constraint, detail },
         });
-      case "program_tenant_slug_unique":
-        throw AppError.conflict(
-          "A program with this slug already exists for this tenant. Please choose a different slug.",
-          {
-            safeMessage:
-              "A program with this slug already exists for this tenant. Please choose a different slug.",
-            details: { constraint, detail },
-          }
-        );
       case "form_field_form_position_unique":
         throw AppError.conflict(
           "A question at this position already exists. Please choose a different position.",
@@ -215,32 +167,7 @@ export function handleDatabaseConstraintError(error: unknown): never {
           safeMessage: "This item already exists. Please choose a different value.",
           details: { constraint, detail },
         });
-      case "magic_token_active_unique":
-        throw AppError.conflict("This item already exists. Please choose a different value.", {
-          safeMessage: "This item already exists. Please choose a different value.",
-          details: { constraint, detail },
-        });
-      case "journeys_session_unique_active":
-        throw AppError.conflict("This item already exists. Please choose a different value.", {
-          safeMessage: "This item already exists. Please choose a different value.",
-          details: { constraint, detail },
-        });
-      case "crm_connection_unique":
-        throw AppError.conflict("This item already exists. Please choose a different value.", {
-          safeMessage: "This item already exists. Please choose a different value.",
-          details: { constraint, detail },
-        });
-      case "crm_object_mapping_unique":
-        throw AppError.conflict("This item already exists. Please choose a different value.", {
-          safeMessage: "This item already exists. Please choose a different value.",
-          details: { constraint, detail },
-        });
-      case "idx_tenant_domain_primary":
-        throw AppError.conflict("This item already exists. Please choose a different value.", {
-          safeMessage: "This item already exists. Please choose a different value.",
-          details: { constraint, detail },
-        });
-      case "idx_crm_mapping_default":
+      case "journey_session_unique_active":
         throw AppError.conflict("This item already exists. Please choose a different value.", {
           safeMessage: "This item already exists. Please choose a different value.",
           details: { constraint, detail },

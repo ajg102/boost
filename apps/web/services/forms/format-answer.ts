@@ -172,72 +172,69 @@ const formatAnswer = (
     case "date":
     case "datetime":
     case "time": {
-      // Date/datetime/time fields - handle both raw values and direct date strings/objects
-      let dateValue: string | Date | null = null;
+      // Date/datetime/time fields - handle raw values and direct date strings/numbers
+      // JSON deserialization never yields Date instances, so we only handle strings and numbers
+      let rawValue: string | number | null = null;
 
       if (valueJson && typeof valueJson === "object" && "raw" in valueJson) {
-        const rawValue = (valueJson as { raw: unknown }).raw;
-        if (rawValue instanceof Date) {
-          dateValue = rawValue;
-        } else if (typeof rawValue === "string") {
-          dateValue = rawValue;
-        } else if (typeof rawValue === "number") {
-          // Timestamp
-          dateValue = new Date(rawValue);
+        const raw = (valueJson as { raw: unknown }).raw;
+        if (typeof raw === "string") {
+          rawValue = raw;
+        } else if (typeof raw === "number") {
+          rawValue = raw;
         }
-      } else if (valueJson instanceof Date) {
-        dateValue = valueJson;
       } else if (typeof valueJson === "string") {
-        dateValue = valueJson;
+        rawValue = valueJson;
       } else if (typeof valueJson === "number") {
-        // Timestamp
-        dateValue = new Date(valueJson);
+        rawValue = valueJson;
       }
 
-      // Convert Date objects to appropriate string formats
-      if (dateValue instanceof Date) {
+      if (rawValue === null) {
+        answersMap[answer.question_key] = "";
+        break;
+      }
+
+      // Convert to Date for formatting if needed
+      let dateObj: Date | null = null;
+      if (typeof rawValue === "number") {
+        // Timestamp - construct Date from number
+        dateObj = new Date(rawValue);
+      } else if (typeof rawValue === "string") {
+        // String - parse it if it's a valid date string
+        if (fieldType === "time" && /^\d{2}:\d{2}/.test(rawValue)) {
+          // Already in HH:MM format, use as-is
+          answersMap[answer.question_key] = rawValue;
+          break;
+        }
+        // Try to parse as date string
+        dateObj = new Date(rawValue);
+        if (isNaN(dateObj.getTime())) {
+          // Invalid date string, use as-is
+          answersMap[answer.question_key] = rawValue;
+          break;
+        }
+      }
+
+      // Format Date object to appropriate string format
+      if (dateObj && !isNaN(dateObj.getTime())) {
         if (fieldType === "date") {
           // For date fields, use YYYY-MM-DD format (local date)
-          const year = dateValue.getFullYear();
-          const month = String(dateValue.getMonth() + 1).padStart(2, "0");
-          const day = String(dateValue.getDate()).padStart(2, "0");
+          const year = dateObj.getFullYear();
+          const month = String(dateObj.getMonth() + 1).padStart(2, "0");
+          const day = String(dateObj.getDate()).padStart(2, "0");
           answersMap[answer.question_key] = `${year}-${month}-${day}`;
         } else if (fieldType === "time") {
           // For time fields, use HH:MM format in local time
-          // Reuse logic from format-display-value.ts - getHours/getMinutes return local time
-          const hours = String(dateValue.getHours()).padStart(2, "0");
-          const minutes = String(dateValue.getMinutes()).padStart(2, "0");
+          const hours = String(dateObj.getHours()).padStart(2, "0");
+          const minutes = String(dateObj.getMinutes()).padStart(2, "0");
           answersMap[answer.question_key] = `${hours}:${minutes}`;
         } else {
           // For datetime, use ISO string
-          answersMap[answer.question_key] = dateValue.toISOString();
-        }
-      } else if (typeof dateValue === "string" && fieldType === "time") {
-        // Handle time strings - if it's an ISO string or datetime string, parse it
-        // Otherwise, assume it's already in HH:MM format
-        if (dateValue.includes("T") || dateValue.includes(" ")) {
-          // It's a datetime string, extract the time part in local time
-          try {
-            const parsedDate = new Date(dateValue);
-            if (!isNaN(parsedDate.getTime())) {
-              // Use local time hours and minutes
-              const hours = String(parsedDate.getHours()).padStart(2, "0");
-              const minutes = String(parsedDate.getMinutes()).padStart(2, "0");
-              answersMap[answer.question_key] = `${hours}:${minutes}`;
-            } else {
-              answersMap[answer.question_key] = dateValue;
-            }
-          } catch {
-            answersMap[answer.question_key] = dateValue;
-          }
-        } else if (/^\d{2}:\d{2}/.test(dateValue)) {
-          // Already in HH:MM format, use as-is
-          answersMap[answer.question_key] = dateValue;
-        } else {
-          answersMap[answer.question_key] = dateValue;
+          answersMap[answer.question_key] = dateObj.toISOString();
         }
       } else {
-        answersMap[answer.question_key] = dateValue || "";
+        // Fallback: use raw value as string
+        answersMap[answer.question_key] = String(rawValue);
       }
       break;
     }

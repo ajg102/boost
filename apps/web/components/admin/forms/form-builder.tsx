@@ -88,6 +88,8 @@ export default function FormBuilder({ initialForm }: FormBuilderProps) {
     } else {
       form.reset({ title: "", description: "", questions: [] });
     }
+    // form is stable
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialForm]);
 
   useEffect(() => {

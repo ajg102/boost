@@ -153,7 +153,8 @@ export class ApiError extends Error {
           typeof existingDetails !== "object" ||
           Array.isArray(existingDetails)
         ) {
-          mergedDetails = { instance: opts.instance };
+          // Preserve original details by wrapping alongside instance
+          mergedDetails = { instance: opts.instance, details: existingDetails };
         } else if (!("instance" in existingDetails)) {
           mergedDetails = { ...existingDetails, instance: opts.instance };
         }

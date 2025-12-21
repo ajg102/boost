@@ -20,10 +20,10 @@ import {
   SelectValue,
 } from "components/ui/select";
 import { Tooltip, TooltipContent, TooltipTrigger } from "components/ui/tooltip";
+import { formatQuestionKeyCanonical, formatQuestionKeyForTyping } from "lib/forms/question-key";
 import { ArrowDown, ArrowUp, InfoIcon, Plus, Trash2 } from "lucide-react";
 import { FormBuilderSchema } from "models/forms/admin-forms.zod";
 import { UseFormReturn } from "react-hook-form";
-import slugify from "slugify";
 import ChipsInput from "./chips-input";
 
 const DISABLED_TYPES: string[] = [
@@ -102,12 +102,8 @@ function FormBuilderField({
                   <InputGroup>
                     <InputGroupInput
                       {...field}
-                      onChange={(e) =>
-                        field.onChange(slugify(e.target.value, { lower: true, trim: false }))
-                      }
-                      onBlur={(e) =>
-                        field.onChange(slugify(e.target.value, { lower: true, trim: true }))
-                      }
+                      onChange={(e) => field.onChange(formatQuestionKeyForTyping(e.target.value))}
+                      onBlur={(e) => field.onChange(formatQuestionKeyCanonical(e.target.value))}
                       className="w-full"
                     />
                     <InputGroupAddon align="inline-end">
@@ -212,7 +208,9 @@ function FormBuilderField({
           />
 
           {(questionType === formFieldType.enum.select ||
-            questionType === formFieldType.enum.checkbox) && (
+            questionType === formFieldType.enum.multiselect ||
+            questionType === formFieldType.enum.checkbox ||
+            questionType === formFieldType.enum.radio) && (
             <FormField
               control={form.control}
               name={`questions.${index}.options`}

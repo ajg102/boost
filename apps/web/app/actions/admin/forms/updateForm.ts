@@ -2,12 +2,12 @@
 
 import { initDao, knex } from "@boost/db";
 import { FormField, FormFieldId, FormFieldInitializer, FormId, FormState } from "@boost/types";
-import { auth } from "auth";
 import { AppError, safeAction } from "models/error";
 
 import { formBuilderSchemaWithKeyChecks } from "models/forms/admin-forms.zod";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import getAdminSession from "services/auth/getAdminSession";
 import { z } from "zod";
 
 const isBreakingChange = (
@@ -76,7 +76,7 @@ const updateFormSchema = z.object({
 });
 
 const updateForm = async (input: z.infer<typeof updateFormSchema>) => {
-  const session = await auth();
+  const session = await getAdminSession();
   if (session instanceof AppError) {
     redirect("/admin/login");
   }

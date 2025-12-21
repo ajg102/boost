@@ -318,16 +318,16 @@ export function FormField({ field }: FormFieldProps) {
             >
               {field.options?.map((option) => (
                 <div key={option} className="flex items-center gap-2">
-                  <RadioGroupItem value={option} id={option} />
-                  <Label htmlFor={option} className="cursor-pointer">
+                  <RadioGroupItem value={option} id={`${fieldName}-${option}`} />
+                  <Label htmlFor={`${fieldName}-${option}`} className="cursor-pointer">
                     {option}
                   </Label>
                 </div>
               ))}
               {field.enable_other && (
                 <div className="flex items-center gap-2">
-                  <RadioGroupItem value="other" id="other" />
-                  <Label htmlFor="other" className="cursor-pointer">
+                  <RadioGroupItem value="other" id={`${fieldName}-other`} />
+                  <Label htmlFor={`${fieldName}-other`} className="cursor-pointer">
                     Other - please specify
                   </Label>
                 </div>
@@ -360,13 +360,12 @@ export function FormField({ field }: FormFieldProps) {
         );
 
       case "currency":
-        if (field.locale !== "en-US") {
-          return null;
-        }
+        const currencySymbol = field.locale === "en-US" ? "$" : "";
+        const currencyCode = field.locale === "en-US" ? "USD" : "";
         return (
           <InputGroup>
             <InputGroupAddon>
-              <InputGroupText>$</InputGroupText>
+              <InputGroupText>{currencySymbol}</InputGroupText>
             </InputGroupAddon>
             <InputGroupInput
               type="number"
@@ -376,7 +375,7 @@ export function FormField({ field }: FormFieldProps) {
               {...register(fieldName, { required: field.required })}
             />
             <InputGroupAddon align="inline-end">
-              <InputGroupText>USD</InputGroupText>
+              <InputGroupText>{currencyCode}</InputGroupText>
             </InputGroupAddon>
           </InputGroup>
         );
