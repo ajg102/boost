@@ -60,6 +60,24 @@ interface FormBuilderFieldProps {
   totalFields: number;
 }
 
+/**
+ * Render and manage a single question editor within the form builder UI.
+ *
+ * Renders inputs and controls for configuring one question (key, type, label, placeholder,
+ * required flag) and conditionally shows sub-fields (options, "Other" toggle, min/max/step,
+ * locale) based on the selected question type. Also provides controls to add a new field at
+ * this position, move the field up/down, and delete the field.
+ *
+ * @param field - The question object from the form schema being edited
+ * @param index - Index of this question in the form's questions array
+ * @param addFieldAt - Insert a new empty question at the given index
+ * @param moveFieldUp - Move this question one position earlier in the list
+ * @param moveFieldDown - Move this question one position later in the list
+ * @param deleteField - Remove this question from the form
+ * @param form - React Hook Form methods controlling the parent form state
+ * @param totalFields - Total number of questions in the form (used to disable move controls)
+ * @returns A React element representing the UI for editing the specified question
+ */
 function FormBuilderField({
   field,
   index,

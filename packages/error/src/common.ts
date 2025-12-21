@@ -119,9 +119,10 @@ export function defaultSafeMessage(status: HttpErrorStatus): string {
 }
 
 /**
- * Build the MDN URL for an HTTP status code.
+ * Constructs the MDN documentation URL for a given HTTP status code.
+ *
  * @param status - The HTTP status code to build the URL for.
- * @returns The URL string pointing to the given status on MDN (e.g. `https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/404`)
+ * @returns The MDN documentation URL for the provided status code (e.g. `https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/404`)
  */
 export function httpUrl(status: HttpErrorStatus): string {
   return `https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/${status}`;

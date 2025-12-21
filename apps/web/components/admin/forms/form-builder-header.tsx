@@ -15,6 +15,21 @@ interface FormBuilderHeaderProps {
   onPublish: () => Promise<void>;
 }
 
+/**
+ * Render the form builder header with title, metadata, and action buttons.
+ *
+ * Displays the provided title and a description line combining `slug`, `version` (prefixed with `v`), and `state`, and renders three action buttons: Edit/Preview, Save, and Publish.
+ *
+ * @param title - The form title to display
+ * @param slug - The form slug shown in the description line
+ * @param version - The form version shown in the description line (prefixed with `v`)
+ * @param state - The current form state; when equal to `"published"` the Publish button is disabled
+ * @param onEdit - Callback invoked when the Edit/Preview button is clicked
+ * @param onPublish - Async callback invoked when the Publish button is clicked
+ * @param isEditing - When true, the Edit button shows as "Preview" with an Eye icon; otherwise shows "Edit" with an Edit icon
+ * @param isSubmitting - When true, Save and Publish buttons are disabled to indicate an ongoing submit/save action
+ * @returns The header element containing title, metadata, and the Edit/Preview, Save, and Publish buttons
+ */
 function FormBuilderHeader({
   title,
   slug,

@@ -44,13 +44,16 @@ interface FormFieldProps {
 }
 
 /**
- * Renders a form field bound to react-hook-form and displayed with shadcn UI primitives.
+ * Render a form field bound to react-hook-form using shadcn UI primitives.
  *
- * Binds the field to form state using `field.question_key` as the form name and applies validation:
- * if `field.required` is true a required message of the form "`{label} is required`" is used; for type `"multiselect"` an additional validator requires at least one selected option and returns the same message when empty.
+ * Supports multiple field types (text, email, url, phone, textarea, select, multiselect/checkbox,
+ * radio, boolean, address, integer/decimal, currency, date, time, datetime, rating, slider, consent/terms)
+ * with appropriate controls, validation, and optional "Other" value handling.
  *
- * @param field - Descriptor for the field. Expected properties: `question_key` (used as the form field name), `label`, `id`, `type` (one of `FormFieldTypeValues`), `options` (for select/multiselect/checkbox), `placeholder`, and `required`.
- * @returns A JSX element for the field wired to form state, validation, and the corresponding shadcn UI control.
+ * @param field - Field descriptor containing at minimum: `question_key` (used as the form field name),
+ *   `label`, `id`, `type`, and optionally `options`, `placeholder`, `required`, `enable_other`, `locale`,
+ *   and numeric constraints like `min`, `max`, and `step`.
+ * @returns A JSX element for the field wired to react-hook-form control, validation rules, and the matching shadcn UI control.
  */
 export function FormField({ field }: FormFieldProps) {
   const form = useFormContext();
@@ -85,6 +88,15 @@ export function FormField({ field }: FormFieldProps) {
     }
   }, [otherValue, field.type, field.enable_other, fieldValue, fieldName, form]);
 
+  /**
+   * Render the appropriate input/control UI for the current form field descriptor.
+   *
+   * Renders a type-specific React element (text, email, url, phone, textarea, select, multiselect/checkbox,
+   * address, integer/decimal, radio, boolean, currency, date, time, datetime, rating, slider, consent/terms).
+   * Supports auxiliary controls such as an "Other" specification input where applicable.
+   *
+   * @returns A React node representing the field's input/control, or `null` if the field type is unrecognized.
+   */
   function renderFieldByType() {
     switch (field.type) {
       case "text":

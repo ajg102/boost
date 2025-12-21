@@ -26,6 +26,14 @@ interface FormBuilderProps {
   initialForm: FormWithQuestions;
 }
 
+/**
+ * Interactive form builder UI for editing a form and its questions with live validation, draft handling, and publish/save actions.
+ *
+ * Renders an editable form draft (title, description, and ordered questions), provides controls to add, remove, reorder, and preview questions, and exposes save and publish flows that communicate changes to the backend. The component keeps draft state in a react-hook-form instance and synchronizes with the provided `initialForm`.
+ *
+ * @param initialForm - The form (including metadata and questions) used to initialize and populate the builder draft.
+ * @returns The FormBuilder React element.
+ */
 export default function FormBuilder({ initialForm }: FormBuilderProps) {
   const router = useRouter();
   const [isEditing, setIsEditing] = useState(true);

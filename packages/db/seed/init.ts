@@ -35,6 +35,11 @@ const DEMO_TENANT_ID = faker.string.uuid();
 const DEMO_TENANT_SLUG = "demo-tenant";
 const DEMO_USER_ID = faker.string.uuid();
 
+/**
+ * Populate the database with a deterministic, idempotent demo tenant and comprehensive sample data for development and testing.
+ *
+ * Creates or updates a demo tenant and its related entities: branding, payment (SCD2), default form submission statuses and settings, a demo user, a sample program and program version, an intake form with fields, journey sessions with todos/recommendations/milestones, many form submissions and answers across users, tenant resources, and founder profiles with ventures and notes. Operations use a fixed faker seed for reproducibility and run inside a single transaction to ensure atomicity and idempotency.
+ */
 async function seed() {
   await db.transaction(async (trx) => {
     // 1. Create or get demo tenant

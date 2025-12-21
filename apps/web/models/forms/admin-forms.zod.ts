@@ -65,6 +65,16 @@ export const formBuilderSchema = z.object({
   questions: z.array(formFieldSchema),
 });
 
+/**
+ * Adds zod refinement issues for empty or duplicate canonical question keys.
+ *
+ * Scans each question's `question_key`, canonicalizes it, and:
+ * - Adds a custom issue at `["questions", i, "question_key"]` when canonicalization yields an empty string (message: "Question key must not end with '-' and cannot be empty").
+ * - Adds a custom issue at `["questions", i, "question_key"]` for every question whose canonical key is duplicated (message: `Duplicate question key: <canonical>`).
+ *
+ * @param ctx - The zod refinement context to which validation issues are added.
+ * @param questions - Array of objects containing a `question_key` string to validate for emptiness and canonical uniqueness.
+ */
 function addQuestionKeyIssues(ctx: z.RefinementCtx, questions: Array<{ question_key: string }>) {
   const byCanonical = new Map<string, number[]>();
   questions.forEach((q, idx) => {

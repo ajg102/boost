@@ -66,10 +66,10 @@ export function isOk<T, E>(r: Result<T, E>): r is Ok<T> {
   return r.ok;
 }
 /**
- * Type guard that returns true when a Result is an Err (error) variant.
+ * Checks whether a Result is the `Err` variant.
  *
  * @param r - The Result to test.
- * @returns `true` if `r` is an `Err<E>` (i.e., contains an error), otherwise `false`.
+ * @returns `true` if `r` is an `Err<E>`, `false` otherwise.
  */
 export function isErr<T, E>(r: Result<T, E>): r is Err<E> {
   return !r.ok;
@@ -87,12 +87,9 @@ const isEnumMember =
   };
 
 /**
- * Type guard that detects whether a value is a Postgres error (PgError).
+ * Determines whether a value is a Postgres error (PgError).
  *
- * Checks that the value is a non-null object with a `code` property and that
- * the `code` is a member of the PostgresError enum.
- *
- * @returns `true` if `e` is a PgError (narrowed), otherwise `false`.
+ * @returns `true` if `e` is a `PgError`, `false` otherwise.
  */
 export function isPgError(e: unknown): e is PgError {
   return (
@@ -104,13 +101,13 @@ export function isPgError(e: unknown): e is PgError {
 }
 
 /**
- * Returns true when the given value is a Postgres error and its constraint equals the provided name.
+ * Check whether a value is a Postgres error with a specific constraint name.
  *
- * This is a safe check for unknown values; it will return false for non-PgError inputs.
+ * Performs a safe runtime check and returns `false` for non-PgError values.
  *
- * @param e - Value to inspect (may be any type)
- * @param name - Constraint name to match (e.constraint === name)
- * @returns `true` if `e` is a PgError with the specified constraint name, otherwise `false`
+ * @param e - Value to inspect
+ * @param name - Constraint name to match against `e.constraint`
+ * @returns `true` if `e` is a PgError whose `constraint` equals `name`, `false` otherwise
  */
 export function hasConstraint(e: unknown, name: string) {
   return isPgError(e) && e.constraint === name;
@@ -323,14 +320,14 @@ export function pgErrorToAppError(
 }
 
 /**
- * Convert a Promise<T> into a Result that maps Postgres errors to application errors.
+ * Map Postgres errors from an asynchronous operation into application Result values.
  *
- * If the promise resolves, returns Ok with the value. If it rejects with a PgError,
- * returns Err containing the DbErrorInit produced by `pgErrorToAppError`. Any other
- * rejection is rethrown.
+ * On success returns an Ok with the operation's value. If the operation rejects with a
+ * Postgres error, returns an Err containing the translated `DbErrorInit` augmented with `name`.
+ * Any non-Postgres rejection is rethrown.
  *
  * @param p - Promise producing the value to wrap
- * @returns A Promise resolving to either Ok<T> or Err<DbErrorInit & { name: string }>
+ * @returns `Ok<T>` with the operation value, or `Err` with the translated `DbErrorInit & { name: string }`
  */
 export async function asDbResult<T>(
   p: Promise<T>
