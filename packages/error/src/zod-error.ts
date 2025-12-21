@@ -1,10 +1,11 @@
 import type { ZodError } from "zod";
 
 /**
- * Type guard that detects a ZodError-like object.
+ * Detects whether a value is a ZodError-like object.
  *
- * Returns true when the value is a non-null object with an `issues` property that is an array,
- * allowing the value to be treated as a `ZodError` for handling/normalization purposes.
+ * Checks that the value is a non-null object with an `issues` property that is an array.
+ *
+ * @returns `true` if the value is a ZodError-like object, `false` otherwise.
  */
 export function isZodError(e: unknown): e is ZodError {
   return !!e && typeof e === "object" && "issues" in (e as any) && Array.isArray((e as any).issues);

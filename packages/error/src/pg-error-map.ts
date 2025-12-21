@@ -13,9 +13,9 @@ const isEnumMember =
   };
 
 /**
- * Type guard that checks whether a value is a PostgreSQL error (PgError).
+ * Type guard that determines whether a value is a PostgreSQL error (PgError).
  *
- * Returns true for non-null objects that have a `code` property whose value is a member of the `PostgresError` enum.
+ * @returns `true` if `e` is a non-null object with a `code` property whose value is a member of the `PostgresError` enum, `false` otherwise.
  */
 export function isPgError(e: unknown): e is PgError {
   return (
@@ -71,21 +71,15 @@ const DDL_NOT_FOUND = new Set<string>([
 ]);
 
 /**
- * Convert a PostgreSQL error (PgError) into the application's ApiErrorInit shape for API responses.
+ * Map a PostgreSQL error into the application's ApiErrorInit for API responses.
  *
- * Builds a consistent error object including status, code, title, message, details and the original
- * error as `cause`. Mapping is driven by the PostgreSQL `code` (SQLSTATE) into categories such as
- * retryable/concurrency, unique/foreign-key/check/not-null/bad-input/authorization/DDL-missing and a
- * generic fallback.
+ * Produces a consistent ApiErrorInit that captures HTTP status, error code/title, a human message,
+ * contextual details (instance, schema, table, column, constraint, and sqlstate when applicable),
+ * optional typeUri guidance, a traceId, and the original error as `cause`.
  *
- * The generated `details` include the database context (instance, schema, table, column, constraint)
- * and may include extras:
- * - Retryable conflicts: adds `retryable: true` and `retryAfter: 0` and a PostgreSQL transaction docs `typeUri`.
- * - Fallback/internal: includes `sqlstate` (the raw `err.code`) and a `typeUri` to the errcodes appendix.
- *
- * @param err - The Postgres error to map (may include code, constraint, schema, table, column, detail, hint).
- * @param ctx - Optional context: `instance` (service instance id) and `traceId` (request trace identifier).
- * @returns An ApiErrorInit suitable for returning from API handlers.
+ * @param err - The PostgreSQL error to map (may include `code`, `constraint`, `schema`, `table`, `column`, `detail`, `hint`)
+ * @param ctx - Optional context with `instance` (service instance id) and `traceId` (request trace identifier)
+ * @returns An ApiErrorInit describing the mapped error, including status, code, title, message, details, traceId, and cause
  */
 export function pgErrorToApiError(
   err: PgError,

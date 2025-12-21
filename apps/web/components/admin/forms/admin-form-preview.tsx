@@ -11,11 +11,11 @@ interface FormPreviewProps {
 }
 
 /**
- * Render a read-only preview of a form using the provided title, description, and questions.
+ * Renders a read-only preview of a form with title, description, and listed questions.
  *
- * @param title - The form title rendered as a heading
- * @param description - The form description rendered as muted/secondary text
- * @param questions - An array of form fields to render; each item's `id` is used as the React key when present, otherwise the index is used. Field rendering matches the pattern from dynamic-form-field.tsx via PreviewFieldRenderer.
+ * @param title - The form title displayed as a heading
+ * @param description - The form description displayed as muted/secondary text
+ * @param questions - Array of form field schemas to render; each item's `id` is used as the React key when present, otherwise the index is used
  * @returns A React element containing the composed form preview
  */
 export default function FormPreview({ title, description, questions }: FormPreviewProps) {

@@ -6,6 +6,13 @@ import * as React from "react";
 
 import { cn } from "lib/utils";
 
+/**
+ * Renders a Radix RadioGroup root with default layout classes and forwarded props.
+ *
+ * @param className - Additional CSS classes to merge with the default "grid gap-3"
+ * @param props - All other props forwarded to `RadioGroupPrimitive.Root`
+ * @returns A `RadioGroupPrimitive.Root` element with merged class names and forwarded props
+ */
 function RadioGroup({
   className,
   ...props
@@ -19,6 +26,12 @@ function RadioGroup({
   );
 }
 
+/**
+ * Renders a styled radio option compatible with Radix RadioGroup, including a centered indicator icon.
+ *
+ * @param className - Additional CSS classes to merge with the component's default styling.
+ * @returns A Radix RadioGroup.Item element containing an Indicator with a centered CircleIcon.
+ */
 function RadioGroupItem({
   className,
   ...props

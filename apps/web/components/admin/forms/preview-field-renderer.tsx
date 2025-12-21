@@ -17,11 +17,10 @@ interface PreviewFieldRendererProps {
 }
 
 /**
- * Renders a read-only preview of a form field matching the pattern from dynamic-form-field.tsx.
- * Supports the same field types but in a non-interactive preview mode.
+ * Render a non-interactive preview for the given form field schema.
  *
- * @param field - The form field to render in preview mode
- * @returns A JSX element for the field preview
+ * @param field - Form field schema that determines the preview type and its display properties (e.g., placeholder, options)
+ * @returns A JSX element representing the field's read-only preview
  */
 export function PreviewFieldRenderer({ field }: PreviewFieldRendererProps) {
   switch (field.type) {

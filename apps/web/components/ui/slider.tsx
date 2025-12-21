@@ -5,6 +5,18 @@ import * as React from "react";
 
 import { cn } from "lib/utils";
 
+/**
+ * Renders a customizable slider control using Radix UI primitives with support for single or multiple thumbs.
+ *
+ * The component forwards remaining SliderPrimitive.Root props and composes styling via `className`.
+ *
+ * @param className - Additional CSS classes to apply to the root slider element
+ * @param defaultValue - Initial slider value or array of values for multiple thumbs; if an array is provided, one thumb per entry is rendered
+ * @param value - Controlled slider value or array of values for multiple thumbs; if an array is provided, one thumb per entry is rendered
+ * @param min - Minimum slider value (defaults to 0)
+ * @param max - Maximum slider value (defaults to 100)
+ * @returns A React element that renders the slider (track, range fill, and one thumb per provided value)
+ */
 function Slider({
   className,
   defaultValue,
