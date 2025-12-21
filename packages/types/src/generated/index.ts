@@ -11,7 +11,6 @@ export { type default as FormFieldType, formFieldType } from './FormFieldType';
 export { type default as PaymentStatus, paymentStatus } from './PaymentStatus';
 export { type default as MilestoneState, milestoneState } from './MilestoneState';
 export { type jsonb_from_dotted_params } from './public/jsonb_from_dotted';
-export { type jsonb_build_nested_params } from './public/jsonb_build_nested';
 export { type jsonb_deep_merge_params } from './public/jsonb_deep_merge';
 export { type FounderNoteId, type default as FounderNote, type FounderNoteInitializer, type FounderNoteMutator, founderNoteId, founderNote, founderNoteInitializer, founderNoteMutator } from './FounderNote';
 export { type TenantId, type default as Tenant, type TenantInitializer, type TenantMutator, tenantId, tenant, tenantInitializer, tenantMutator } from './Tenant';
@@ -28,6 +27,7 @@ export { type FormAnswerId, type default as FormAnswer, type FormAnswerInitializ
 export { type TenantSettingsId, type default as TenantSettings, type TenantSettingsInitializer, type TenantSettingsMutator, tenantSettingsId, tenantSettings, tenantSettingsInitializer, tenantSettingsMutator } from './TenantSettings';
 export { type FormSubmissionId, type default as FormSubmission, type FormSubmissionInitializer, type FormSubmissionMutator, formSubmissionId, formSubmission, formSubmissionInitializer, formSubmissionMutator } from './FormSubmission';
 export { type TenantFormSubmissionStatusId, type default as TenantFormSubmissionStatus, type TenantFormSubmissionStatusInitializer, type TenantFormSubmissionStatusMutator, tenantFormSubmissionStatusId, tenantFormSubmissionStatus, tenantFormSubmissionStatusInitializer, tenantFormSubmissionStatusMutator } from './TenantFormSubmissionStatus';
+export { type DefaultFormId, type default as DefaultForm, type DefaultFormInitializer, type DefaultFormMutator, defaultFormId, defaultForm, defaultFormInitializer, defaultFormMutator } from './DefaultForm';
 export { type SessionId, type default as Session, type SessionInitializer, type SessionMutator, sessionId, session, sessionInitializer, sessionMutator } from './Session';
 export { type TenantBrandId, type default as TenantBrand, type TenantBrandInitializer, type TenantBrandMutator, tenantBrandId, tenantBrand, tenantBrandInitializer, tenantBrandMutator } from './TenantBrand';
 export { type UserId, type default as User, type UserInitializer, type UserMutator, userId, user, userInitializer, userMutator } from './User';

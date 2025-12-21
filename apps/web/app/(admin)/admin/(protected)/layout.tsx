@@ -1,3 +1,5 @@
+import { knex } from "@boost/db";
+import { DefaultForm } from "@boost/types";
 import { auth } from "auth";
 import { AdminProvider } from "components/admin/admin-context";
 import AdminHeader from "components/admin/navigation/admin-header";
@@ -28,12 +30,17 @@ export default async function ProtectedAdminLayout({ children }: { children: Rea
   // HINT: explore middleware to handle this
 
   const tenants = await getTenants();
+  const db = knex();
+  const defaultForms = await db<DefaultForm>("default_form").select("id", "name", "version").where("is_active", true).orderBy([
+    { column: 'name', order: 'asc' },
+    { column: 'version', order: 'desc' },
+  ]);
 
   // Create a performant key based on tenant IDs, form counts, and program counts to ensure re-render on data changes
   const sidebarKey = tenants.map((t) => `${t.id}-${t.formCount}-${t.programCount}`).join("|");
 
   return (
-    <AdminProvider initialTenants={tenants}>
+    <AdminProvider initialTenants={tenants} defaultForms={defaultForms}>
       <SidebarProvider>
         <AdminSidebar key={sidebarKey} forms={tenants.flatMap((t) => t.forms) || []} />
         <SidebarInset>

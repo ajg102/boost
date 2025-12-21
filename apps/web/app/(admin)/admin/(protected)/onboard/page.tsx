@@ -1,7 +1,9 @@
 "use client";
 
+import { EMPTY_UUID } from "@boost/config";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { onboardTenant } from "app/actions/admin/onboardTenant";
+import { useAdmin } from "components/admin/admin-context";
 import { Button } from "components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "components/ui/form";
@@ -52,6 +54,7 @@ const onboardTenantSchema = z.object({
     .min(1, "Zip code is required")
     .max(20, "Zip code must be fewer than 20 characters"),
   city: z.string().min(1, "City is required").max(100, "City must be fewer than 100 characters"),
+  defaultFormId: z.uuid().optional(),
 });
 
 type OnboardTenantFormData = z.infer<typeof onboardTenantSchema>;
@@ -65,6 +68,7 @@ type OnboardTenantFormData = z.infer<typeof onboardTenantSchema>;
  */
 export default function AdminOnboardTenant() {
   const router = useRouter();
+  const { defaultForms } = useAdmin();
   const [serverError, setServerError] = useState<string | null>(null);
 
   const form = useForm<OnboardTenantFormData>({
@@ -79,6 +83,7 @@ export default function AdminOnboardTenant() {
       region_code: "MI",
       zip_code: "",
       city: "",
+      defaultFormId: EMPTY_UUID,
     },
   });
 
@@ -90,13 +95,13 @@ export default function AdminOnboardTenant() {
   const onSubmit = async (data: OnboardTenantFormData) => {
     setServerError(null);
 
-    // Clean up empty strings
+    // Clean up empty strings and filter out EMPTY_UUID for defaultFormId
     const cleanedData = {
       ...data,
       tenantEmails: data.tenantEmails.map(({ email }) => email).filter((email) => email !== ""),
+      defaultFormId: data.defaultFormId === EMPTY_UUID ? undefined : data.defaultFormId,
     };
 
-    // TODO: this is the function that needs updated
     const result = await onboardTenant(cleanedData);
 
     if (isErr(result)) {
@@ -349,6 +354,29 @@ export default function AdminOnboardTenant() {
                     )}
                   />
                 </div>
+                <FormField
+                  control={form.control}
+                  name="defaultFormId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Default Form</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                          <SelectTrigger className="w-full">
+                            <SelectValue placeholder="Select default form" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value={EMPTY_UUID}>No Default Form</SelectItem>
+                          {defaultForms.map((form) => (
+                            <SelectItem key={form.id} value={form.id}>{form.name} - v{form.version}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
               </div>
 
               {serverError && (
