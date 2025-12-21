@@ -7,6 +7,8 @@ import config from "../knexfile";
 
 declare global {
   var __db__: Knex | undefined;
+  // Next.js / HMR can re-evaluate this module; guard knex extensions globally.
+  var __knex_runSafe_extended__: boolean | undefined;
 }
 
 declare module "knex" {
@@ -17,10 +19,20 @@ declare module "knex" {
   }
 }
 
-if (!global.__db__?.hasOwnProperty("runSafe")) {
-  knex.QueryBuilder.extend("runSafe", function () {
-    return asDbResult(this) as unknown as Knex.QueryBuilder; // type hack to satisfy knex's types
-  });
+// In dev (Next.js), this file can be executed multiple times (HMR), and
+// `knex.QueryBuilder.extend()` throws if the method already exists.
+if (!global.__knex_runSafe_extended__) {
+  const qbProto = (knex as unknown as { QueryBuilder?: { prototype?: Record<string, unknown> } })
+    .QueryBuilder?.prototype;
+  const alreadyExtended = !!qbProto && typeof (qbProto as any).runSafe === "function";
+
+  if (!alreadyExtended) {
+    knex.QueryBuilder.extend("runSafe", function () {
+      return asDbResult(this) as unknown as Knex.QueryBuilder; // type hack to satisfy knex's types
+    });
+  }
+
+  global.__knex_runSafe_extended__ = true;
 }
 let registered = false;
 let inflight: Promise<void> | null = null;

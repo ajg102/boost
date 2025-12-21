@@ -127,7 +127,7 @@ export async function onboardTenant(
         );
 
         // 3. Create intake form
-        const intakeForm = await dao.form.create(
+        const [intakeForm] = await dao.form.create(
           {
             tenant_id: tenant.id,
             slug: "intake",

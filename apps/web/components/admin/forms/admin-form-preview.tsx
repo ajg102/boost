@@ -1,6 +1,5 @@
 "use client";
 
-import { FormFieldWithKey } from "components/admin/forms/utils";
 import { Badge } from "components/ui/badge";
 import { Input } from "components/ui/input";
 import { Label } from "components/ui/label";
@@ -12,11 +11,12 @@ import {
   SelectValue,
 } from "components/ui/select";
 import { Textarea } from "components/ui/textarea";
+import { FormFieldSchema } from "models/forms/admin-forms.zod";
 
 interface FormPreviewProps {
   title: string;
   description: string;
-  questions: FormFieldWithKey[];
+  questions: FormFieldSchema[];
 }
 
 /**

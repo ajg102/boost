@@ -24,6 +24,7 @@
     "@aws-sdk/s3-request-presigner": "^3.893.0",
     "@aws-sdk/util-dynamodb": "^3.888.0",
     "@boost/config": "workspace:*",
+    "@boost/error": "workspace:*",
     "@boost/db": "workspace:*",
     "@boost/emails": "workspace:*",
     "@boost/logger": "workspace:*",

@@ -1,6 +1,6 @@
 "use client";
 
-import { createForm } from "app/actions/admin/forms/saveForm";
+import { createForm } from "app/actions/admin/forms/createForm";
 import { Button } from "components/ui/button";
 import {
   Dialog,
@@ -22,7 +22,6 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import slugify from "slugify";
 import { toast } from "sonner";
-import { slugToTitle } from "./utils";
 
 interface FormData {
   slug: string;
@@ -69,7 +68,7 @@ export default function AddFolderDialog({ tenantId }: AddFolderDialogProps) {
   }, 300);
 
   const onSubmit = async (data: FormData) => {
-    const finalTitle = data.title.trim() || slugToTitle(data.slug);
+    const finalTitle = data.title.trim();
     const finalSlug = data.slug.trim();
 
     const saved = await createForm({

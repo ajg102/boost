@@ -139,6 +139,9 @@ importers:
       '@boost/emails':
         specifier: workspace:*
         version: link:../../packages/emails
+      '@boost/error':
+        specifier: workspace:*
+        version: link:../../packages/error
       '@boost/logger':
         specifier: workspace:*
         version: link:../../packages/logger
