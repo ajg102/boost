@@ -1,13 +1,5 @@
 import { ErrorCode, ErrorTitle, HttpErrorStatus, type ApiErrorInit } from "./common";
-import { PostgresError } from "./pg-error";
-
-export type PgError = Error & {
-  code?: PostgresError; // '23505', '22P02', etc
-  constraint?: string; // named constraint
-  schema?: string;
-  table?: string;
-  column?: string;
-};
+import { PostgresError, type PgError } from "./pg-error";
 
 const isEnumMember =
   <T extends object>(e: T) =>

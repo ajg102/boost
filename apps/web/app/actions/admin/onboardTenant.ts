@@ -161,7 +161,7 @@ export async function onboardTenant(
           };
         });
 
-        await dao.formFields.createMany(formFieldsParams, trx);
+        await dao.formFields.upsertMany(formFieldsParams, trx);
 
         // TODO: create default form submission statuses
         // HINT: can use a constant

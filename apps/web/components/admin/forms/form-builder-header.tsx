@@ -34,7 +34,7 @@ function FormBuilderHeader({
         </CardDescription>
       </div>
       <div className="flex gap-2">
-        <Button size="sm" variant="outline" onClick={onEdit}>
+        <Button size="sm" type="button" variant="outline" onClick={onEdit}>
           {isEditing ? <Eye className="h-4 w-4" /> : <Edit className="h-4 w-4" />}
           {isEditing ? "Preview" : "Edit"}
         </Button>
@@ -43,6 +43,7 @@ function FormBuilderHeader({
         </Button>
         <Button
           size="sm"
+          type="button"
           variant="outline"
           onClick={onPublish}
           disabled={state === "published" || isSubmitting}

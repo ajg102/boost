@@ -16,6 +16,7 @@ import {
   SelectValue,
 } from "components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "components/ui/tabs";
+import { formatDisplayValue } from "lib/forms/format-display-value";
 import { getStatusColors } from "lib/status-colors";
 import {
   BarChart3,
@@ -443,15 +444,10 @@ export function SubmissionDetailsContent({
                 <div className="space-y-4">
                   {formAnswers.map((answer) => {
                     const value = answers[answer.question_key];
-                    let displayValue: string = "";
-
-                    if (Array.isArray(value)) {
-                      displayValue = value.join(", ");
-                    } else if (typeof value === "object" && value !== null) {
-                      displayValue = JSON.stringify(value, null, 2);
-                    } else {
-                      displayValue = value === null || value === undefined ? "N/A" : String(value);
-                    }
+                    const otherAnswer = answers[`${answer.question_key}_other`];
+                    const displayValue = formatDisplayValue(value, answer.field_type, {
+                      otherValue: otherAnswer,
+                    });
 
                     return (
                       <div key={answer.id} className="border-l-4 border-l-primary pl-4 space-y-1">

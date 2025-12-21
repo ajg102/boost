@@ -624,7 +624,7 @@ async function seed() {
             tenant_id: tenantId,
             program_id: programVersion.program_id,
             rank: r,
-            score: parseFloat((0.7 + Math.random() * 0.25).toFixed(2)), // 0.70 - 0.95
+            score: parseFloat(faker.number.float({ min: 0.7, max: 0.95 }).toFixed(2)), // 0.70 - 0.95
             title: `${programVersion.name} - Option ${r + 1}`,
             summary: faker.lorem.sentence(),
             reasons_json: trx.raw("?::jsonb", [

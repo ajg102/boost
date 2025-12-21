@@ -67,13 +67,14 @@ export class FormFieldsDao implements IFormFieldsDao {
   }
 
   /**
-   * Creates multiple form fields in the database.
+   * Upserts multiple form fields in the database.
+   * Performs insert or update (on conflict) operations for the provided form fields.
    *
-   * @param params - Array of parameters for creating the form fields
+   * @param params - Array of parameters for upserting the form fields
    * @param trx - Optional database transaction
-   * @returns Array of created form field records
+   * @returns Array of upserted form field records
    */
-  async createMany(params: FormFieldInitializer[], trx?: Knex.Transaction) {
+  async upsertMany(params: FormFieldInitializer[], trx?: Knex.Transaction) {
     if (params.length === 0) return toResponse(ok([]));
 
     const db = this.db(trx);
@@ -83,9 +84,21 @@ export class FormFieldsDao implements IFormFieldsDao {
     }));
     const res = await db<FormField>("form_field")
       .insert(insertParams)
-      .returning<FormField[]>("*")
       .onConflict("id")
-      .merge(["position", "options", "label", "placeholder", "updated_at"])
+      .merge([
+        "position",
+        "options",
+        "label",
+        "placeholder",
+        "updated_at",
+        "enable_other",
+        "step",
+        "min",
+        "max",
+        "accept",
+        "locale",
+      ])
+      .returning<FormField[]>("*")
       .runSafe();
     return toResponse(res);
   }

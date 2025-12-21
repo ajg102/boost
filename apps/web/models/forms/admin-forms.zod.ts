@@ -17,10 +17,16 @@ export const formFieldSchema = z.object({
   placeholder: z.string().optional().nullable(),
   required: z.boolean().optional(),
   options: z.string().array().optional().nullable(),
+  enable_other: z.boolean().optional(),
+  step: z.number().optional().nullable(),
+  min: z.number().optional().nullable(),
+  max: z.number().optional().nullable(),
+  accept: z.string().optional().nullable(),
+  locale: z.string().optional(),
 });
 
 // Schema for form fields in save operations (matches SaveFormInput interface)
-// Questions don't include form_id (it's set server-side) and question_key is optional
+// Questions don't include form_id (it's set server-side)
 // id can be a UUID (for existing fields) or a temporary string (for new fields)
 const saveFormFieldSchema = z.object({
   id: z.union([z.uuid(), z.string()]).optional(),
@@ -31,6 +37,12 @@ const saveFormFieldSchema = z.object({
   placeholder: z.string().optional().nullable(),
   required: z.boolean().optional(),
   options: z.string().array().optional().nullable(),
+  enable_other: z.boolean().optional(),
+  step: z.number().optional().nullable(),
+  min: z.number().optional().nullable(),
+  max: z.number().optional().nullable(),
+  accept: z.string().optional().nullable(),
+  locale: z.string().optional(),
 });
 
 export const formSchema = z.object({

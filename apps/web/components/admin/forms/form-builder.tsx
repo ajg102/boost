@@ -1,52 +1,26 @@
 "use client";
-import { formFieldType } from "@boost/types";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FormWithQuestions } from "app/actions/admin/forms/listForms";
 import { publishForm } from "app/actions/admin/forms/publishForm";
 import updateForm from "app/actions/admin/forms/updateForm";
 import { Button } from "components/ui/button";
 import { Card, CardContent, CardHeader } from "components/ui/card";
-import { Checkbox } from "components/ui/checkbox";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "components/ui/form";
 import { Input } from "components/ui/input";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from "components/ui/input-group";
 import { Label } from "components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "components/ui/select";
 import { Separator } from "components/ui/separator";
 import { Textarea } from "components/ui/textarea";
-import { Tooltip, TooltipContent, TooltipTrigger } from "components/ui/tooltip";
-import { ArrowDown, ArrowUp, InfoIcon, Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import { isErr } from "models/error/utils";
 import { FormBuilderSchema, formBuilderSchemaWithKeyChecks } from "models/forms/admin-forms.zod";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
-import slugify from "slugify";
 import { toast } from "sonner";
 import { v4 } from "uuid";
 import FormPreview from "./admin-form-preview";
-import ChipsInput from "./chips-input";
+import FormBuilderField from "./form-builder-field";
 import FormBuilderHeader from "./form-builder-header";
-
-const SUPPORTED_TYPES: string[] = [
-  formFieldType.enum.text,
-  formFieldType.enum.textarea,
-  formFieldType.enum.select,
-  formFieldType.enum.checkbox,
-  formFieldType.enum.integer,
-  formFieldType.enum.boolean,
-];
 
 interface FormBuilderProps {
   initialForm: FormWithQuestions;
@@ -76,10 +50,18 @@ export default function FormBuilder({ initialForm }: FormBuilderProps) {
       return;
     }
 
+    const formData = {
+      ...values,
+      questions: values.questions.map((q, index) => ({
+        ...q,
+        position: index,
+      })),
+    };
+
     const res = await updateForm({
       tenantId: initialForm.tenant_id,
       formId: initialForm.id,
-      formData: values,
+      formData,
     });
     if (isErr(res)) {
       toast.error(res.error.message);
@@ -106,7 +88,7 @@ export default function FormBuilder({ initialForm }: FormBuilderProps) {
     } else {
       form.reset({ title: "", description: "", questions: [] });
     }
-  }, [initialForm, form, replace]);
+  }, [initialForm]);
 
   useEffect(() => {
     resetDraftFromSelected();
@@ -124,6 +106,12 @@ export default function FormBuilder({ initialForm }: FormBuilderProps) {
       required: false,
       options: null,
       question_key: "",
+      enable_other: false,
+      step: null,
+      min: null,
+      max: null,
+      accept: null,
+      locale: "en-US",
     };
   };
 
@@ -161,6 +149,7 @@ export default function FormBuilder({ initialForm }: FormBuilderProps) {
       return;
     }
     toast.success("Form published");
+    router.refresh();
   };
 
   return (
@@ -228,219 +217,31 @@ export default function FormBuilder({ initialForm }: FormBuilderProps) {
                   <div className="flex items-center justify-between">
                     <h3 className="text-lg font-semibold">Questions</h3>
                     <div className="flex gap-2">
-                      <Button size="sm" variant="outline" onClick={addFieldTop}>
+                      <Button type="button" size="sm" variant="outline" onClick={addFieldTop}>
                         <Plus className="h-4 w-4 mr-1" /> Add Top
                       </Button>
-                      <Button size="sm" onClick={addFieldBottom}>
+                      <Button type="button" size="sm" onClick={addFieldBottom}>
                         <Plus className="h-4 w-4 mr-1" /> Add Bottom
                       </Button>
                     </div>
                   </div>
 
                   {fields.map((q, index) => (
-                    <div key={q.id} className="group">
-                      {index > 0 && (
-                        <div className="relative my-2">
-                          <div className="h-px bg-border" />
-                          <div className="absolute inset-0 flex justify-center">
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              className="opacity-0 group-hover:opacity-100 focus:opacity-100 focus-visible:opacity-100 group-focus-within:opacity-100 -mt-3 bg-background"
-                              onClick={() => addFieldAt(index)}
-                            >
-                              <Plus className="h-4 w-4 mr-1" /> Add here
-                            </Button>
-                          </div>
-                        </div>
-                      )}
-
-                      <Card>
-                        <CardContent className="pt-6 space-y-6 grid gap-6 md:grid-cols-2">
-                          <FormField
-                            control={form.control}
-                            name={`questions.${index}.question_key`}
-                            render={({ field }) => (
-                              <FormItem className="w-full col-span-full">
-                                <FormLabel>Question Key</FormLabel>
-                                <FormControl>
-                                  <InputGroup>
-                                    <InputGroupInput
-                                      {...field}
-                                      onChange={(e) =>
-                                        field.onChange(
-                                          slugify(e.target.value, { lower: true, trim: false })
-                                        )
-                                      }
-                                      onBlur={(e) =>
-                                        field.onChange(
-                                          slugify(e.target.value, { lower: true, trim: true })
-                                        )
-                                      }
-                                      className="w-full"
-                                    />
-                                    <InputGroupAddon align="inline-end">
-                                      <Tooltip>
-                                        <TooltipTrigger asChild>
-                                          <InputGroupButton
-                                            variant="ghost"
-                                            aria-label="Info"
-                                            size="icon-xs"
-                                          >
-                                            <InfoIcon />
-                                          </InputGroupButton>
-                                        </TooltipTrigger>
-                                        <TooltipContent>
-                                          <p>
-                                            The question key is used to map this question's answers
-                                            to connected integrations
-                                          </p>
-                                        </TooltipContent>
-                                      </Tooltip>
-                                    </InputGroupAddon>
-                                  </InputGroup>
-                                </FormControl>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-
-                          <FormField
-                            control={form.control}
-                            name={`questions.${index}.type`}
-                            render={({ field }) => (
-                              <FormItem className="w-full">
-                                <FormLabel>Type</FormLabel>
-                                <FormControl>
-                                  <Select value={field.value} onValueChange={field.onChange}>
-                                    <SelectTrigger className="w-full">
-                                      <SelectValue placeholder="Select type" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                      {Object.values(formFieldType.enum)
-                                        .sort()
-                                        .map((type) => (
-                                          <SelectItem
-                                            key={type}
-                                            value={type}
-                                            disabled={!SUPPORTED_TYPES.includes(type)}
-                                          >
-                                            {type
-                                              .split("_")
-                                              .map(
-                                                (word) =>
-                                                  word.charAt(0).toUpperCase() + word.slice(1)
-                                              )
-                                              .join(" ")}
-                                          </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                  </Select>
-                                </FormControl>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-
-                          <FormField
-                            control={form.control}
-                            name={`questions.${index}.label`}
-                            render={({ field }) => (
-                              <FormItem className="w-full">
-                                <FormLabel>Label</FormLabel>
-                                <FormControl>
-                                  <Input {...field} className="w-full" />
-                                </FormControl>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-                          <FormField
-                            control={form.control}
-                            name={`questions.${index}.placeholder`}
-                            render={({ field }) => (
-                              <FormItem className="w-full">
-                                <FormLabel>Placeholder / Help text</FormLabel>
-                                <FormControl>
-                                  <Input {...field} value={field.value ?? ""} className="w-full" />
-                                </FormControl>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-                          <FormField
-                            control={form.control}
-                            name={`questions.${index}.required`}
-                            render={({ field }) => (
-                              <FormItem className="w-full">
-                                <FormLabel>Required</FormLabel>
-                                <FormControl>
-                                  <Checkbox
-                                    checked={field.value}
-                                    onCheckedChange={field.onChange}
-                                  />
-                                </FormControl>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-
-                          {(q.type === formFieldType.enum.select ||
-                            q.type === formFieldType.enum.checkbox) && (
-                            <FormField
-                              control={form.control}
-                              name={`questions.${index}.options`}
-                              render={({ field }) => (
-                                <FormItem className="col-span-full">
-                                  <FormLabel>Options</FormLabel>
-                                  <FormControl>
-                                    <ChipsInput
-                                      values={field.value ?? []}
-                                      onChange={field.onChange}
-                                      placeholder="Add option and press Enter"
-                                    />
-                                  </FormControl>
-                                  <FormMessage />
-                                </FormItem>
-                              )}
-                            />
-                          )}
-
-                          <div className="flex items-center justify-end col-span-full space-x-2">
-                            <Button
-                              size="sm"
-                              type="button"
-                              variant="outline"
-                              disabled={index === 0}
-                              onClick={() => moveFieldUp(index)}
-                            >
-                              <ArrowUp className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              size="sm"
-                              type="button"
-                              variant="outline"
-                              disabled={index === fields.length - 1}
-                              onClick={() => moveFieldDown(index)}
-                            >
-                              <ArrowDown className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              size="sm"
-                              type="button"
-                              variant="destructive"
-                              onClick={() => deleteField(index)}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    </div>
+                    <FormBuilderField
+                      key={q.id}
+                      field={q}
+                      index={index}
+                      form={form}
+                      addFieldAt={addFieldAt}
+                      moveFieldUp={moveFieldUp}
+                      moveFieldDown={moveFieldDown}
+                      deleteField={deleteField}
+                      totalFields={fields.length}
+                    />
                   ))}
 
                   <div className="flex justify-end">
-                    <Button size="sm" onClick={addFieldBottom}>
+                    <Button type="button" size="sm" onClick={addFieldBottom}>
                       <Plus className="h-4 w-4 mr-1" /> Add Question
                     </Button>
                   </div>

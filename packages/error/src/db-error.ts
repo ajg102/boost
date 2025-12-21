@@ -232,6 +232,7 @@ export function pgErrorToAppError(
       details: baseDetails,
       cause: err,
       traceId: ctx?.traceId,
+      typeUri: "https://www.postgresql.org/docs/current/errcodes-appendix.html",
       name: err.name,
     };
   }
@@ -245,6 +246,7 @@ export function pgErrorToAppError(
       cause: err,
       traceId: ctx?.traceId,
       name: err.name,
+      typeUri: "https://www.postgresql.org/docs/current/errcodes-appendix.html",
     };
   }
   if (NOTNULL.has(err.code)) {
@@ -256,6 +258,7 @@ export function pgErrorToAppError(
       details: baseDetails,
       cause: err,
       traceId: ctx?.traceId,
+      typeUri: "https://www.postgresql.org/docs/current/errcodes-appendix.html",
       name: err.name,
     };
   }
@@ -267,6 +270,7 @@ export function pgErrorToAppError(
       code: ErrorCode.VALIDATION_FAILED,
       title: ErrorTitle.ValidationError,
       message: "Invalid input for database field.",
+      typeUri: "https://www.postgresql.org/docs/current/errcodes-appendix.html",
       details: baseDetails,
       cause: err,
       traceId: ctx?.traceId,
@@ -281,6 +285,7 @@ export function pgErrorToAppError(
       code: ErrorCode.FORBIDDEN,
       title: ErrorTitle.AuthorizationError,
       message: "Insufficient database privileges.",
+      typeUri: "https://www.postgresql.org/docs/current/errcodes-appendix.html",
       details: baseDetails,
       cause: err,
       traceId: ctx?.traceId,
@@ -295,6 +300,7 @@ export function pgErrorToAppError(
       code: ErrorCode.INTERNAL,
       title: ErrorTitle.InternalError,
       message: "Database object not found.",
+      typeUri: "https://www.postgresql.org/docs/current/errcodes-appendix.html",
       details: baseDetails,
       cause: err,
       traceId: ctx?.traceId,

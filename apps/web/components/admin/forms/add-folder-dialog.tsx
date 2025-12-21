@@ -17,7 +17,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { useDebouncedCallback } from "hooks/use-debounced-callback";
 import { FolderPlus } from "lucide-react";
 import { isErr } from "models/error/utils";
-import { redirect } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import slugify from "slugify";
@@ -40,6 +40,7 @@ interface AddFolderDialogProps {
  */
 export default function AddFolderDialog({ tenantId }: AddFolderDialogProps) {
   const [open, setOpen] = useState(false);
+  const router = useRouter();
 
   const form = useForm<FormData>({
     defaultValues: {
@@ -90,7 +91,7 @@ export default function AddFolderDialog({ tenantId }: AddFolderDialogProps) {
     reset();
     setOpen(false);
 
-    redirect(`/admin/${tenantId}/forms/${saved.data.slug}`);
+    router.push(`/admin/${tenantId}/forms/${saved.data.slug}`);
   };
 
   return (

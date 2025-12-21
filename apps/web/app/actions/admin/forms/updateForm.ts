@@ -59,9 +59,9 @@ const isBreakingChange = (
     if (existingField?.required !== newField?.required) {
       return true;
     }
-    if (
-      JSON.stringify(existingField?.options?.sort()) !== JSON.stringify(newField?.options?.sort())
-    ) {
+    const existingOptions = (existingField?.options ?? []).toSorted();
+    const newOptions = (newField?.options ?? []).toSorted();
+    if (JSON.stringify(existingOptions) !== JSON.stringify(newOptions)) {
       return true;
     }
   }
@@ -87,6 +87,9 @@ const updateForm = async (input: z.infer<typeof updateFormSchema>) => {
 
       const result = await db.transaction(async (trx) => {
         const dao = initDao(trx);
+        // Allow position reorders (swaps) within the upsert to avoid transient
+        // unique(form_id, position) conflicts. Requires the constraint to be DEFERRABLE.
+        await trx.raw(`SET CONSTRAINTS form_field_form_position_unique DEFERRED`);
 
         // validate the form exists and belongs to the tenant
         const form = await dao.form.getById(formId);
@@ -120,9 +123,10 @@ const updateForm = async (input: z.infer<typeof updateFormSchema>) => {
             .where("tenant_id", tenant.id)
             .where("slug", form.slug)
             .first();
-          if (!nextVersion) {
+          if (!nextVersion?.value) {
             nextVersion = { value: form.version + 1 };
           }
+
           const [createdForm] = await dao.form.create({
             tenant_id: tenant.id,
             slug: form.slug,
@@ -141,9 +145,15 @@ const updateForm = async (input: z.infer<typeof updateFormSchema>) => {
             question_key: q.question_key,
             placeholder: q.placeholder ?? null,
             options: q.options ?? null,
+            enable_other: q.enable_other ?? false,
+            step: q.step ?? null,
+            min: q.min ?? null,
+            max: q.max ?? null,
+            accept: q.accept ?? null,
+            locale: q.locale ?? "en-US",
           }));
 
-          await dao.formFields.createMany(newQuestions);
+          await dao.formFields.upsertMany(newQuestions);
           baseFormId = createdForm.id;
         } else {
           await dao.form.update(formId, {
@@ -167,10 +177,16 @@ const updateForm = async (input: z.infer<typeof updateFormSchema>) => {
             question_key: q.question_key,
             placeholder: q.placeholder ?? null,
             options: q.options ?? null,
+            enable_other: q.enable_other ?? false,
+            step: q.step ?? null,
+            min: q.min ?? null,
+            max: q.max ?? null,
+            accept: q.accept ?? null,
+            locale: q.locale ?? "en-US",
           }));
 
           await dao.formFields.deleteByIds(deleteIds);
-          await dao.formFields.createMany(upserts);
+          await dao.formFields.upsertMany(upserts);
         }
 
         return { formId: baseFormId, tenantId: tenant.id };
