@@ -392,6 +392,7 @@ export function JourneyPDFDocument({
                   // Use formatDisplayValue to format the value for display
                   const displayValue = formatDisplayValue(value, answer.field_type, {
                     otherValue,
+                    enable_other: !!otherValue,
                     locale: "en-US", // Default locale for PDF
                   });
 
