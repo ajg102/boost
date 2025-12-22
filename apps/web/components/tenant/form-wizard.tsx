@@ -21,12 +21,12 @@ type TenantFormWizardProps = {
 /**
  * Render and manage a multi-step tenant intake form with per-field autosave, deep-linking, and a summary/completion flow.
  *
- * The component initializes form state from `intakeForm` and `initialAnswers`, keeps URL query `q` (and `summary`) in sync for deep-linking,
- * auto-saves changed fields to the server when advancing, supports navigating between questions, and triggers a final generation/submit step.
+ * Initializes form state from `intakeForm` and `initialAnswers`, keeps the current question and summary state in the URL query,
+ * auto-saves changed fields to the server when advancing, supports forward/back navigation between questions, and triggers final generation on completion.
  *
- * @param intakeForm - The form definition containing ordered `questions` and an `id` used for per-field saves
- * @param initialAnswers - An object mapping question keys to existing answers; used to populate initial form values
- * @returns The TenantFormWizard UI component as a React element
+ * @param intakeForm - Form definition containing ordered `questions` and an `id` used for per-field saves
+ * @param initialAnswers - Mapping of question keys to existing answers used to populate initial form values
+ * @returns A React element rendering the tenant intake form wizard
  */
 function TenantFormWizard({ intakeForm, initialAnswers }: TenantFormWizardProps) {
   const total = intakeForm.questions.length;
@@ -47,7 +47,6 @@ function TenantFormWizard({ intakeForm, initialAnswers }: TenantFormWizardProps)
 
   // URL param for deep-linking the current question (optional)
   const urlKey = searchParams.get("q");
-  const isSummaryStep = searchParams.get("summary") === "true";
   const initialIndex = Math.max(0, urlKey ? indexOfKey(urlKey) : 0);
 
   // Simple local state for form navigation
@@ -83,10 +82,35 @@ function TenantFormWizard({ intakeForm, initialAnswers }: TenantFormWizardProps)
 
   // —— Helpers to read current value from R-H-F ——
   const currentField = intakeForm.questions[currentStep];
-  const currentKey = currentField?.question_key;
+  const currentKey = currentField.question_key;
   const readCurrentValue = () => {
-    const all = form.getValues() as Record<string, unknown>;
-    return all[currentKey];
+    const all = form.getValues();
+    const mainValue = all[currentKey];
+    const otherValue = all[`${currentKey}_other`];
+
+    // For select/radio fields with enable_other, check if main value is "other"
+    if (
+      (currentField.type === "select" || currentField.type === "radio") &&
+      currentField.enable_other &&
+      mainValue === "other" &&
+      otherValue
+    ) {
+      // If main value is "other" and _other has a value, return object format expected by normalize-answer
+      return { other: otherValue };
+    }
+
+    // For multiselect/checkbox fields with enable_other, prefix _other value to distinguish it
+    if (
+      (currentField.type === "multiselect" || currentField.type === "checkbox") &&
+      currentField.enable_other &&
+      otherValue
+    ) {
+      const selectedValues = Array.isArray(mainValue) ? mainValue : [];
+      // Prefix _other value with "Other: " to distinguish it from regular options
+      return [...selectedValues, `Other: ${otherValue}`];
+    }
+
+    return mainValue;
   };
 
   // Update form when initialAnswers change (but avoid unnecessary resets)
@@ -122,8 +146,9 @@ function TenantFormWizard({ intakeForm, initialAnswers }: TenantFormWizardProps)
   };
 
   const handlePrevious = () => {
-    if (isSummaryStep) {
+    if (summary) {
       // Go back to the last question from summary
+      setSummary(false);
       setStateParam(keyAt(total - 1));
       return;
     }
@@ -138,7 +163,6 @@ function TenantFormWizard({ intakeForm, initialAnswers }: TenantFormWizardProps)
   const handleSaveOnly = async () => {
     // Don't try to save if we don't have a journey session yet
     if (!params.journeyId) {
-      console.log("No journey session yet, skipping save");
       return;
     }
 
@@ -162,10 +186,8 @@ function TenantFormWizard({ intakeForm, initialAnswers }: TenantFormWizardProps)
       if (!response.ok) {
         console.error("Save failed:", data.error?.message || "Request failed");
       } else {
-        console.log("form response saved", response.status, response.statusText);
         // Mark field as clean by resetting with current values
         const currentValues = form.getValues();
-        console.log("currentValues", currentValues);
         form.reset(currentValues);
       }
     } catch (error) {
@@ -175,13 +197,15 @@ function TenantFormWizard({ intakeForm, initialAnswers }: TenantFormWizardProps)
 
   const handleNext = async () => {
     // Only auto-save if field is dirty (has changed since last save)
-    if ((form.formState.dirtyFields as any)[currentKey]) {
+
+    if (form.formState.dirtyFields[currentKey]) {
       await handleSaveOnly();
     }
 
     // If we're currently on the last question, go to summary
     if (currentStep === intakeForm.questions.length - 1) {
       setSummary(true);
+      setStateParam(null);
       return;
     }
 
@@ -193,20 +217,16 @@ function TenantFormWizard({ intakeForm, initialAnswers }: TenantFormWizardProps)
   };
 
   const handleComplete = async () => {
-    console.log("handleComplete");
     // Final submission logic - you can implement this based on your needs
 
     setLoading(true);
     setSummary(false);
-    console.log("generateJourney", params.journeyId, params);
     const res = await generateJourney({ journeySessionId: params.journeyId });
 
     if (res && isErr(res)) {
       toast.error(res.error.message);
       setLoading(false);
-      return;
     }
-    // Add your final submission API call here
   };
 
   if (loading) {

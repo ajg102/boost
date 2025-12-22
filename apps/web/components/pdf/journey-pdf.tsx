@@ -8,7 +8,9 @@ import {
 } from "@boost/types";
 import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import { formatDate, renderArray, renderString } from "lib/formatters";
+import { formatDisplayValue } from "lib/forms/format-display-value";
 import { TenantThemeSchema } from "models/theme.zod";
+import formatAnswer from "services/forms/format-answer";
 
 // Use system fonts only for react-pdf compatibility
 const getSystemFontFamily = (fontName: string): string => {
@@ -315,31 +317,15 @@ const sanitizeForDisplay = (
   return `{${sanitizedEntries.join(", ")}}`;
 };
 
-const formatValue = (value: any) => {
-  if (typeof value === "object" && value !== null) {
-    // Handle different answer formats
-    if (value.selected && Array.isArray(value.selected)) {
-      return value.selected.join(", ");
-    }
-    if (value.text) {
-      return value.text;
-    }
-    if (value.normalized) {
-      return value.normalized;
-    }
-    if (Array.isArray(value)) {
-      return value.join(", ");
-    }
-    // Fallback to secure sanitizer for complex objects
-    return sanitizeForDisplay(value);
-  }
-  return String(value || "No response");
-};
+// formatValue is no longer needed - we'll use formatDisplayValue instead
 export interface JourneyPDFDocumentProps {
   recommendations: JourneyRecommendation[];
   todos: JourneyTodo[];
   milestones: JourneyMilestone[];
-  formAnswers: Pick<FormAnswer, "field_label_snapshot" | "value_json">[];
+  formAnswers: Pick<
+    FormAnswer,
+    "field_label_snapshot" | "value_json" | "field_type" | "question_key" | "option_key"
+  >[];
   programs: ProgramVersion[];
   tenant: Tenant;
   theme: TenantThemeSchema;
@@ -390,17 +376,34 @@ export function JourneyPDFDocument({
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Your Responses</Text>
             <View style={styles.formAnswers}>
-              {formAnswers.map((answer, index) => {
-                const fieldLabel = answer.field_label_snapshot || "Unknown Field";
-                const value = answer.value_json;
+              {(() => {
+                // First, convert all form answers to a map using formatAnswer
+                const answersMap: Record<string, unknown> = {};
+                formAnswers.forEach((answer) => {
+                  formatAnswer(answer, answersMap);
+                });
 
-                return (
-                  <View key={index} style={styles.answerItem}>
-                    <Text style={styles.answerLabel}>{fieldLabel}:</Text>
-                    <Text style={styles.answerValue}>{formatValue(value)}</Text>
-                  </View>
-                );
-              })}
+                // Then format each answer for display
+                return formAnswers.map((answer, index) => {
+                  const fieldLabel = answer.field_label_snapshot || "Unknown Field";
+                  const value = answersMap[answer.question_key];
+                  const otherValue = answersMap[`${answer.question_key}_other`];
+
+                  // Use formatDisplayValue to format the value for display
+                  const displayValue = formatDisplayValue(value, answer.field_type, {
+                    otherValue,
+                    enable_other: !!otherValue,
+                    locale: "en-US", // Default locale for PDF
+                  });
+
+                  return (
+                    <View key={index} style={styles.answerItem}>
+                      <Text style={styles.answerLabel}>{fieldLabel}:</Text>
+                      <Text style={styles.answerValue}>{displayValue}</Text>
+                    </View>
+                  );
+                });
+              })()}
             </View>
           </View>
         ) : (

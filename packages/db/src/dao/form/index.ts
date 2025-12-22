@@ -1,5 +1,6 @@
-import { Form, FormState } from "@boost/types";
+import { Form, FormMutator, FormState } from "@boost/types";
 import type { Knex } from "knex";
+import { toResponse } from "../../helpers/toResponse";
 import type { CreateFormParams, IFormDao } from "./types";
 
 /**
@@ -100,10 +101,24 @@ export class FormDao implements IFormDao {
    * @param trx - Optional database transaction
    * @returns The created form record
    */
-  async create(params: CreateFormParams, trx?: Knex.Transaction): Promise<Form> {
+  async create(params: CreateFormParams, trx?: Knex.Transaction) {
     const db = this.db(trx);
-    const [form] = await db<Form>("form").insert(params).returning("*");
-    return form;
+    const res = await db("form").insert(params).returning<Form[]>("*").runSafe();
+    return toResponse(res);
+  }
+
+  async update(
+    id: string,
+    params: Omit<FormMutator, "id" | "version" | "tenant_id" | "created_at" | "updated_at">,
+    trx?: Knex.Transaction
+  ) {
+    const db = this.db(trx);
+    const res = await db<Form>("form")
+      .where("id", id)
+      .update({ ...params, updated_at: new Date() })
+      .returning<Form[]>("*")
+      .runSafe();
+    return toResponse(res);
   }
 
   /**

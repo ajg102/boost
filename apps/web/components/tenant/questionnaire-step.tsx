@@ -4,13 +4,14 @@ import type { FormField as DbFormField } from "@boost/types";
 import { FormField } from "components/tenant/dynamic-form-field";
 import { Button } from "components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "components/ui/card";
+import { formatDisplayValue } from "lib/forms/format-display-value";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useCallback, useMemo } from "react";
+import { useCallback } from "react";
 import { useFormContext } from "react-hook-form";
 
 interface QuestionnaireStepProps {
   field: DbFormField;
-  onNext: () => void;
+  onNext: () => Promise<void>;
   onPrevious: () => void;
   /** Optional: persist without navigating */
   onSave?: () => void;
@@ -57,28 +58,21 @@ export function QuestionnaireStep({
 }: QuestionnaireStepProps) {
   const form = useFormContext();
 
-  // Prefer question_key (stable across versions); fallback to id
-  const name = useMemo(() => (field as any).question_key ?? field.id, [field]);
+  const fieldError = form.formState.errors[field.question_key];
 
-  const value = form.watch(name);
-  const fieldError = (form.formState.errors as any)[name];
-  const hasValue = Array.isArray(value)
-    ? value.length > 0
-    : value !== undefined && value !== null && String(value).trim().length > 0;
-
-  const canAdvance = field.required ? hasValue && !fieldError : !fieldError;
+  const canAdvance = !fieldError;
 
   const validateCurrent = useCallback(async () => {
     // Validate only the active field
-    return form.trigger(name as any);
-  }, [form, name]);
+    return form.trigger(field.question_key);
+  }, [form, field.question_key]);
 
   const handlePrimary = useCallback(async () => {
     const ok = await validateCurrent();
     if (!ok) return;
 
     // Always call onNext since summary step handles final completion
-    onNext();
+    await onNext();
   }, [onNext, validateCurrent]);
 
   // Render summary step
@@ -97,13 +91,14 @@ export function QuestionnaireStep({
         <CardContent className="space-y-6">
           <div className="space-y-4">
             {allFields.map((fieldItem, index) => {
-              const fieldKey = fieldItem.question_key || fieldItem.id;
+              const fieldKey = fieldItem.question_key;
               const answer = allFormValues[fieldKey];
-              const displayValue = Array.isArray(answer)
-                ? answer.join(", ")
-                : answer !== undefined && answer !== null
-                ? String(answer)
-                : "No answer provided";
+              const otherAnswer = allFormValues[`${fieldKey}_other`];
+              const displayValue = formatDisplayValue(answer, fieldItem.type, {
+                otherValue: otherAnswer,
+                locale: fieldItem.locale,
+                enable_other: fieldItem.enable_other,
+              });
 
               return (
                 <div

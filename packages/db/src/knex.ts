@@ -1,3 +1,5 @@
+import type { PgError, Result } from "@boost/error";
+import { asDbResult } from "@boost/error";
 import knex, { Knex } from "knex";
 import { types as pgTypes } from "pg";
 import postgresArray from "postgres-array";
@@ -5,8 +7,33 @@ import config from "../knexfile";
 
 declare global {
   var __db__: Knex | undefined;
+  // Next.js / HMR can re-evaluate this module; guard knex extensions globally.
+  var __knex_runSafe_extended__: boolean | undefined;
 }
 
+declare module "knex" {
+  namespace Knex {
+    interface QueryBuilder<TRecord = any, TResult = any> {
+      runSafe(): Promise<Result<TResult, PgError>>;
+    }
+  }
+}
+
+// In dev (Next.js), this file can be executed multiple times (HMR), and
+// `knex.QueryBuilder.extend()` throws if the method already exists.
+if (!global.__knex_runSafe_extended__) {
+  const qbProto = (knex as unknown as { QueryBuilder?: { prototype?: Record<string, unknown> } })
+    .QueryBuilder?.prototype;
+  const alreadyExtended = !!qbProto && typeof (qbProto as any).runSafe === "function";
+
+  if (!alreadyExtended) {
+    knex.QueryBuilder.extend("runSafe", function () {
+      return asDbResult(this) as unknown as Knex.QueryBuilder; // type hack to satisfy knex's types
+    });
+  }
+
+  global.__knex_runSafe_extended__ = true;
+}
 let registered = false;
 let inflight: Promise<void> | null = null;
 
