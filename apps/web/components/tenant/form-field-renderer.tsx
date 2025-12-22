@@ -44,23 +44,17 @@ export function FormFieldRenderer({ field, formField }: FormFieldRendererProps) 
   const fieldName = field.question_key;
   const otherValue = watch(`${fieldName}_other`);
 
-  const [showOtherInput, setShowOtherInput] = useState(formField.value === "other" || !!otherValue);
+  const [showOtherInput, setShowOtherInput] = useState(false);
 
   useEffect(() => {
-    setShowOtherInput(formField.value === "other" || !!otherValue);
-  }, [formField.value, otherValue]);
+    setShowOtherInput(!!otherValue);
+  }, [otherValue]);
 
-  // Trigger validation on main field when other value changes (for multiselect/checkbox)
   useEffect(() => {
-    if ((field.type === "multiselect" || field.type === "checkbox") && field.enable_other) {
-      // Use setTimeout to ensure the value has been updated in the form state
-      const timeoutId = setTimeout(() => {
-        formField.onBlur();
-        form.trigger(fieldName);
-      }, 0);
-      return () => clearTimeout(timeoutId);
+    if (otherValue) {
+      form.trigger(fieldName);
     }
-  }, [otherValue, field.type, field.enable_other, fieldName, form, formField]);
+  }, [otherValue]);
 
   switch (field.type) {
     case "text":
@@ -318,6 +312,7 @@ export function FormFieldRenderer({ field, formField }: FormFieldRendererProps) 
                 });
               }
               formField.onBlur();
+              form.trigger(fieldName);
             }}
           >
             {field.options?.map((option) => (

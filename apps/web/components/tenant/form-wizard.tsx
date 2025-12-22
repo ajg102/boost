@@ -47,7 +47,6 @@ function TenantFormWizard({ intakeForm, initialAnswers }: TenantFormWizardProps)
 
   // URL param for deep-linking the current question (optional)
   const urlKey = searchParams.get("q");
-  const isSummaryStep = searchParams.get("summary") === "true";
   const initialIndex = Math.max(0, urlKey ? indexOfKey(urlKey) : 0);
 
   // Simple local state for form navigation
@@ -147,8 +146,9 @@ function TenantFormWizard({ intakeForm, initialAnswers }: TenantFormWizardProps)
   };
 
   const handlePrevious = () => {
-    if (isSummaryStep) {
+    if (summary) {
       // Go back to the last question from summary
+      setSummary(false);
       setStateParam(keyAt(total - 1));
       return;
     }
@@ -205,6 +205,7 @@ function TenantFormWizard({ intakeForm, initialAnswers }: TenantFormWizardProps)
     // If we're currently on the last question, go to summary
     if (currentStep === intakeForm.questions.length - 1) {
       setSummary(true);
+      setStateParam(null);
       return;
     }
 

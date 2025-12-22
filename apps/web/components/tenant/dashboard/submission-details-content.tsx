@@ -444,9 +444,12 @@ export function SubmissionDetailsContent({
                 <div className="space-y-4">
                   {formAnswers.map((answer) => {
                     const value = answers[answer.question_key];
+
                     const otherAnswer = answers[`${answer.question_key}_other`];
+
                     const displayValue = formatDisplayValue(value, answer.field_type, {
                       otherValue: otherAnswer,
+                      enable_other: !!otherAnswer,
                     });
 
                     return (
