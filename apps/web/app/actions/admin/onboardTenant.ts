@@ -178,6 +178,14 @@ export async function onboardTenant(
 
         await trx<TenantSettings>("tenant_settings").insert(tenantSettingsRows);
 
+        // 6. Grant OpenFGA permissions - must succeed or transaction will rollback
+        const openfga = new OpenFgaDao();
+        await openfga.grant({
+          object: obj("tenant", tenant.id),
+          relation: "global",
+          user: "system:root",
+        });
+
         return {
           tenant,
           tenantBrand,
@@ -186,19 +194,6 @@ export async function onboardTenant(
       });
 
       if (result instanceof AppError) return result;
-
-      try {
-        const openfga = new OpenFgaDao();
-        await openfga.grant({
-          object: obj("tenant", result.tenant.id),
-          relation: "global",
-          user: "system:root",
-        });
-      } catch (error) {
-        console.error(error);
-        // continue with onboarding, will be reconciled later
-        // TODO: retry or rollback transaction
-      }
 
       revalidatePath("/admin", "layout");
       redirect(`/admin/${result.tenant.id}/overview`);
