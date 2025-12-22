@@ -265,7 +265,7 @@ export class AppStack extends Stack {
     new events.Rule(this, `PlanExpirationSchedule-${stage}`, {
       description: `Daily plan expiration notifications for ${stage}`,
       schedule: events.Schedule.cron({ minute: "0", hour: "13" }),
-      enabled: stage !== "dev",
+      enabled: stage === "prod",
       targets: [
         new targets.LambdaFunction(scheduledTasksFunction, {
           event: events.RuleTargetInput.fromObject({ task: "PLAN_EXPIRATION" }),
@@ -276,6 +276,7 @@ export class AppStack extends Stack {
     new events.Rule(this, `VerificationCleanupSchedule-${stage}`, {
       description: `Daily verification token cleanup for ${stage}`,
       schedule: events.Schedule.cron({ minute: "15", hour: "6" }),
+      enabled: stage === "prod",
       targets: [
         new targets.LambdaFunction(scheduledTasksFunction, {
           event: events.RuleTargetInput.fromObject({ task: "VERIFICATION_TOKEN_CLEANUP" }),
