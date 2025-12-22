@@ -102,6 +102,6 @@ export const DEFAULT_FORM_SUBMISSION_STATUSES = [
 export const DEFAULT_TENANT_SETTINGS = [
   {
     key: "submission.default_status",
-    value: { value: "pending" },
+    value: "pending",
   },
 ] as const;
