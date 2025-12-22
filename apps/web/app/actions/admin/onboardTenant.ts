@@ -1,9 +1,17 @@
 "use server";
 
-import { EMPTY_UUID } from "@boost/config";
+import { DEFAULT_FORM_SUBMISSION_STATUSES, DEFAULT_TENANT_SETTINGS, EMPTY_UUID } from "@boost/config";
 import { initDao, knex } from "@boost/db";
 import { obj, OpenFgaDao } from "@boost/openfga";
-import { DefaultForm, Form, FormFieldType, Tenant, TenantBrand } from "@boost/types";
+import {
+  DefaultForm,
+  Form,
+  FormFieldType,
+  Tenant,
+  TenantBrand,
+  TenantFormSubmissionStatus,
+  TenantSettings,
+} from "@boost/types";
 import { AppError, safeAction } from "models/error";
 import type { Err, Ok } from "models/error/types";
 import { defaultFormSchema } from "models/forms/default-fom.zod";
@@ -151,11 +159,24 @@ export async function onboardTenant(
 
         }
 
-        // TODO: create default form submission statuses - these are the default toppers for the jira board thing
-        // HINT: can use a constant
+        // 4. Create default form submission statuses - these are the default statuses for the kanban board
+        const tenantFormSubmissionStatusRows = DEFAULT_FORM_SUBMISSION_STATUSES.map((status) => ({
+          tenant_id: tenant.id,
+          ...status,
+        }));
 
-        // TODO: create default settings - this is just a default entry for the feature toggles
-        // HINT: can use a constant
+        await trx<TenantFormSubmissionStatus>("tenant_form_submission_status").insert(
+          tenantFormSubmissionStatusRows
+        );
+
+        // 5. Create default tenant settings - these are the default feature flags and settings
+        const tenantSettingsRows = DEFAULT_TENANT_SETTINGS.map((setting) => ({
+          tenant_id: tenant.id,
+          key: setting.key,
+          value: setting.value,
+        }));
+
+        await trx<TenantSettings>("tenant_settings").insert(tenantSettingsRows);
 
         return {
           tenant,
