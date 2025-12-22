@@ -22,7 +22,7 @@ export function FormField({ field }: FormFieldProps) {
     <ShadcnFormField
       control={form.control}
       name={fieldName}
-      rules={buildFieldRules(field)}
+      rules={buildFieldRules(field, form)}
       render={({ field: formField }) => (
         <FormItem>
           <FormLabel className="text-base font-medium sr-only">
