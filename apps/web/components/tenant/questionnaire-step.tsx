@@ -6,7 +6,7 @@ import { Button } from "components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "components/ui/card";
 import { formatDisplayValue } from "lib/forms/format-display-value";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useCallback, useMemo } from "react";
+import { useCallback } from "react";
 import { useFormContext } from "react-hook-form";
 
 interface QuestionnaireStepProps {
@@ -58,66 +58,9 @@ export function QuestionnaireStep({
 }: QuestionnaireStepProps) {
   const form = useFormContext();
 
-  const value = form.watch(field.question_key);
-  const otherValue = form.watch(`${field.question_key}_other`);
   const fieldError = form.formState.errors[field.question_key];
 
-  const hasValue = useMemo(() => {
-    // For select/radio fields with enable_other, check both main value and _other value
-    if ((field.type === "select" || field.type === "radio") && field.enable_other) {
-      // Main field has value if it's a non-empty string (not undefined, null, or empty string)
-      const mainHasValue =
-        value !== undefined && value !== null && value !== "" && String(value).trim().length > 0;
-      // If main value is "other", also check that _other field has a value
-      if (value === "other") {
-        const otherHasValue =
-          otherValue !== undefined &&
-          otherValue !== null &&
-          otherValue !== "" &&
-          String(otherValue).trim().length > 0;
-        return otherHasValue;
-      }
-      return mainHasValue;
-    }
-
-    // For multiselect/checkbox fields with enable_other, check both main array and _other value
-    if ((field.type === "multiselect" || field.type === "checkbox") && field.enable_other) {
-      const mainHasValue = Array.isArray(value) && value.length > 0;
-      // _other field has value if it's a non-empty string
-      const otherHasValue =
-        otherValue !== undefined &&
-        otherValue !== null &&
-        otherValue !== "" &&
-        String(otherValue).trim().length > 0;
-      return mainHasValue || otherHasValue;
-    }
-
-    // Standard value checking for other field types
-    if (value === undefined || value === null) return false;
-    if (Array.isArray(value)) return value.length > 0;
-    if (typeof value === "object") {
-      // For objects (like address fields), check if any property has a non-empty value
-      return Object.values(value).some(
-        (v) => v !== null && v !== undefined && String(v).trim().length > 0
-      );
-    }
-    if (typeof value === "boolean") {
-      // For consent/terms/boolean fields that are required, value must be true
-      // For optional boolean fields, any boolean value (true or false) is considered "has value"
-      if (
-        field.required &&
-        (field.type === "consent" || field.type === "terms" || field.type === "boolean")
-      ) {
-        return value === true;
-      }
-      // For optional boolean fields, any boolean value means the user has interacted with it
-      return true;
-    }
-    // For strings, numbers, etc., check if trimmed string has content
-    return String(value).trim().length > 0;
-  }, [value, otherValue, field.required, field.type, field.enable_other]);
-
-  const canAdvance = field.required ? hasValue && !fieldError : !fieldError;
+  const canAdvance = !fieldError;
 
   const validateCurrent = useCallback(async () => {
     // Validate only the active field
