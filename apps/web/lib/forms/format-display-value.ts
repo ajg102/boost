@@ -31,9 +31,6 @@ export function formatDisplayValue(
 
   // Handle arrays (multiselect, checkbox)
   if (Array.isArray(value)) {
-    if (value.length === 0) {
-      return "No answer provided";
-    }
     // Filter out empty values and format, checking for "Other:" prefix
     const formatted = value
       .filter((v) => v !== null && v !== undefined && v !== "")
@@ -42,6 +39,29 @@ export function formatDisplayValue(
         const str = String(v);
         return str.startsWith("Other:") ? str : str;
       });
+
+    // For multiselect/checkbox with enable_other, add otherValue if it exists and isn't already in the array
+    if (
+      options?.enable_other &&
+      otherValue !== undefined &&
+      otherValue !== null &&
+      String(otherValue).trim().length > 0
+    ) {
+      const otherStr = String(otherValue).trim();
+      // Check if "Other:" prefixed value is already in the array
+      const hasOtherInArray = formatted.some(
+        (v) => String(v).startsWith("Other:") && String(v).substring(7).trim() === otherStr
+      );
+      if (!hasOtherInArray) {
+        formatted.push(`Other: ${otherStr}`);
+      }
+    }
+
+    // If no values after processing, return "No answer provided"
+    if (formatted.length === 0) {
+      return "No answer provided";
+    }
+
     return formatted.join(", ");
   }
 

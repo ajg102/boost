@@ -50,6 +50,18 @@ export function FormFieldRenderer({ field, formField }: FormFieldRendererProps) 
     setShowOtherInput(formField.value === "other" || !!otherValue);
   }, [formField.value, otherValue]);
 
+  // Trigger validation on main field when other value changes (for multiselect/checkbox)
+  useEffect(() => {
+    if ((field.type === "multiselect" || field.type === "checkbox") && field.enable_other) {
+      // Use setTimeout to ensure the value has been updated in the form state
+      const timeoutId = setTimeout(() => {
+        formField.onBlur();
+        form.trigger(fieldName);
+      }, 0);
+      return () => clearTimeout(timeoutId);
+    }
+  }, [otherValue, field.type, field.enable_other, fieldName, form, formField]);
+
   switch (field.type) {
     case "text":
     case "email":
@@ -169,6 +181,11 @@ export function FormFieldRenderer({ field, formField }: FormFieldRendererProps) 
                         shouldTouch: true,
                       });
                     }
+                    // Trigger validation on the main field when other checkbox changes
+                    setTimeout(() => {
+                      formField.onBlur();
+                      form.trigger(fieldName);
+                    }, 0);
                   }}
                 />
                 <Label htmlFor={`${fieldName}_other`} className="cursor-pointer">
@@ -178,7 +195,9 @@ export function FormFieldRenderer({ field, formField }: FormFieldRendererProps) 
               {showOtherInput && (
                 <Input
                   placeholder="Please specify..."
-                  {...register(`${fieldName}_other`)}
+                  {...register(`${fieldName}_other`, {
+                    required: field.required && showOtherInput,
+                  })}
                   className="bg-background"
                 />
               )}
