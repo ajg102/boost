@@ -134,6 +134,7 @@ const updateForm = async (input: z.infer<typeof updateFormSchema>) => {
             description: formData.description,
             version: nextVersion.value,
             state: "draft",
+            completion_message_markdown: formData.completion_message_markdown ?? null,
           });
           // insert new form fields on a created version
           const newQuestions: FormFieldInitializer[] = formData.questions.map((q) => ({
@@ -159,6 +160,7 @@ const updateForm = async (input: z.infer<typeof updateFormSchema>) => {
           await dao.form.update(formId, {
             title: formData.title,
             description: formData.description,
+            completion_message_markdown: formData.completion_message_markdown ?? null,
           });
 
           // Reconcile fields: delete removed, upsert current

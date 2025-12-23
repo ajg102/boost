@@ -87,6 +87,7 @@ export class FormFieldsDao implements IFormFieldsDao {
       .onConflict("id")
       .merge([
         "position",
+        "type",
         "options",
         "label",
         "placeholder",

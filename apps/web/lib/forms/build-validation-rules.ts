@@ -5,6 +5,7 @@ type Rules = ControllerProps<FieldValues>["rules"];
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const US_PHONE_REGEX = /^\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}$/;
+const OTHER_VALUE = "__OTHER__";
 
 export function buildFieldRules(field: DbFormField, form: UseFormReturn<FieldValues>): Rules {
   const rules: Rules = {};
@@ -70,7 +71,7 @@ export function buildFieldRules(field: DbFormField, form: UseFormReturn<FieldVal
     case "select":
     case "radio": {
       // When enable_other is ON, we need to consider both:
-      // - main value (field.question_key), which may be "other"
+      // - main value (field.question_key), which may be OTHER_VALUE
       // - text value (field.question_key + "_other")
       if (field.enable_other) {
         addValidate("selectOrOther", (value) => {
@@ -89,15 +90,15 @@ export function buildFieldRules(field: DbFormField, form: UseFormReturn<FieldVal
             return true;
           }
 
-          // If they chose "other", require text
-          if (v === "other" && !hasOther) {
+          // If they chose OTHER_VALUE, require text
+          if (v === OTHER_VALUE && !hasOther) {
             return `Please specify a value for "${field.label}"`;
           }
 
           return true;
         });
       } else {
-        // Simple select/radio without "Other"
+        // Simple select/radio without OTHER_VALUE
         addRequired();
       }
       return rules;

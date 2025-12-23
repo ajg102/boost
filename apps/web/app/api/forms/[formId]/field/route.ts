@@ -88,6 +88,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ for
           db.raw(`(journey_session_id, question_key) WHERE journey_session_id IS NOT NULL`)
         )
         .merge({
+          field_type: field.type,
           option_key: normalized.optionKey,
           option_label_snapshot: normalized.optionLabel,
           value_json: normalized.valueJson,

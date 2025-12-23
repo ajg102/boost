@@ -32,13 +32,9 @@ export function formatDisplayValue(
   // Handle arrays (multiselect, checkbox)
   if (Array.isArray(value)) {
     // Filter out empty values and format, checking for "Other:" prefix
-    const formatted = value
-      .filter((v) => v !== null && v !== undefined && v !== "")
-      .map((v) => {
-        // If value already starts with "Other:", keep it as is (from multiselect/checkbox)
-        const str = String(v);
-        return str.startsWith("Other:") ? str : str;
-      });
+    const formatted = value.filter(
+      (v) => v !== null && v !== undefined && v !== "" && v !== "__OTHER__"
+    );
 
     // For multiselect/checkbox with enable_other, add otherValue if it exists and isn't already in the array
     if (
@@ -48,13 +44,8 @@ export function formatDisplayValue(
       String(otherValue).trim().length > 0
     ) {
       const otherStr = String(otherValue).trim();
-      // Check if "Other:" prefixed value is already in the array
-      const hasOtherInArray = formatted.some(
-        (v) => String(v).startsWith("Other:") && String(v).substring(7).trim() === otherStr
-      );
-      if (!hasOtherInArray) {
-        formatted.push(`Other: ${otherStr}`);
-      }
+
+      formatted.push(`Other: ${otherStr}`);
     }
 
     // If no values after processing, return "No answer provided"
@@ -128,6 +119,9 @@ export function formatDisplayValue(
 
   // Handle date strings (ISO format or datetime-local format)
   if (typeof value === "string") {
+    if (value === "__OTHER__") {
+      return "Other: " + String(otherValue).trim();
+    }
     // Check if it's a date/datetime string
     const dateMatch = value.match(/^\d{4}-\d{2}-\d{2}/);
     if (dateMatch) {

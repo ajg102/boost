@@ -1,13 +1,24 @@
 import { FormField } from "@boost/types";
 
+const toArray = (v: any) =>
+  (Array.isArray(v) ? v : v == null ? [] : [v]).filter((v) => v != null && v !== "").map(String);
+
+const handleOther = (value: any) => {
+  if (value && typeof value === "object" && "other" in value) {
+    return (value as any).other?.toString() ?? undefined;
+  }
+  return undefined;
+};
+
 const normalizeAnswer = (field: FormField, value: any, optionKey?: string | null) => {
   const type = field.type;
-  const toArray = (v: any) =>
-    (Array.isArray(v) ? v : v == null ? [] : [v]).filter((v) => v != null && v !== "").map(String);
 
   switch (type) {
     case "text":
-    case "textarea": {
+    case "textarea":
+    case "url":
+    case "phone":
+    case "email": {
       const text = (value ?? "").toString().trim();
       return {
         optionKey: null,
@@ -15,26 +26,42 @@ const normalizeAnswer = (field: FormField, value: any, optionKey?: string | null
         valueJson: { text, normalized: text.toLowerCase() },
       };
     }
-
-    case "email": {
-      const text = (value ?? "").toString().trim().toLowerCase();
-      return {
-        optionKey: null,
-        optionLabel: null,
-        valueJson: { text, normalized: text },
-      };
+    case "address": {
+      try {
+        let address = value;
+        if (typeof value === "string") {
+          address = JSON.parse(value);
+        }
+        return {
+          valueJson: {
+            street: address.street,
+            unit: address.unit,
+            city: address.city,
+            state: address.state,
+            zip: address.zip,
+            country: address.country,
+          },
+        };
+      } catch (err) {
+        console.error("error parsing address", err);
+        return {
+          valueJson: { raw: value },
+        };
+      }
     }
 
     case "select":
     case "radio": {
-      if (value && typeof value === "object" && "other" in value) {
-        const other = (value as any).other?.toString() ?? "";
+      // these options will only ever have other or a selected value
+      const other = handleOther(value);
+      if (other) {
         return {
           optionKey: null,
           optionLabel: null,
           valueJson: { selected: [], other },
         };
       }
+
       const key = Array.isArray(value)
         ? String((value[0] ?? "").trim())
         : String((value ?? "").trim());
@@ -47,11 +74,13 @@ const normalizeAnswer = (field: FormField, value: any, optionKey?: string | null
 
     case "multiselect":
     case "checkbox": {
-      const selected = Array.from(new Set(toArray(value))).filter(Boolean);
+      const other = handleOther(value);
+      const items = Array.isArray(value) ? value : value?.selected ?? [];
+      const selected = Array.from(new Set(toArray(items))).filter(Boolean);
       return {
         optionKey: null,
         optionLabel: null,
-        valueJson: { selected },
+        valueJson: { selected, other },
       };
     }
 

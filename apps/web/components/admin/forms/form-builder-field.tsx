@@ -114,7 +114,7 @@ function FormBuilderField({
             control={form.control}
             name={`questions.${index}.question_key`}
             render={({ field }) => (
-              <FormItem className="w-full col-span-full">
+              <FormItem className="w-full col-span-1">
                 <FormLabel>Question Key</FormLabel>
                 <FormControl>
                   <InputGroup>
@@ -211,19 +211,6 @@ function FormBuilderField({
               </FormItem>
             )}
           />
-          <FormField
-            control={form.control}
-            name={`questions.${index}.required`}
-            render={({ field }) => (
-              <FormItem className="w-full">
-                <FormLabel>Required</FormLabel>
-                <FormControl>
-                  <Checkbox checked={field.value} onCheckedChange={field.onChange} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
 
           {(questionType === formFieldType.enum.select ||
             questionType === formFieldType.enum.multiselect ||
@@ -247,6 +234,20 @@ function FormBuilderField({
               )}
             />
           )}
+
+          <FormField
+            control={form.control}
+            name={`questions.${index}.required`}
+            render={({ field }) => (
+              <FormItem className="w-full">
+                <FormLabel>Required</FormLabel>
+                <FormControl>
+                  <Checkbox checked={field.value} onCheckedChange={field.onChange} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
 
           {(questionType === formFieldType.enum.select ||
             questionType === formFieldType.enum.multiselect ||

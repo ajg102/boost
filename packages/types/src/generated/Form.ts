@@ -29,6 +29,8 @@ export default interface Form {
   created_at: Date;
 
   updated_at: Date;
+
+  completion_message_markdown: string | null;
 }
 
 /** Represents the initializer for the table dev.form */
@@ -58,6 +60,8 @@ export interface FormInitializer {
 
   /** Default value: CURRENT_TIMESTAMP */
   updated_at?: Date;
+
+  completion_message_markdown?: string | null;
 }
 
 /** Represents the mutator for the table dev.form */
@@ -81,6 +85,8 @@ export interface FormMutator {
   created_at?: Date;
 
   updated_at?: Date;
+
+  completion_message_markdown?: string | null;
 }
 
 export const formId = z.string() as unknown as z.Schema<FormId>;
@@ -96,6 +102,7 @@ export const form = z.object({
   schema_json: z.unknown(),
   created_at: z.date(),
   updated_at: z.date(),
+  completion_message_markdown: z.string().nullable(),
 }) as unknown as z.Schema<Form>;
 
 export const formInitializer = z.object({
@@ -109,6 +116,7 @@ export const formInitializer = z.object({
   schema_json: z.unknown().optional(),
   created_at: z.date().optional(),
   updated_at: z.date().optional(),
+  completion_message_markdown: z.string().optional().nullable(),
 }) as unknown as z.Schema<FormInitializer>;
 
 export const formMutator = z.object({
@@ -122,4 +130,5 @@ export const formMutator = z.object({
   schema_json: z.unknown().optional(),
   created_at: z.date().optional(),
   updated_at: z.date().optional(),
+  completion_message_markdown: z.string().optional().nullable(),
 }) as unknown as z.Schema<FormMutator>;

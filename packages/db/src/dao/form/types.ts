@@ -9,6 +9,7 @@ export interface CreateFormParams {
   version: number;
   state: FormState;
   schema_json?: unknown;
+  completion_message_markdown?: string | null;
 }
 
 export interface IFormDao {

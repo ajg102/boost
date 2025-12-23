@@ -1,11 +1,12 @@
 import type { FormAnswer } from "@boost/types";
+import { multiSelectParser, singleSelectParser } from "./parsers";
 
 const formatAnswer = (
   answer: Pick<FormAnswer, "value_json" | "field_type" | "question_key" | "option_key">,
   answersMap: Record<string, unknown>
 ) => {
   const valueJson = answer.value_json;
-  const fieldType = answer.field_type as string;
+  const fieldType = answer.field_type;
 
   // Marshall data based on field type
   switch (fieldType) {
@@ -44,23 +45,16 @@ const formatAnswer = (
 
     case "select":
     case "radio": {
-      // Single select - return single value, not array
-      if (valueJson && typeof valueJson === "object" && "other" in valueJson) {
-        // Handle "other" option - store main field as "other" and _other field with the value
-        const otherValue = (valueJson as { other: unknown }).other;
-        answersMap[answer.question_key] = "other";
-        if (otherValue) {
-          answersMap[`${answer.question_key}_other`] = String(otherValue);
-        }
-      } else if (valueJson && typeof valueJson === "object" && "selected" in valueJson) {
-        const selected = (valueJson as { selected: unknown }).selected;
-        if (Array.isArray(selected)) {
-          answersMap[answer.question_key] = (selected[0] as string) || "";
+      // Single select
+      const parsed = singleSelectParser.safeParse(valueJson);
+      if (parsed.success) {
+        const { selected, other } = parsed.data;
+        if (other) {
+          answersMap[`${answer.question_key}_other`] = other;
+          answersMap[answer.question_key] = "__OTHER__";
         } else {
-          answersMap[answer.question_key] = "";
+          answersMap[answer.question_key] = selected[0];
         }
-      } else if (answer.option_key) {
-        answersMap[answer.question_key] = answer.option_key;
       } else {
         answersMap[answer.question_key] = "";
       }
@@ -69,26 +63,15 @@ const formatAnswer = (
 
     case "checkbox":
     case "multiselect": {
-      // Multi-select - return array
-      if (valueJson && typeof valueJson === "object" && "selected" in valueJson) {
-        const selected = (valueJson as { selected: unknown }).selected;
-        const selectedArray = Array.isArray(selected) ? (selected as string[]) : [];
-
-        // Separate regular options from "Other:" prefixed values
-        const regularOptions: string[] = [];
-        let otherValue: string | null = null;
-
-        selectedArray.forEach((item) => {
-          if (typeof item === "string" && item.startsWith("Other: ")) {
-            otherValue = item.substring(7); // Remove "Other: " prefix
-          } else {
-            regularOptions.push(item);
-          }
-        });
-
-        answersMap[answer.question_key] = regularOptions;
-        if (otherValue) {
-          answersMap[`${answer.question_key}_other`] = otherValue;
+      // Multi-select
+      const parsed = multiSelectParser.safeParse(valueJson);
+      if (parsed.success) {
+        const { selected, other } = parsed.data;
+        if (other) {
+          answersMap[`${answer.question_key}_other`] = other;
+          answersMap[answer.question_key] = [...selected, "__OTHER__"];
+        } else {
+          answersMap[answer.question_key] = selected;
         }
       } else {
         answersMap[answer.question_key] = [];
@@ -96,7 +79,6 @@ const formatAnswer = (
       break;
     }
 
-    case "number":
     case "integer":
     case "decimal":
     case "currency":

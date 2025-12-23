@@ -86,16 +86,17 @@ function TenantFormWizard({ intakeForm, initialAnswers }: TenantFormWizardProps)
   const readCurrentValue = () => {
     const all = form.getValues();
     const mainValue = all[currentKey];
+
     const otherValue = all[`${currentKey}_other`];
 
-    // For select/radio fields with enable_other, check if main value is "other"
+    // For select/radio fields with enable_other, check if main value is OTHER_VALUE
     if (
       (currentField.type === "select" || currentField.type === "radio") &&
       currentField.enable_other &&
-      mainValue === "other" &&
+      mainValue === "__OTHER__" &&
       otherValue
     ) {
-      // If main value is "other" and _other has a value, return object format expected by normalize-answer
+      // If main value is "__OTHER__" and _other has a value, return object format expected by normalize-answer
       return { other: otherValue };
     }
 
@@ -106,8 +107,11 @@ function TenantFormWizard({ intakeForm, initialAnswers }: TenantFormWizardProps)
       otherValue
     ) {
       const selectedValues = Array.isArray(mainValue) ? mainValue : [];
-      // Prefix _other value with "Other: " to distinguish it from regular options
-      return [...selectedValues, `Other: ${otherValue}`];
+
+      return {
+        selected: selectedValues,
+        other: otherValue,
+      };
     }
 
     return mainValue;

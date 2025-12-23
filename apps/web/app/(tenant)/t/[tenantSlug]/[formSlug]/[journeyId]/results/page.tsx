@@ -44,10 +44,15 @@ export default async function ResultsPage({ params }: ResultsPageProps) {
 
   // removing user_id check to allow public access to results page
   const data = await db<JourneySession>("journey_session")
-    .where("tenant_id", tenant.id)
+    .join("form", "journey_session.entry_form_id", "form.id")
+    .select<JourneySession & { completion_message_markdown: string | null }>(
+      "journey_session.*",
+      "form.completion_message_markdown as completion_message_markdown"
+    )
+    .where("journey_session.tenant_id", tenant.id)
     //.where("user_id", session.user.id)
-    .where("id", journeyId)
-    .where("status", "completed")
+    .where("journey_session.id", journeyId)
+    .where("journey_session.status", "completed")
     .first();
 
   if (!data) {

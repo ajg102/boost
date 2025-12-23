@@ -3,7 +3,9 @@
 import { Badge } from "components/ui/badge";
 import { Button } from "components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "components/ui/card";
-// import { downloadFile, request } from "lib/request";
+import Markdown from "react-markdown";
+import rehypeRaw from "rehype-raw";
+import remarkGfm from "remark-gfm";
 
 import {
   JourneyMilestone,
@@ -62,7 +64,7 @@ interface ResultsDisplayProps {
   todos: JourneyTodo[];
   tenant: Tenant;
   milestones: JourneyMilestone[];
-  journeySession: JourneySession;
+  journeySession: JourneySession & { completion_message_markdown: string | null };
 }
 
 /**
@@ -137,8 +139,29 @@ export function ResultsDisplay({
               Your Personalized Journey
             </CardTitle>
             <CardDescription className="text-lg text-pretty">
-              Based on your responses, we've created a customized roadmap to help you achieve your
-              goals.
+              {journeySession.completion_message_markdown ? (
+                <Markdown
+                  remarkPlugins={[remarkGfm]}
+                  rehypePlugins={[rehypeRaw]}
+                  components={{
+                    a: ({ children, href }) => (
+                      <a
+                        href={href}
+                        className="text-primary underline"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {children}
+                      </a>
+                    ),
+                  }}
+                >
+                  {journeySession.completion_message_markdown}
+                </Markdown>
+              ) : (
+                `Based on your responses, we've created a customized roadmap to help you achieve your
+              goals.`
+              )}
             </CardDescription>
           </CardHeader>
 

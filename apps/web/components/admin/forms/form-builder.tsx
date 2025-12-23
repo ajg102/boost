@@ -5,7 +5,15 @@ import { publishForm } from "app/actions/admin/forms/publishForm";
 import updateForm from "app/actions/admin/forms/updateForm";
 import { Button } from "components/ui/button";
 import { Card, CardContent, CardHeader } from "components/ui/card";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "components/ui/form";
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "components/ui/form";
 import { Input } from "components/ui/input";
 import { Label } from "components/ui/label";
 import { Separator } from "components/ui/separator";
@@ -40,7 +48,7 @@ export default function FormBuilder({ initialForm }: FormBuilderProps) {
 
   const form = useForm<FormBuilderSchema>({
     resolver: zodResolver(formBuilderSchemaWithKeyChecks),
-    defaultValues: { title: "", description: "", questions: [] },
+    defaultValues: { title: "", description: "", questions: [], completion_message_markdown: "" },
     mode: "onChange",
   });
 
@@ -215,6 +223,25 @@ export default function FormBuilder({ initialForm }: FormBuilderProps) {
                         <FormControl>
                           <Textarea {...field} className="w-full min-h-[90px]" />
                         </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="completion_message_markdown"
+                    render={({ field }) => (
+                      <FormItem className="w-full">
+                        <FormLabel>Completion Message</FormLabel>
+
+                        <FormControl>
+                          <Textarea
+                            {...field}
+                            value={field.value || ""}
+                            className="w-full min-h-[90px]"
+                          />
+                        </FormControl>
+                        <FormDescription>Supports Markdown formatting.</FormDescription>
                         <FormMessage />
                       </FormItem>
                     )}

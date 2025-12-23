@@ -32,6 +32,8 @@ import { useEffect, useState } from "react";
 
 import { ControllerRenderProps, FieldValues, useFormContext } from "react-hook-form";
 
+const OTHER_VALUE = "__OTHER__";
+
 interface FormFieldRendererProps {
   field: DbFormField;
   formField: ControllerRenderProps<FieldValues, string>;
@@ -92,11 +94,11 @@ export function FormFieldRenderer({ field, formField }: FormFieldRendererProps) 
       return (
         <div className="space-y-2">
           <Select
-            value={formField.value === "other" ? "other" : formField.value}
+            value={formField.value === OTHER_VALUE ? OTHER_VALUE : formField.value}
             onValueChange={(value) => {
-              if (value === "other") {
+              if (value === OTHER_VALUE) {
                 setShowOtherInput(true);
-                formField.onChange("other");
+                formField.onChange(OTHER_VALUE);
               } else {
                 setShowOtherInput(false);
                 formField.onChange(value);
@@ -118,7 +120,9 @@ export function FormFieldRenderer({ field, formField }: FormFieldRendererProps) 
                   {option}
                 </SelectItem>
               ))}
-              {field.enable_other && <SelectItem value="other">Other - please specify</SelectItem>}
+              {field.enable_other && (
+                <SelectItem value={OTHER_VALUE}>Other - please specify</SelectItem>
+              )}
             </SelectContent>
           </Select>
 
@@ -151,12 +155,7 @@ export function FormFieldRenderer({ field, formField }: FormFieldRendererProps) 
                   formField.onBlur();
                 }}
               />
-              <Label
-                htmlFor={`${fieldName}-${option}`}
-                className="text-sm font-normal cursor-pointer"
-              >
-                {option}
-              </Label>
+              <Label htmlFor={`${fieldName}-${option}`}>{option}</Label>
             </div>
           ))}
 
@@ -192,7 +191,6 @@ export function FormFieldRenderer({ field, formField }: FormFieldRendererProps) 
                   {...register(`${fieldName}_other`, {
                     required: field.required && showOtherInput,
                   })}
-                  className="bg-background"
                 />
               )}
             </>
@@ -297,11 +295,11 @@ export function FormFieldRenderer({ field, formField }: FormFieldRendererProps) 
       return (
         <div className="space-y-3">
           <RadioGroup
-            value={formField.value === "other" ? "other" : formField.value}
+            value={formField.value === OTHER_VALUE ? OTHER_VALUE : formField.value}
             onValueChange={(value) => {
-              if (value === "other") {
+              if (value === OTHER_VALUE) {
                 setShowOtherInput(true);
-                formField.onChange("other");
+                formField.onChange(OTHER_VALUE);
               } else {
                 setShowOtherInput(false);
                 formField.onChange(value);
@@ -325,7 +323,7 @@ export function FormFieldRenderer({ field, formField }: FormFieldRendererProps) 
             ))}
             {field.enable_other && (
               <div className="flex items-center gap-2">
-                <RadioGroupItem value="other" id={`${fieldName}-other`} />
+                <RadioGroupItem value={OTHER_VALUE} id={`${fieldName}-other`} />
                 <Label htmlFor={`${fieldName}-other`} className="cursor-pointer">
                   Other - please specify
                 </Label>
@@ -346,13 +344,14 @@ export function FormFieldRenderer({ field, formField }: FormFieldRendererProps) 
       return (
         <div className="flex items-center gap-2">
           <Switch
+            id={fieldName}
             checked={formField.value || false}
             onCheckedChange={(checked) => {
               formField.onChange(checked);
               formField.onBlur();
             }}
           />
-          <span className="text-sm text-muted-foreground">{formField.value ? "Yes" : "No"}</span>
+          <Label htmlFor={fieldName}>{formField.value ? "Yes" : "No"}</Label>
         </div>
       );
 
@@ -455,8 +454,9 @@ export function FormFieldRenderer({ field, formField }: FormFieldRendererProps) 
             max={field.max || 100}
             step={field.step || 1}
             className="w-full"
+            id={fieldName}
           />
-          <div className="text-center text-sm font-medium">{formField.value || field.min || 0}</div>
+          <Label htmlFor={fieldName}>{formField.value || field.min || 0}</Label>
         </div>
       );
 
