@@ -1,11 +1,20 @@
 "use server";
 
-import { INTAKE } from "@boost/config";
+import { DEFAULT_FORM_SUBMISSION_STATUSES, DEFAULT_TENANT_SETTINGS, EMPTY_UUID } from "@boost/config";
 import { initDao, knex } from "@boost/db";
 import { obj, OpenFgaDao } from "@boost/openfga";
-import { Form, FormFieldType, Tenant, TenantBrand } from "@boost/types";
+import {
+  DefaultForm,
+  Form,
+  FormFieldType,
+  Tenant,
+  TenantBrand,
+  TenantFormSubmissionStatus,
+  TenantSettings,
+} from "@boost/types";
 import { AppError, safeAction } from "models/error";
 import type { Err, Ok } from "models/error/types";
+import { defaultFormSchema } from "models/forms/default-fom.zod";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import getAdminSession from "services/auth/getAdminSession";
@@ -37,6 +46,7 @@ const onboardTenantSchema = z.object({
     .min(1, "Zip code is required")
     .max(20, "Zip code must be fewer than 20 characters"),
   city: z.string().min(1, "City is required").max(100, "City must be fewer than 100 characters"),
+  defaultFormId: z.uuid().optional(),
 });
 
 export type OnboardTenantInput = z.infer<typeof onboardTenantSchema>;
@@ -98,76 +108,83 @@ export async function onboardTenant(
         );
 
         // 2. Create default tenant brand
-        // TODO: move default branding to a constant or do at DAO level
         const tenantBrand = await dao.tenantBrand.create(
           {
             tenant_id: tenant.id,
-            theme_json: {
-              colors: {
-                primary: "#3b82f6",
-                secondary: "#64748b",
-                accent: "#f59e0b",
-                background: "#ffffff",
-                foreground: "#0f172a",
-                muted: "#f1f5f9",
-                "muted-foreground": "#64748b",
-                border: "#e2e8f0",
-                input: "#ffffff",
-                ring: "#3b82f6",
-              },
-              fonts: {
-                heading: "Inter",
-                body: "Inter",
-              },
-              borderRadius: "0.5rem",
-            },
+            theme_json: {},
             logo_url: null,
           },
           trx
         );
 
-        // 3. Create intake form
-        const [intakeForm] = await dao.form.create(
-          {
-            tenant_id: tenant.id,
-            slug: "intake",
-            title: "Business Intake Form",
-            description: "Comprehensive business assessment to understand your needs and goals",
-            version: 1,
-            state: "published",
-            schema_json: {},
-          },
-          trx
+        let intakeForm: Form | null = null;
+
+        if (validatedInput.defaultFormId && validatedInput.defaultFormId !== EMPTY_UUID) {
+          const defaultForm = await trx<DefaultForm>("default_form").where("id", validatedInput.defaultFormId).first();
+          if (!defaultForm) {
+            return AppError.badRequest("Default form not found");
+          }
+
+          const typedDefaultFormSchema = defaultFormSchema.parse(defaultForm.schema_json);
+
+          // 3. Create intake form
+          const [intakeForm] = await dao.form.create(
+            {
+              tenant_id: tenant.id,
+              slug: "intake",
+              title: "Business Intake Form",
+              description: "Comprehensive business assessment to understand your needs and goals",
+              version: 1,
+              state: "published",
+              schema_json: {},
+            },
+            trx
+          );
+
+          // 5. Create form fields from INTAKE template
+          const formFieldsParams = typedDefaultFormSchema.map((field, index) => {
+            return {
+              form_id: intakeForm!.id,
+              position: field.position,
+              type: field.type,
+              label: field.label,
+              placeholder: field.placeholder,
+              required: field.required,
+              options: field.options,
+              question_key: field.question_key,
+            };
+          });
+
+          await dao.formFields.upsertMany(formFieldsParams, trx);
+
+        }
+
+        // 4. Create default form submission statuses - these are the default statuses for the kanban board
+        const tenantFormSubmissionStatusRows = DEFAULT_FORM_SUBMISSION_STATUSES.map((status) => ({
+          tenant_id: tenant.id,
+          ...status,
+        }));
+
+        await trx<TenantFormSubmissionStatus>("tenant_form_submission_status").insert(
+          tenantFormSubmissionStatusRows
         );
 
-        // 5. Create form fields from INTAKE template
-        // TODO: move default form fields to a database record to avoid code updates
-        // TODO: --> Future, give admins the ability to edit default templates and create from template
-        const formFieldsParams = INTAKE.map((field, index) => {
-          // Extract question key from template by splitting on "--" and taking the first part
-          const questionKey = field.question_key
-            ? field.question_key.split("--")[0]
-            : `question-${index + 1}`;
+        // 5. Create default tenant settings - these are the default feature flags and settings
+        const tenantSettingsRows = DEFAULT_TENANT_SETTINGS.map((setting) => ({
+          tenant_id: tenant.id,
+          key: setting.key,
+          value: setting.value,
+        }));
 
-          return {
-            form_id: intakeForm.id,
-            position: field.position,
-            type: field.type as FormFieldType,
-            label: field.label,
-            placeholder: field.placeholder,
-            required: field.required,
-            options: field.options,
-            question_key: questionKey,
-          };
+        await trx<TenantSettings>("tenant_settings").insert(tenantSettingsRows);
+
+        // 6. Grant OpenFGA permissions - must succeed or transaction will rollback
+        const openfga = new OpenFgaDao();
+        await openfga.grant({
+          object: obj("tenant", tenant.id),
+          relation: "global",
+          user: "system:root",
         });
-
-        await dao.formFields.upsertMany(formFieldsParams, trx);
-
-        // TODO: create default form submission statuses
-        // HINT: can use a constant
-
-        // TODO: create default settings
-        // HINT: can use a constant
 
         return {
           tenant,
@@ -177,19 +194,6 @@ export async function onboardTenant(
       });
 
       if (result instanceof AppError) return result;
-
-      try {
-        const openfga = new OpenFgaDao();
-        await openfga.grant({
-          object: obj("tenant", result.tenant.id),
-          relation: "global",
-          user: "system:root",
-        });
-      } catch (error) {
-        console.error(error);
-        // continue with onboarding, will be reconciled later
-        // TODO: retry or rollback transaction
-      }
 
       revalidatePath("/admin", "layout");
       redirect(`/admin/${result.tenant.id}/overview`);

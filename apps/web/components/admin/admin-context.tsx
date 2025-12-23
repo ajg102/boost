@@ -1,5 +1,6 @@
 "use client";
 
+import { DefaultForm } from "@boost/types";
 import { useParams } from "next/navigation";
 import type { ReactNode } from "react";
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
@@ -9,6 +10,7 @@ interface AdminContextValue {
   // Tenant data
   tenants: TenantWithMeta[];
   selectedTenant: TenantWithMeta | null;
+  defaultForms: Pick<DefaultForm, "id" | "name" | "version">[];
 }
 
 const AdminContext = createContext<AdminContextValue | null>(null);
@@ -16,6 +18,7 @@ const AdminContext = createContext<AdminContextValue | null>(null);
 interface AdminProviderProps {
   children: ReactNode;
   initialTenants: TenantWithMeta[];
+  defaultForms: Pick<DefaultForm, "id" | "name" | "version">[];
 }
 
 /**
@@ -27,14 +30,18 @@ interface AdminProviderProps {
  * @param initialTenants - Initial list of tenants to populate the context
  * @returns The AdminContext provider element that wraps `children`
  */
-export function AdminProvider({ children, initialTenants }: AdminProviderProps) {
+export function AdminProvider({ children, initialTenants, defaultForms }: AdminProviderProps) {
   const params = useParams();
   const [tenants, setTenants] = useState<TenantWithMeta[]>(initialTenants);
-
+  const [forms, setDefaultForms] = useState<Pick<DefaultForm, "id" | "name" | "version">[]>(defaultForms);
   // Update tenants when initialTenants prop changes
   useEffect(() => {
     setTenants(initialTenants);
   }, [initialTenants]);
+
+  useEffect(() => {
+    setDefaultForms(defaultForms);
+  }, [defaultForms]);
 
   // Derive selected tenant from search params
   const selectedTenant = useMemo(() => {
@@ -48,8 +55,9 @@ export function AdminProvider({ children, initialTenants }: AdminProviderProps) 
       // Tenant data
       tenants,
       selectedTenant,
+      defaultForms: forms,
     }),
-    [tenants, selectedTenant]
+    [tenants, selectedTenant, forms]
   );
 
   return <AdminContext.Provider value={value}>{children}</AdminContext.Provider>;
