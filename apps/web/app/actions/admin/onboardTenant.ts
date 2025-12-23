@@ -1,12 +1,15 @@
 "use server";
 
-import { DEFAULT_FORM_SUBMISSION_STATUSES, DEFAULT_TENANT_SETTINGS, EMPTY_UUID } from "@boost/config";
+import {
+  DEFAULT_FORM_SUBMISSION_STATUSES,
+  DEFAULT_TENANT_SETTINGS,
+  EMPTY_UUID,
+} from "@boost/config";
 import { initDao, knex } from "@boost/db";
 import { obj, OpenFgaDao } from "@boost/openfga";
 import {
   DefaultForm,
   Form,
-  FormFieldType,
   Tenant,
   TenantBrand,
   TenantFormSubmissionStatus,
@@ -120,7 +123,9 @@ export async function onboardTenant(
         let intakeForm: Form | null = null;
 
         if (validatedInput.defaultFormId && validatedInput.defaultFormId !== EMPTY_UUID) {
-          const defaultForm = await trx<DefaultForm>("default_form").where("id", validatedInput.defaultFormId).first();
+          const defaultForm = await trx<DefaultForm>("default_form")
+            .where("id", validatedInput.defaultFormId)
+            .first();
           if (!defaultForm) {
             return AppError.badRequest("Default form not found");
           }
@@ -128,7 +133,7 @@ export async function onboardTenant(
           const typedDefaultFormSchema = defaultFormSchema.parse(defaultForm.schema_json);
 
           // 3. Create intake form
-          const [intakeForm] = await dao.form.create(
+          const result = await dao.form.create(
             {
               tenant_id: tenant.id,
               slug: "intake",
@@ -140,6 +145,8 @@ export async function onboardTenant(
             },
             trx
           );
+
+          intakeForm = result[0];
 
           // 5. Create form fields from INTAKE template
           const formFieldsParams = typedDefaultFormSchema.map((field, index) => {
@@ -156,7 +163,6 @@ export async function onboardTenant(
           });
 
           await dao.formFields.upsertMany(formFieldsParams, trx);
-
         }
 
         // 4. Create default form submission statuses - these are the default statuses for the kanban board
