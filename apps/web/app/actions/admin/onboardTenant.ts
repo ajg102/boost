@@ -179,7 +179,7 @@ export async function onboardTenant(
         const tenantSettingsRows = DEFAULT_TENANT_SETTINGS.map((setting) => ({
           tenant_id: tenant.id,
           key: setting.key,
-          value: setting.value,
+          value: trx.raw("?::jsonb", [JSON.stringify(setting.value)]),
         }));
 
         await trx<TenantSettings>("tenant_settings").insert(tenantSettingsRows);
