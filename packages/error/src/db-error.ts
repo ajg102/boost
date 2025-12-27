@@ -271,16 +271,19 @@ export function pgErrorToAppError(
  * Any non-Postgres rejection is rethrown.
  *
  * @param p - Promise producing the value to wrap
+ * @param ctx - Optional context: `instance` (database instance identifier) is added to error `details`,
+ *   and `traceId` is copied to the resulting error's `traceId`.
  * @returns `Ok<T>` with the operation value, or `Err` with the translated `DbErrorInit & { name: string }`
  */
 export async function asDbResult<T>(
-  p: Promise<T>
+  p: Promise<T>,
+  ctx?: { traceId?: string; instance?: string }
 ): Promise<Result<T, DbErrorInit & { name: string }>> {
   try {
     const value = await p;
     return ok(value);
   } catch (e: unknown) {
     if (!isPgError(e)) throw e;
-    return err(pgErrorToAppError(e));
+    return err(pgErrorToAppError(e, ctx));
   }
 }

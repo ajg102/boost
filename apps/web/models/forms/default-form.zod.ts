@@ -4,7 +4,7 @@ import { z } from "zod";
 /**
  * Schema for a single form field in the default form schema_json
  */
-export const defaultFormFieldSchema = z.object({
+export const defaultFormFieldSchema = z.looseObject({
   type: formFieldType,
   label: z.string(),
   options: z.array(z.string()).nullable(),
@@ -12,7 +12,7 @@ export const defaultFormFieldSchema = z.object({
   required: z.boolean(),
   placeholder: z.string().nullable(),
   question_key: z.string(),
-}).loose();
+});
 
 /**
  * Schema for the default form schema_json array

@@ -59,8 +59,8 @@ const isBreakingChange = (
     if (existingField?.required !== newField?.required) {
       return true;
     }
-    const existingOptions = (existingField?.options ?? []).toSorted();
-    const newOptions = (newField?.options ?? []).toSorted();
+    const existingOptions = [...(existingField?.options ?? [])].sort();
+    const newOptions = [...(newField?.options ?? [])].sort();
     if (JSON.stringify(existingOptions) !== JSON.stringify(newOptions)) {
       return true;
     }

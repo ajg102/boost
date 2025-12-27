@@ -119,9 +119,6 @@ export function formatDisplayValue(
 
   // Handle date strings (ISO format or datetime-local format)
   if (typeof value === "string") {
-    if (value === "__OTHER__") {
-      return "Other: " + String(otherValue).trim();
-    }
     // Check if it's a date/datetime string
     const dateMatch = value.match(/^\d{4}-\d{2}-\d{2}/);
     if (dateMatch) {
@@ -213,15 +210,17 @@ export function formatDisplayValue(
   // Handle strings (text, email, url, textarea, phone, select, radio, currency)
   if (typeof value === "string") {
     // Handle "other" option for select/radio fields - display the _other value
-    // If value is "other" and otherValue is provided, assume enable_other is true
-    if (
-      value === "__OTHER__" &&
-      (type === "select" || type === "radio") &&
-      otherValue !== undefined &&
-      otherValue !== null &&
-      String(otherValue).trim().length > 0
-    ) {
-      return `Other: ${String(otherValue).trim()}`;
+    // If value is "__OTHER__" and type is select/radio, format appropriately
+    if (value === "__OTHER__" && (type === "select" || type === "radio")) {
+      // Guard against null/undefined/empty otherValue
+      if (otherValue == null) {
+        return "Other";
+      }
+      const otherStr = String(otherValue).trim();
+      if (otherStr.length === 0) {
+        return "Other";
+      }
+      return `Other: ${otherStr}`;
     }
 
     // Handle currency strings - parse and format with currency symbol

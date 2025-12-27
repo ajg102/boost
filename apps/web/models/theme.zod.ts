@@ -14,12 +14,7 @@ export const tenantThemeSchema = z.object({
   headingFont: z.string(),
   bodyFont: z.string(),
   logoUrl: z
-    .union([
-      z.string().url(),
-      z
-        .string()
-        .regex(/^\/[A-Za-z0-9._~\-/]+(?:\?[A-Za-z0-9._~\-=&%]*)?$/),
-    ])
+    .union([z.url(), z.string().regex(/^\/[A-Za-z0-9._~\-/]+(?:\?[A-Za-z0-9._~\-=&%]*)?$/)])
     .nullable(),
 });
 

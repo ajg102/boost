@@ -102,7 +102,11 @@ function TenantFormWizard({ intakeForm, initialAnswers }: TenantFormWizardProps)
   const currentKey = currentField?.question_key;
 
   if (!currentKey) {
-    return <div>No question key found</div>;
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <p>Unable to load question. Please refresh the page.</p>
+      </div>
+    );
   }
 
   const readCurrentValue = () => {

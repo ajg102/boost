@@ -57,7 +57,7 @@ export type OnboardTenantInput = z.infer<typeof onboardTenantSchema>;
 export interface OnboardTenantResult {
   tenant: Tenant;
   tenantBrand: TenantBrand;
-  intakeForm: Form;
+  intakeForm: Form | null;
 }
 
 /**
