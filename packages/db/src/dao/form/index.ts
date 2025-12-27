@@ -109,12 +109,14 @@ export class FormDao implements IFormDao {
 
   async update(
     id: string,
+    tenantId: string,
     params: Omit<FormMutator, "id" | "version" | "tenant_id" | "created_at" | "updated_at">,
     trx?: Knex.Transaction
   ) {
     const db = this.db(trx);
     const res = await db<Form>("form")
       .where("id", id)
+      .where("tenant_id", tenantId)
       .update({ ...params, updated_at: new Date() })
       .returning<Form[]>("*")
       .runSafe();
@@ -125,29 +127,37 @@ export class FormDao implements IFormDao {
    * Updates the state of a single form.
    *
    * @param formId - The unique form identifier
+   * @param tenantId - The tenant ID to enforce ownership
    * @param state - The new state for the form
    * @param trx - Optional database transaction
    */
-  async updateState(formId: string, state: FormState, trx?: Knex.Transaction): Promise<void> {
+  async updateState(
+    formId: string,
+    tenantId: string,
+    state: FormState,
+    trx?: Knex.Transaction
+  ): Promise<void> {
     const db = this.db(trx);
-    await db<Form>("form").where("id", formId).update({ state });
+    await db<Form>("form").where("id", formId).where("tenant_id", tenantId).update({ state });
   }
 
   /**
    * Updates the state of multiple forms by their IDs.
    *
    * @param formIds - Array of form IDs to update
+   * @param tenantId - The tenant ID to enforce ownership
    * @param state - The new state for the forms
    * @param trx - Optional database transaction
    */
   async updateStateForIds(
     formIds: string[],
+    tenantId: string,
     state: FormState,
     trx?: Knex.Transaction
   ): Promise<void> {
     if (formIds.length === 0) return;
 
     const db = this.db(trx);
-    await db<Form>("form").whereIn("id", formIds).update({ state });
+    await db<Form>("form").whereIn("id", formIds).where("tenant_id", tenantId).update({ state });
   }
 }

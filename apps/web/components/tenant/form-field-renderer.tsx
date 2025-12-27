@@ -56,7 +56,7 @@ export function FormFieldRenderer({ field, formField }: FormFieldRendererProps) 
     if (otherValue) {
       form.trigger(fieldName);
     }
-  }, [otherValue]);
+  }, [otherValue, form, fieldName]);
 
   switch (field.type) {
     case "text":
@@ -285,8 +285,8 @@ export function FormFieldRenderer({ field, formField }: FormFieldRendererProps) 
           {...formField}
           type="number"
           step={field.step || (field.type === "integer" ? 1 : 0.01)}
-          min={field.min || undefined}
-          max={field.max || undefined}
+          min={field.min ?? undefined}
+          max={field.max ?? undefined}
           placeholder={field.placeholder || undefined}
         />
       );
@@ -400,7 +400,7 @@ export function FormFieldRenderer({ field, formField }: FormFieldRendererProps) 
             <Calendar
               mode="single"
               selected={formField.value ? new Date(formField.value as string) : undefined}
-              onSelect={(date) => formField.onChange(date?.toISOString())}
+              onSelect={(date) => formField.onChange(date ? format(date, "yyyy-MM-dd") : undefined)}
             />
           </PopoverContent>
         </Popover>

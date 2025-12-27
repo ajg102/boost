@@ -449,7 +449,7 @@ export function SubmissionDetailsContent({
 
                     const displayValue = formatDisplayValue(value, answer.field_type, {
                       otherValue: otherAnswer,
-                      enable_other: !!otherAnswer,
+                      enable_other: answer.enable_other,
                     });
 
                     return (

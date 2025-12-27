@@ -25,9 +25,20 @@ export interface IFormDao {
   create(params: CreateFormParams, trx?: Knex.Transaction): Promise<Form[]>;
   update(
     id: string,
+    tenantId: string,
     params: Omit<FormMutator, "id" | "version" | "tenant_id" | "created_at" | "updated_at">,
     trx?: Knex.Transaction
   ): Promise<Form[]>;
-  updateState(formId: string, state: FormState, trx?: Knex.Transaction): Promise<void>;
-  updateStateForIds(formIds: string[], state: FormState, trx?: Knex.Transaction): Promise<void>;
+  updateState(
+    formId: string,
+    tenantId: string,
+    state: FormState,
+    trx?: Knex.Transaction
+  ): Promise<void>;
+  updateStateForIds(
+    formIds: string[],
+    tenantId: string,
+    state: FormState,
+    trx?: Knex.Transaction
+  ): Promise<void>;
 }

@@ -37,7 +37,7 @@ export interface SubmissionDetailsData {
     status_base_color: string | null;
   } | null;
   canEdit: boolean;
-  formAnswers: FormAnswer[];
+  formAnswers: (FormAnswer & { enable_other: boolean })[];
   answers: Record<string, unknown>;
   recommendations: (JourneyRecommendation & {
     program: ProgramVersion | undefined;
@@ -169,8 +169,12 @@ export async function getSubmissionDetails(input: z.infer<typeof schema>) {
       const formAnswers = await db<FormAnswer>("form_answer")
         .where("journey_session_id", journeySession.id)
         .where("tenant_id", tenantId)
-        .select("*")
-        .orderBy("created_at", "asc");
+        .select<(FormAnswer & { enable_other: boolean })[]>(
+          "form_answer.*",
+          "form_field.enable_other"
+        )
+        .join("form_field", "form_answer.field_id", "form_field.id")
+        .orderBy("form_answer.created_at", "asc");
 
       // Format answers
       const answers: Record<string, unknown> = {};

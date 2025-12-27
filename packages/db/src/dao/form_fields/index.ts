@@ -88,6 +88,8 @@ export class FormFieldsDao implements IFormFieldsDao {
       .merge([
         "position",
         "type",
+        "required",
+        "question_key",
         "options",
         "label",
         "placeholder",

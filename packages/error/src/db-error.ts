@@ -1,40 +1,9 @@
+import { ErrorCode, ErrorTitle, HttpErrorStatus } from "./common";
 import { PostgresError, type PgError } from "./pg-error";
-
-enum HttpStatus {
-  BAD_REQUEST = 400,
-  UNAUTHORIZED = 401,
-  FORBIDDEN = 403,
-  NOT_FOUND = 404,
-  CONFLICT = 409,
-  UNPROCESSABLE_ENTITY = 422,
-  TOO_MANY_REQUESTS = 429,
-  INTERNAL_SERVER_ERROR = 500,
-  SERVICE_UNAVAILABLE = 503,
-}
-
-enum ErrorCode {
-  VALIDATION_FAILED = "VALIDATION_FAILED",
-  AUTH_REQUIRED = "AUTH_REQUIRED",
-  FORBIDDEN = "FORBIDDEN",
-  NOT_FOUND = "NOT_FOUND",
-  CONFLICT = "CONFLICT",
-  RATE_LIMITED = "RATE_LIMITED",
-  INTERNAL = "INTERNAL",
-}
-
-enum ErrorTitle {
-  ValidationError = "Validation Error",
-  AuthenticationError = "Authentication Error",
-  AuthorizationError = "Authorization Error",
-  NotFound = "Not Found",
-  Conflict = "Conflict",
-  RateLimited = "Rate Limited",
-  InternalError = "Internal Server Error",
-  ServiceUnavailable = "Service Unavailable",
-}
+import { isPgError } from "./pg-error-map";
 
 type DbErrorInit = {
-  status?: HttpStatus;
+  status?: HttpErrorStatus;
   code?: ErrorCode;
   title?: ErrorTitle | string;
   /** Human-readable detail (Problem Details "detail") */
@@ -73,31 +42,6 @@ export function isOk<T, E>(r: Result<T, E>): r is Ok<T> {
  */
 export function isErr<T, E>(r: Result<T, E>): r is Err<E> {
   return !r.ok;
-}
-
-const isEnumMember =
-  <T extends object>(e: T) =>
-  (value: unknown): value is T[keyof T] => {
-    // For string enums, ensure the value is a string before checking inclusion.
-    // For numeric enums, you might need additional checks to handle reverse mappings if present.
-    if (typeof value === "string" || typeof value === "number") {
-      return Object.values(e).includes(value as T[keyof T]);
-    }
-    return false;
-  };
-
-/**
- * Determines whether a value is a Postgres error (PgError).
- *
- * @returns `true` if `e` is a `PgError`, `false` otherwise.
- */
-export function isPgError(e: unknown): e is PgError {
-  return (
-    !!e &&
-    typeof e === "object" &&
-    "code" in (e as any) &&
-    isEnumMember(PostgresError)((e as any).code)
-  );
 }
 
 /**
@@ -179,7 +123,7 @@ export function pgErrorToAppError(
   // Early guard: return generic INTERNAL error when code is falsy
   if (!err.code) {
     return {
-      status: HttpStatus.INTERNAL_SERVER_ERROR,
+      status: HttpErrorStatus.INTERNAL_SERVER_ERROR,
       code: ErrorCode.INTERNAL,
       title: ErrorTitle.InternalError,
       message: "Database error.",
@@ -194,7 +138,7 @@ export function pgErrorToAppError(
   // Retryable concurrency / lock errors
   if (RETRYABLE.has(err.code)) {
     return {
-      status: HttpStatus.CONFLICT, // or 503; 409 works well for “try again”
+      status: HttpErrorStatus.CONFLICT, // or 503; 409 works well for “try again”
       code: ErrorCode.CONFLICT,
       title: ErrorTitle.Conflict,
       message: "Concurrent update or lock conflict. Please retry.",
@@ -209,7 +153,7 @@ export function pgErrorToAppError(
   // Integrity constraints
   if (UNIQUE.has(err.code)) {
     return {
-      status: HttpStatus.CONFLICT,
+      status: HttpErrorStatus.CONFLICT,
       code: ErrorCode.CONFLICT,
       title: ErrorTitle.Conflict,
       message: "Unique constraint violation.",
@@ -222,7 +166,7 @@ export function pgErrorToAppError(
   }
   if (FK.has(err.code)) {
     return {
-      status: HttpStatus.CONFLICT,
+      status: HttpErrorStatus.CONFLICT,
       code: ErrorCode.CONFLICT,
       title: ErrorTitle.Conflict,
       message: "Referential integrity violation.",
@@ -235,7 +179,7 @@ export function pgErrorToAppError(
   }
   if (CHECK.has(err.code)) {
     return {
-      status: HttpStatus.UNPROCESSABLE_ENTITY,
+      status: HttpErrorStatus.UNPROCESSABLE_ENTITY,
       code: ErrorCode.VALIDATION_FAILED,
       title: ErrorTitle.ValidationError,
       message: "Check constraint failed.",
@@ -248,7 +192,7 @@ export function pgErrorToAppError(
   }
   if (NOTNULL.has(err.code)) {
     return {
-      status: HttpStatus.UNPROCESSABLE_ENTITY,
+      status: HttpErrorStatus.UNPROCESSABLE_ENTITY,
       code: ErrorCode.VALIDATION_FAILED,
       title: ErrorTitle.ValidationError,
       message: "Required field was null.",
@@ -263,7 +207,7 @@ export function pgErrorToAppError(
   // Bad input
   if (BAD_INPUT.has(err.code)) {
     return {
-      status: HttpStatus.BAD_REQUEST,
+      status: HttpErrorStatus.BAD_REQUEST,
       code: ErrorCode.VALIDATION_FAILED,
       title: ErrorTitle.ValidationError,
       message: "Invalid input for database field.",
@@ -278,7 +222,7 @@ export function pgErrorToAppError(
   // Authorization
   if (AUTHZ.has(err.code)) {
     return {
-      status: HttpStatus.FORBIDDEN,
+      status: HttpErrorStatus.FORBIDDEN,
       code: ErrorCode.FORBIDDEN,
       title: ErrorTitle.AuthorizationError,
       message: "Insufficient database privileges.",
@@ -293,7 +237,7 @@ export function pgErrorToAppError(
   // DDL missing — choose 500 to avoid leaking schema existence
   if (DDL_NOT_FOUND.has(err.code)) {
     return {
-      status: HttpStatus.INTERNAL_SERVER_ERROR,
+      status: HttpErrorStatus.INTERNAL_SERVER_ERROR,
       code: ErrorCode.INTERNAL,
       title: ErrorTitle.InternalError,
       message: "Database object not found.",
@@ -307,7 +251,7 @@ export function pgErrorToAppError(
 
   // Fallback: keep it generic
   return {
-    status: HttpStatus.INTERNAL_SERVER_ERROR,
+    status: HttpErrorStatus.INTERNAL_SERVER_ERROR,
     code: ErrorCode.INTERNAL,
     title: ErrorTitle.InternalError,
     message: "Database error.",

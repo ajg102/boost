@@ -369,7 +369,9 @@ export default function AdminOnboardTenant() {
                         <SelectContent>
                           <SelectItem value={EMPTY_UUID}>No Default Form</SelectItem>
                           {defaultForms.map((form) => (
-                            <SelectItem key={form.id} value={form.id}>{form.name} - v{form.version}</SelectItem>
+                            <SelectItem key={form.id} value={form.id}>
+                              {form.name} - v{form.version}
+                            </SelectItem>
                           ))}
                         </SelectContent>
                       </Select>

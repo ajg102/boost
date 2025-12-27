@@ -139,7 +139,7 @@ export function buildFieldRules(field: DbFormField, form: UseFormReturn<FieldVal
       addRequired();
       addValidate("integer", (value) => {
         if (value === undefined || value === null || value === "") {
-          return !field.required || true;
+          return true;
         }
         const n = Number(value);
         if (!Number.isInteger(n)) return "Must be a whole number";
@@ -158,7 +158,7 @@ export function buildFieldRules(field: DbFormField, form: UseFormReturn<FieldVal
       addRequired();
       addValidate("number", (value) => {
         if (value === undefined || value === null || value === "") {
-          return !field.required || true;
+          return true;
         }
         const n = Number(value);
         if (Number.isNaN(n)) return "Must be a number";
@@ -178,7 +178,7 @@ export function buildFieldRules(field: DbFormField, form: UseFormReturn<FieldVal
       addRequired();
       addValidate("inRange", (value) => {
         if (value === undefined || value === null || value === "") {
-          return !field.required || true;
+          return true;
         }
         const n = Number(value);
         if (Number.isNaN(n)) return "Must be a number";

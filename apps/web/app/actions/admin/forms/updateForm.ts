@@ -157,7 +157,7 @@ const updateForm = async (input: z.infer<typeof updateFormSchema>) => {
           await dao.formFields.upsertMany(newQuestions);
           baseFormId = createdForm.id;
         } else {
-          await dao.form.update(formId, {
+          await dao.form.update(formId, tenant.id, {
             title: formData.title,
             description: formData.description,
             completion_message_markdown: formData.completion_message_markdown ?? null,

@@ -215,13 +215,13 @@ export function formatDisplayValue(
     // Handle "other" option for select/radio fields - display the _other value
     // If value is "other" and otherValue is provided, assume enable_other is true
     if (
-      value === "other" &&
+      value === "__OTHER__" &&
       (type === "select" || type === "radio") &&
       otherValue !== undefined &&
       otherValue !== null &&
       String(otherValue).trim().length > 0
     ) {
-      return String(otherValue).trim();
+      return `Other: ${String(otherValue).trim()}`;
     }
 
     // Handle currency strings - parse and format with currency symbol

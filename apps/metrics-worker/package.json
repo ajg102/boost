@@ -12,7 +12,7 @@
     "@aws-sdk/client-sqs": "^3.609.0",
     "@boost/logger": "workspace:*",
     "@boost/db": "workspace:*",
-    "zod": "^4.1.8"
+    "zod": "^4.2.1"
   },
   "devDependencies": {
     "@types/aws-lambda": "^8.10.131",

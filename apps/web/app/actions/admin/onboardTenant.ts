@@ -17,7 +17,7 @@ import {
 } from "@boost/types";
 import { AppError, safeAction } from "models/error";
 import type { Err, Ok } from "models/error/types";
-import { defaultFormSchema } from "models/forms/default-fom.zod";
+import { defaultFormSchema } from "models/forms/default-form.zod";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import getAdminSession from "services/auth/getAdminSession";
@@ -148,7 +148,7 @@ export async function onboardTenant(
 
           intakeForm = result[0];
 
-          // 5. Create form fields from INTAKE template
+          // 4. Create form fields from INTAKE template
           const formFieldsParams = typedDefaultFormSchema.map((field, index) => {
             return {
               form_id: intakeForm!.id,
@@ -165,7 +165,7 @@ export async function onboardTenant(
           await dao.formFields.upsertMany(formFieldsParams, trx);
         }
 
-        // 4. Create default form submission statuses - these are the default statuses for the kanban board
+        // 5. Create default form submission statuses - these are the default statuses for the kanban board
         const tenantFormSubmissionStatusRows = DEFAULT_FORM_SUBMISSION_STATUSES.map((status) => ({
           tenant_id: tenant.id,
           ...status,
@@ -175,7 +175,7 @@ export async function onboardTenant(
           tenantFormSubmissionStatusRows
         );
 
-        // 5. Create default tenant settings - these are the default feature flags and settings
+        // 6. Create default tenant settings - these are the default feature flags and settings
         const tenantSettingsRows = DEFAULT_TENANT_SETTINGS.map((setting) => ({
           tenant_id: tenant.id,
           key: setting.key,
@@ -184,7 +184,7 @@ export async function onboardTenant(
 
         await trx<TenantSettings>("tenant_settings").insert(tenantSettingsRows);
 
-        // 6. Grant OpenFGA permissions - must succeed or transaction will rollback
+        // 7. Grant OpenFGA permissions - must succeed or transaction will rollback
         const openfga = new OpenFgaDao();
         await openfga.grant({
           object: obj("tenant", tenant.id),

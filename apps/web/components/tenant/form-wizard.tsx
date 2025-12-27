@@ -80,9 +80,31 @@ function TenantFormWizard({ intakeForm, initialAnswers }: TenantFormWizardProps)
     },
   });
 
+  // Update form when initialAnswers change (but avoid unnecessary resets)
+  useEffect(() => {
+    if (initialAnswers) {
+      // Only reset if the values have actually changed
+      const currentValues = form.getValues();
+      const hasChanges = Object.keys(initialAnswers).some(
+        (key) => currentValues[key] !== initialAnswers[key]
+      );
+
+      if (hasChanges) {
+        // Force form re-mount for significant changes to prevent value bleeding
+        setFormKey((prev) => prev + 1);
+        form.reset(initialAnswers);
+      }
+    }
+  }, [initialAnswers, form]);
+
   // —— Helpers to read current value from R-H-F ——
   const currentField = intakeForm.questions[currentStep];
-  const currentKey = currentField.question_key;
+  const currentKey = currentField?.question_key;
+
+  if (!currentKey) {
+    return <div>No question key found</div>;
+  }
+
   const readCurrentValue = () => {
     const all = form.getValues();
     const mainValue = all[currentKey];
@@ -116,23 +138,6 @@ function TenantFormWizard({ intakeForm, initialAnswers }: TenantFormWizardProps)
 
     return mainValue;
   };
-
-  // Update form when initialAnswers change (but avoid unnecessary resets)
-  useEffect(() => {
-    if (initialAnswers) {
-      // Only reset if the values have actually changed
-      const currentValues = form.getValues();
-      const hasChanges = Object.keys(initialAnswers).some(
-        (key) => currentValues[key] !== initialAnswers[key]
-      );
-
-      if (hasChanges) {
-        // Force form re-mount for significant changes to prevent value bleeding
-        setFormKey((prev) => prev + 1);
-        form.reset(initialAnswers);
-      }
-    }
-  }, [initialAnswers, form]);
 
   const goToField = (index: number) => {
     setSummary(false);

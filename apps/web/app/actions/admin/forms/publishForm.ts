@@ -44,13 +44,14 @@ export async function publishForm(input: PublishFormInput) {
         if (publishedSameSlug.length > 0) {
           await dao.form.updateStateForIds(
             publishedSameSlug.map((f) => f.id),
+            validatedInput.tenantId,
             "draft",
             trx
           );
         }
 
         // Publish target form
-        await dao.form.updateState(toPublish.id, "published", trx);
+        await dao.form.updateState(toPublish.id, validatedInput.tenantId, "published", trx);
       });
 
       revalidatePath("/admin/forms", "page");
