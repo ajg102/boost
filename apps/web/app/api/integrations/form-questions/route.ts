@@ -45,6 +45,11 @@ export async function GET(request: NextRequest) {
         return AppError.notFound("Published form not found");
       }
 
+      if (form.tenant_id !== tenant.id) {
+        // use not found to not leak a valid form id
+        return AppError.notFound("Published form not found");
+      }
+
       const questions = await dao.formFields.getByFormId(form.id);
 
       // Return form info and questions

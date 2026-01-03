@@ -3,7 +3,6 @@
 
 import { tenantId, type TenantId } from './Tenant';
 import { crmProviderId, type CrmProviderId } from './CrmProvider';
-import bytea, { Bytea } from 'postgres-bytea';
 import { z } from 'zod';
 
 /** Identifier type for dev.tenant_crm_config */
@@ -17,9 +16,9 @@ export default interface TenantCrmConfig {
 
   crm_provider_id: CrmProviderId;
 
-  access_token: bytea;
+  access_token: Buffer | Uint8Array | string;
 
-  refresh_token: bytea | null;
+  refresh_token: Buffer | Uint8Array | string | null;
 
   expires_at: Date | null;
 
@@ -39,9 +38,9 @@ export interface TenantCrmConfigInitializer {
 
   crm_provider_id: CrmProviderId;
 
-  access_token: bytea;
+  access_token: Buffer | Uint8Array | string;
 
-  refresh_token?: bytea | null;
+  refresh_token?: Buffer | Uint8Array | string | null;
 
   expires_at?: Date | null;
 
@@ -63,9 +62,9 @@ export interface TenantCrmConfigMutator {
 
   crm_provider_id?: CrmProviderId;
 
-  access_token?: bytea;
+  access_token?: Buffer | Uint8Array | string;
 
-  refresh_token?: bytea | null;
+  refresh_token?: Buffer | Uint8Array | string | null;
 
   expires_at?: Date | null;
 
@@ -82,8 +81,8 @@ export const tenantCrmConfig = z.object({
   id: tenantCrmConfigId,
   tenant_id: tenantId,
   crm_provider_id: crmProviderId,
-  access_token: z.custom<Bytea>(v => v),
-  refresh_token: z.custom<Bytea>(v => v).nullable(),
+  access_token: z.custom<Buffer | Uint8Array | string>(v => v),
+  refresh_token: z.custom<Buffer | Uint8Array | string>(v => v).nullable(),
   expires_at: z.date().nullable(),
   state: z.string(),
   created_at: z.date(),
@@ -94,8 +93,8 @@ export const tenantCrmConfigInitializer = z.object({
   id: tenantCrmConfigId.optional(),
   tenant_id: tenantId,
   crm_provider_id: crmProviderId,
-  access_token: z.custom<Bytea>(v => v),
-  refresh_token: z.custom<Bytea>(v => v).optional().nullable(),
+  access_token: z.custom<Buffer | Uint8Array | string>(v => v),
+  refresh_token: z.custom<Buffer | Uint8Array | string>(v => v).optional().nullable(),
   expires_at: z.date().optional().nullable(),
   state: z.string().optional(),
   created_at: z.date().optional(),
@@ -106,8 +105,8 @@ export const tenantCrmConfigMutator = z.object({
   id: tenantCrmConfigId.optional(),
   tenant_id: tenantId.optional(),
   crm_provider_id: crmProviderId.optional(),
-  access_token: z.custom<Bytea>(v => v).optional(),
-  refresh_token: z.custom<Bytea>(v => v).optional().nullable(),
+  access_token: z.custom<Buffer | Uint8Array | string>(v => v).optional(),
+  refresh_token: z.custom<Buffer | Uint8Array | string>(v => v).optional().nullable(),
   expires_at: z.date().optional().nullable(),
   state: z.string().optional(),
   created_at: z.date().optional(),

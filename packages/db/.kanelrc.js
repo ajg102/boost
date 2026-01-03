@@ -24,10 +24,7 @@ const generateZodSchemas = makeGenerateZodSchemas({
   zodTypeMap: {
     ...defaultZodTypeMap,
     "pg_catalog.tsvector": "z.set(z.string())",
-    "pg_catalog.bytea": {
-      name: "z.custom<Bytea>(v => v)",
-      typeImports: [{ name: "Bytea", path: "postgres-bytea", isAbsolute: true, isDefault: false }],
-    },
+    "pg_catalog.bytea": "z.custom<Buffer | Uint8Array | string>(v => v)",
     "public.citext": "z.string()",
   },
   castToSchema: true,
@@ -55,9 +52,6 @@ module.exports = {
     "pg_catalog.tsvector": "string",
     "pg_catalog.bpchar": "string",
     "public.citext": "string",
-    "pg_catalog.bytea": {
-      name: "bytea",
-      typeImports: [{ name: "bytea", path: "postgres-bytea", isAbsolute: true, isDefault: true }],
-    },
+    "pg_catalog.bytea": "Buffer | Uint8Array | string",
   },
 };

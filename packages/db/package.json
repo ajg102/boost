@@ -17,8 +17,7 @@
     "dotenv": "^17.2.3",
     "kanel": "^3.14.4",
     "kanel-knex": "^2.5.0",
-    "kanel-zod": "^1.5.2",
-    "postgres-bytea": "^3.0.0"
+    "kanel-zod": "^1.5.2"
   },
   "dependencies": {
     "@boost/config": "workspace:*",

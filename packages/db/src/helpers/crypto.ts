@@ -17,8 +17,9 @@ export const decrypt = (db: Knex, columnName: string) => {
   if (!dbConfig.PG_PASSWORD) {
     throw new Error("PG_PASSWORD is not configured");
   }
-  return db.raw(`PGP_SYM_DECRYPT(??::bytea, ?) as ${columnName}`, [
+  return db.raw(`PGP_SYM_DECRYPT(??::bytea, ?) as ??`, [
     columnName,
     dbConfig.PG_PASSWORD,
+    columnName,
   ]);
 };
