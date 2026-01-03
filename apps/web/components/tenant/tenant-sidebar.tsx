@@ -14,6 +14,7 @@ import {
   LayoutDashboard,
   Settings,
   Users,
+  Zap,
 } from "lucide-react";
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
@@ -99,6 +100,12 @@ export function TenantSidebar({ className }: TenantSidebarProps) {
         url: `/dashboard/users`,
         icon: Users,
         isActive: mounted && pathname.startsWith(`/dashboard/users`),
+      },
+      {
+        title: "Integrations",
+        url: `/dashboard/integrations`,
+        icon: Zap,
+        isActive: mounted && pathname.startsWith(`/dashboard/integrations`),
       },
       {
         title: "Resources",

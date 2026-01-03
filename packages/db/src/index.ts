@@ -4,6 +4,9 @@ export { default as knex } from "./knex";
 // DAO initialization
 export { default as initDao } from "./dao";
 
+// Crypto helpers
+export * from "./helpers/crypto";
+
 // Generated types
 export * from "@boost/types";
 

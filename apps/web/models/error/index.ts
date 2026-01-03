@@ -1,3 +1,4 @@
+import { ApiError } from "@boost/error";
 import { Session } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
 import { v4 } from "uuid";
@@ -474,13 +475,16 @@ export async function safeAction<T>(
   try {
     const data = await handler();
     const durationMs = Date.now() - startedAt;
-    if (data instanceof AppError) {
-      return finalizeErr(data.toInternal(), {
-        ...baseOptions,
-        metricName: baseOptions.metricName + ".error",
-        durationMs,
-        meta: { ...baseOptions.meta, startedAt: new Date(startedAt) },
-      });
+    if (data instanceof AppError || data instanceof ApiError) {
+      return finalizeErr(
+        data instanceof AppError ? data.toInternal() : fromUnknown(data).toInternal(),
+        {
+          ...baseOptions,
+          metricName: baseOptions.metricName + ".error",
+          durationMs,
+          meta: { ...baseOptions.meta, startedAt: new Date(startedAt) },
+        }
+      );
     }
 
     return finalizeOk(data, {

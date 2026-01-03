@@ -27,6 +27,7 @@
     "@boost/db": "workspace:*",
     "@boost/emails": "workspace:*",
     "@boost/error": "workspace:*",
+    "@boost/integrations": "workspace:*",
     "@boost/logger": "workspace:*",
     "@boost/openfga": "workspace:*",
     "@boost/types": "workspace:*",

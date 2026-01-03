@@ -1,6 +1,11 @@
 import type { Knex } from "knex";
 import type { IFormDao } from "./form/types";
 import type { IFormFieldsDao } from "./form_fields/types";
+import {
+  DecryptedCrmProvider,
+  DecryptedTenantCrmConfig,
+  IIntegrationsDao,
+} from "./integrations/types";
 import type { IJourneySessionDao } from "./journey_session/types";
 import type { IProgramDao } from "./program/types";
 import type { ITenantDao } from "./tenant/types";
@@ -16,6 +21,8 @@ export interface IDao {
   form: IFormDao;
   /** Form field data access operations */
   formFields: IFormFieldsDao;
+  /** Integrations data access operations */
+  integrations: IIntegrationsDao;
   /** Journey session data access operations */
   journeySession: IJourneySessionDao;
   /** Program data access operations */
@@ -42,3 +49,5 @@ export type CursorPage<T> = {
   /** Cursor for the next page, null if this is the last page */
   nextCursor?: string | null;
 };
+
+export type { DecryptedCrmProvider, DecryptedTenantCrmConfig };

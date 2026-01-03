@@ -1,0 +1,25 @@
+{
+  "name": "@boost/integrations",
+  "version": "0.0.0",
+  "private": true,
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "lint": "eslint . --ext .ts",
+    "type-check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@boost/config": "workspace:*",
+    "@boost/db": "workspace:*",
+    "@boost/types": "workspace:*",
+    "@boost/error": "workspace:*",
+    "zod": "^4.2.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.23",
+    "dotenv": "^17.2.2",
+    "typescript": "^5.2.2"
+  }
+}

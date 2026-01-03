@@ -1,6 +1,7 @@
 import type { Knex } from "knex";
 import { FormDao } from "./form";
 import { FormFieldsDao } from "./form_fields";
+import { IntegrationsDao } from "./integrations";
 import { JourneySessionDao } from "./journey_session";
 import { ProgramDao } from "./program";
 import { TenantDao } from "./tenant";
@@ -18,6 +19,7 @@ const composeTree = (db: Knex) => {
   return {
     form: new FormDao(db),
     formFields: new FormFieldsDao(db),
+    integrations: new IntegrationsDao(db),
     journeySession: new JourneySessionDao(db),
     program: new ProgramDao(db),
     tenant: new TenantDao(db),

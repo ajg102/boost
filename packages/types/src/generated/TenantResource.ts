@@ -26,7 +26,7 @@ export default interface TenantResource {
   /** S3 key for uploaded file */
   s3_key: string | null;
 
-  /** API endpoint URL for downloading the file (e.g., /api/tenant/{slug}/resources/{id}/download) */
+  /** Full S3 URL for the file */
   s3_url: string | null;
 
   /** Original filename */
@@ -78,7 +78,7 @@ export interface TenantResourceInitializer {
   /** S3 key for uploaded file */
   s3_key?: string | null;
 
-  /** API endpoint URL for downloading the file (e.g., /api/tenant/{slug}/resources/{id}/download) */
+  /** Full S3 URL for the file */
   s3_url?: string | null;
 
   /** Original filename */
@@ -139,7 +139,7 @@ export interface TenantResourceMutator {
   /** S3 key for uploaded file */
   s3_key?: string | null;
 
-  /** API endpoint URL for downloading the file (e.g., /api/tenant/{slug}/resources/{id}/download) */
+  /** Full S3 URL for the file */
   s3_url?: string | null;
 
   /** Original filename */
