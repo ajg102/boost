@@ -45,9 +45,9 @@ export function buildIntegrationData(
             formSubmissionId: formSubmission.id,
             tenantId: tenant.id,
             // link to view submission in tenant dashboard - full link to the submission
-            viewSubmissionUrl: 
+            viewSubmissionUrl:
                 appEnvSchema.APP_ENV === "local"
-                    ? `http://${tenant.slug}.lvh.me:3000/dashboard/submission/${formSubmission.id}`
+                    ? `http://${tenant.slug}/lvh.me:3000/dashboard/submission/${formSubmission.id}`
                     : `https://${tenant.slug}/${appEnvSchema.NEXT_PUBLIC_APEX_DOMAIN}/dashboard/submission/${formSubmission.id}`,
         },
         form: {
