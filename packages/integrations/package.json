@@ -13,8 +13,9 @@
   "dependencies": {
     "@boost/config": "workspace:*",
     "@boost/db": "workspace:*",
-    "@boost/types": "workspace:*",
     "@boost/error": "workspace:*",
+    "@boost/types": "workspace:*",
+    "handlebars": "^4.7.8",
     "zod": "^4.2.1"
   },
   "devDependencies": {
