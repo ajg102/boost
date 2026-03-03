@@ -1,3 +1,6 @@
+import { AppError } from "models/error";
+import { ErrorCode } from "models/error/types";
+
 export default async function ErrorPage({
   searchParams,
 }: {
@@ -5,7 +8,12 @@ export default async function ErrorPage({
 }) {
   const { error } = await searchParams;
   if (error) {
-    throw new Error(error);
+    throw new AppError({
+      code: ErrorCode.INTERNAL,
+      message: "An error occurred",
+      safeMessage: error,
+      tags: { source: "error-page" },
+    });
   }
   return null;
 }

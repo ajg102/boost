@@ -36,7 +36,7 @@ class MondayClient {
         body: JSON.stringify({ query: mutation, variables }),
       });
       const json = await res.json();
-      console.log(json);
+
       if (json.errors) {
         const msg = json.errors.map((e: any) => e.message).join("; ");
         return ApiError.from(new Error(msg), {

@@ -26,6 +26,9 @@ class HubspotClient {
       if (!response.ok) {
         if (response.status === 409) {
           const { email, ...rest } = contact;
+          if (!email || typeof email !== "string") {
+            throw new Error("Email is required to update existing contact");
+          }
           return this.updateContact(email, rest);
         }
         throw new Error(response.statusText);
@@ -55,7 +58,9 @@ class HubspotClient {
       };
 
       const response = await fetch(
-        `https://api.hubapi.com/crm/v3/objects/contacts/${email}?idProperty=email`,
+        `https://api.hubapi.com/crm/v3/objects/contacts/${encodeURIComponent(
+          email
+        )}?idProperty=email`,
         {
           method: "PATCH",
           headers: {
@@ -66,6 +71,13 @@ class HubspotClient {
           body: JSON.stringify(body),
         }
       );
+
+      if (!response.ok) {
+        const errorText = await response.text().catch(() => "Unknown error");
+        throw new Error(
+          `Failed to update HubSpot contact: ${response.status} ${response.statusText}. ${errorText}`
+        );
+      }
 
       const json = await response.json();
 
@@ -78,7 +90,9 @@ class HubspotClient {
       return ApiError.from(error, {
         titleForLogs: "Update Contact in Hubspot",
         defaultStatus: HttpErrorStatus.INTERNAL_SERVER_ERROR,
-        instance: `https://api.hubapi.com/crm/v3/objects/contacts/${email}?idProperty=email`,
+        instance: `https://api.hubapi.com/crm/v3/objects/contacts/${encodeURIComponent(
+          email
+        )}?idProperty=email`,
       });
     }
   }

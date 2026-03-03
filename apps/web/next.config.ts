@@ -26,6 +26,7 @@ const nextConfig: NextConfig = {
     "fs",
     "pg-query-stream",
   ],
+  transpilePackages: ["prettier"],
   async rewrites() {
     return [
       // ── Production: tenant subdomain → /t/:subdomain/:path*

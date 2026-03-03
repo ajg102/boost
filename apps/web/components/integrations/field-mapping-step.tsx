@@ -296,11 +296,39 @@ export function FieldMappingStep({ form, mappingRows }: FieldMappingStepProps) {
                                       {formQuestions?.map((question: FormQuestion) => (
                                         <SelectItem
                                           key={question.question_key}
-                                          value={question.question_key}
+                                          value={`answers.${question.question_key}`}
                                         >
                                           {question.label}
                                         </SelectItem>
                                       ))}
+                                    </SelectGroup>
+                                    <SelectGroup>
+                                      <SelectLabel>System Fields</SelectLabel>
+                                      <SelectItem value="meta.viewSubmissionUrl">
+                                        Submission Link
+                                      </SelectItem>
+                                      <SelectItem value="meta.submittedAt">Submitted At</SelectItem>
+                                      <SelectItem value="user.id">User ID</SelectItem>
+                                      <SelectItem value="user.firstName">
+                                        User First Name
+                                      </SelectItem>
+                                      <SelectItem value="user.lastName">User Last Name</SelectItem>
+                                      <SelectItem value="user.name">User Name</SelectItem>
+                                      <SelectItem value="user.email">User Email</SelectItem>
+
+                                      <SelectItem value="meta.journeySessionId">
+                                        Journey ID
+                                      </SelectItem>
+                                      <SelectItem value="meta.formSubmissionId">
+                                        Form Submission ID
+                                      </SelectItem>
+                                      <SelectItem value="meta.tenantId">Tenant ID</SelectItem>
+                                      <SelectItem value="form.id">Form ID</SelectItem>
+                                      <SelectItem value="form.version">Form Version</SelectItem>
+                                      <SelectItem value="form.title">Form Title</SelectItem>
+                                      <SelectItem value="form.description">
+                                        Form Description
+                                      </SelectItem>
                                     </SelectGroup>
                                   </SelectContent>
                                 </Select>
